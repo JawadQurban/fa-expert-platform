@@ -21,6 +21,18 @@ export interface AgreementsContent {
   readonly inboxCrumb: string;
   readonly eyebrow: string;
   readonly servicesLabel: string;
+  /** SR-Agr-*-v2 — the label of the reference in the record hero. */
+  readonly referenceLabel: string;
+  /**
+   * SR-Agr-Data-v2 — «خطوات الإعداد», derived ONLY from the server `stage`
+   * (preparation → 1, formation → 2, in-progress / modification / sent → 3).
+   */
+  readonly setupSteps: {
+    readonly heading: string;
+    readonly preparation: string;
+    readonly formation: string;
+    readonly approval: string;
+  };
   readonly gate: {
     readonly blockedTitle: string;
     readonly blockedBody: string;
@@ -195,6 +207,13 @@ const ar: AgreementsContent = {
   inboxCrumb: 'صندوق الطلبات',
   eyebrow: 'إعداد الاتفاقية',
   servicesLabel: 'الخدمات المعتمدة',
+  referenceLabel: 'رقم الطلب',
+  setupSteps: {
+    heading: 'خطوات الإعداد',
+    preparation: 'بيانات الاتفاقية',
+    formation: 'تشكيل تسلسل التوقيع الداخلي',
+    approval: 'تسلسل التوقيع والإرسال',
+  },
   gate: {
     blockedTitle: 'لا يمكن بدء إعداد الاتفاقية بعد',
     blockedBody: 'يتطلب البدء اكتمال شرطين معًا من مرحلة لجنة الاعتماد.',
@@ -388,6 +407,13 @@ const en: AgreementsContent = {
   inboxCrumb: 'Application inbox',
   eyebrow: 'Agreement preparation',
   servicesLabel: 'Approved services',
+  referenceLabel: 'Application number',
+  setupSteps: {
+    heading: 'Preparation steps',
+    preparation: 'Agreement data',
+    formation: 'Form the internal signing sequence',
+    approval: 'Signing sequence and sending',
+  },
   gate: {
     blockedTitle: 'Agreement preparation cannot start yet',
     blockedBody: 'Two conditions from the approval committee stage must both be complete.',

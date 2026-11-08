@@ -140,6 +140,7 @@ export function AgreementPreparationForm({
       title={copy.heading}
       titleId={`${formId}-heading`}
       description={copy.description}
+      icon="note-edit"
     >
       {/* F1/AC-3 — the agreement reflects exactly the approved services. */}
       <Typography as="p" variant="text-xs" color="muted">
@@ -192,6 +193,37 @@ export function AgreementPreparationForm({
         </>
       ) : (
         <>
+          {/* SR-Agr-DataErrors-v2 — the summary leads the card, where focus lands. */}
+          {missing.length > 0 && (
+            <div
+              ref={errorsRef}
+              className={styles.errors}
+              role="alert"
+              tabIndex={-1}
+              aria-labelledby={`${formId}-errors`}
+            >
+              <Typography as="h3" id={`${formId}-errors`} variant="text-md" weight="bold">
+                {copy.errorsHeading}
+              </Typography>
+              <ul className={styles.errorList}>
+                {missing.map((fieldId) => {
+                  if (fieldId === DOCUMENT_FIELD) {
+                    return <li key={fieldId}>{copy.documentRequired}</li>;
+                  }
+                  if (fieldId === END_BEFORE_START) {
+                    return <li key={fieldId}>{copy.endBeforeStart}</li>;
+                  }
+                  const field = schema.find((entry) => entry.id === fieldId);
+                  return (
+                    <li key={fieldId}>
+                      {field == null ? fieldId : localized(field.label, locale)}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           {/* `DM-GAP-16` is open — say so rather than implying the list is final. */}
           <Alert tone="warning" surface="tinted" role="status">
             {copy.templateNote}
@@ -231,37 +263,7 @@ export function AgreementPreparationForm({
             removeLabel={copy.documentRemove}
           />
 
-          {missing.length > 0 && (
-            <div
-              ref={errorsRef}
-              className={styles.errors}
-              role="alert"
-              tabIndex={-1}
-              aria-labelledby={`${formId}-errors`}
-            >
-              <Typography as="h3" id={`${formId}-errors`} variant="text-md" weight="bold">
-                {copy.errorsHeading}
-              </Typography>
-              <ul className={styles.errorList}>
-                {missing.map((fieldId) => {
-                  if (fieldId === DOCUMENT_FIELD) {
-                    return <li key={fieldId}>{copy.documentRequired}</li>;
-                  }
-                  if (fieldId === END_BEFORE_START) {
-                    return <li key={fieldId}>{copy.endBeforeStart}</li>;
-                  }
-                  const field = schema.find((entry) => entry.id === fieldId);
-                  return (
-                    <li key={fieldId}>
-                      {field == null ? fieldId : localized(field.label, locale)}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          <div>
+          <div className={styles.footer}>
             <Button variant="primary" size="md" onClick={handleSave} disabled={submitting}>
               {copy.save}
             </Button>

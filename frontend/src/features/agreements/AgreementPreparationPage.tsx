@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Alert, Loading } from '@ds/composite';
+import { Alert, Loading, Steps } from '@ds/composite';
 import { Button, Typography } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -32,6 +32,9 @@ import { formatDate } from '../../shared/formatting';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { RecordHead } from '../../shared/workspace/RecordHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
+import type { AgreementStage } from './agreement.types';
+import styles from './AgreementPreparationPage.module.css';
 
 /**
  * EH-INT-06a — **Agreement Preparation & Internal Approval**
@@ -43,15 +46,36 @@ import { Panel } from '../../shared/workspace/Panel';
  * from someone else's action in another browser, and a local step index would
  * quietly disagree with reality.
  *
- * Laid out as the approved Option B record screen: the applicant's head, then
- * whatever action this stage asks of the reader (sign/approve, form the
- * sequence, or fill the fields), then the signing sequence and the send gate —
- * which is the only thing anyone actually wants to know at a glance.
+ * Laid out as SR-Agr-*-v2 within the owner's action-first ruling: the brand
+ * record hero, the banners (sent, modification, the applicant's request), the
+ * «خطوات الإعداد» steps, then whatever action this stage asks of the reader
+ * (sign/approve, form the sequence, or fill the fields), then the document,
+ * the signing sequence and the send gate. Stacked: the design's side column
+ * would put the evidence before the action.
+ *
+ * ⚠️ The steps are derived ONLY from the server `stage` (see `setupStep`) —
+ * never a local counter, for the reason above.
  *
  * Consumes only `agreementService` (mock now, Expert Hub API later).
  */
 
 type Phase = 'loading' | 'error' | 'not-found' | 'unauthorized' | 'session' | 'ready';
+
+type SetupStep = 'preparation' | 'formation' | 'approval';
+
+/** «خطوات الإعداد» — read off the server stage; `null` while the gate is shut. */
+function setupStep(stage: AgreementStage): SetupStep | null {
+  switch (stage) {
+    case 'blocked':
+      return null;
+    case 'preparation':
+      return 'preparation';
+    case 'formation':
+      return 'formation';
+    default:
+      return 'approval';
+  }
+}
 
 export default function AgreementPreparationPage() {
   const { locale } = useLocale();
@@ -154,6 +178,7 @@ export default function AgreementPreparationPage() {
       <PageLoadError
         title={copy.title}
         body={copy.body}
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
         onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         action={
@@ -170,9 +195,12 @@ export default function AgreementPreparationPage() {
   const modificationMember = sequence.find((member) => member.state === 'modification-requested');
   const blocked = stage === 'blocked';
   const prepared = detail.mergedData.length > 0;
+  const currentStep = setupStep(stage);
 
   return (
-    <WorkspacePage labelledBy="eh-agreement-title">
+    // The brand hero is itself a region named by the <h1>; the page region
+    // takes the stage name so the two landmarks stay distinct.
+    <WorkspacePage label={content.eyebrow}>
       <Breadcrumbs
         items={[
           { label: content.inboxCrumb, href: expertHubPaths.internalApplications },
@@ -186,11 +214,39 @@ export default function AgreementPreparationPage() {
       />
 
       <RecordHead
+        tone="brand"
         titleId="eh-agreement-title"
+        eyebrow={content.eyebrow}
         title={detail.applicantName}
         person={detail.applicantName}
-        meta={[<bdi>{detail.reference}</bdi>, content.eyebrow]}
+        facts={[
+          {
+            id: 'reference',
+            label: content.referenceLabel,
+            value: <bdi>{detail.reference}</bdi>,
+          },
+          {
+            id: 'services',
+            label: content.servicesLabel,
+            value: detail.approvedServices
+              .map((service) => content.services[service])
+              .join(locale === 'ar' ? '، ' : ', '),
+          },
+        ]}
       />
+
+      {/* SR-Agr-Sent-v2 — the outcome leads the page once it is sent. */}
+      {detail.sentToApplicantAt != null && (
+        <Alert tone="success" surface="tinted" title={content.send.sentTitle} role="status">
+          {content.send.sentBody}{' '}
+          {content.send.sentAt(
+            formatDate(new Date(detail.sentToApplicantAt), locale, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })
+          )}
+        </Alert>
+      )}
 
       {submitError && (
         <Alert tone="error" surface="tinted" title={content.errors.submitTitle} role="alert">
@@ -235,6 +291,26 @@ export default function AgreementPreparationPage() {
         </Alert>
       )}
 
+      {/* SR-Agr-Data-v2 — where the preparation is, from the server stage. */}
+      {currentStep != null && (
+        <Panel title={content.setupSteps.heading} titleId="eh-agreement-steps" icon="task-01">
+          <Steps
+            label={content.setupSteps.heading}
+            currentId={currentStep}
+            completedIds={
+              detail.sentToApplicantAt != null
+                ? ['preparation', 'formation', 'approval']
+                : undefined
+            }
+            steps={[
+              { id: 'preparation', label: content.setupSteps.preparation },
+              { id: 'formation', label: content.setupSteps.formation },
+              { id: 'approval', label: content.setupSteps.approval },
+            ]}
+          />
+        </Panel>
+      )}
+
       {/* F1/AC-1 — nothing else on the page matters while the gate is closed. */}
       {blocked ? (
         <AgreementGateCard gate={detail.gate} content={content} />
@@ -256,15 +332,22 @@ export default function AgreementPreparationPage() {
                 onSubmit={handleDecision}
               />
             ) : (
-              <Panel shape="inline" title={content.decision.heading} titleId="eh-agreement-turn">
-                <Alert
-                  tone="info"
-                  surface="tinted"
-                  title={content.decision.notYourTurnTitle}
-                  role="status"
-                >
-                  {content.decision.notYourTurnBody}
-                </Alert>
+              <Panel
+                title={content.decision.heading}
+                titleId="eh-agreement-turn"
+                icon="task-edit-01"
+              >
+                <div className={styles.gate} role="status">
+                  <IconTile icon="task-daily-01" tone="info" size="lg" />
+                  <div className={styles.gateText}>
+                    <Typography as="p" variant="text-md" weight="bold">
+                      {content.decision.notYourTurnTitle}
+                    </Typography>
+                    <Typography as="p" variant="text-sm" color="muted">
+                      {content.decision.notYourTurnBody}
+                    </Typography>
+                  </div>
+                </div>
               </Panel>
             ))}
 
@@ -310,19 +393,23 @@ export default function AgreementPreparationPage() {
               title={content.document.heading}
               titleId="eh-agreement-document"
               description={content.document.description}
+              icon="note-01"
             >
               <AgreementDocumentView document={detail.document} locale={locale} />
             </Panel>
           ) : (
             !viewer.isCreator && (
               <Panel
-                shape="inline"
                 title={content.document.heading}
                 titleId="eh-agreement-document"
+                icon="note-01"
               >
-                <Alert tone="info" surface="tinted" role="status">
-                  {content.document.notPrepared}
-                </Alert>
+                <div className={styles.gate} role="status">
+                  <IconTile icon="note-01" tone="info" size="lg" />
+                  <Typography as="p" variant="text-sm" color="muted">
+                    {content.document.notPrepared}
+                  </Typography>
+                </div>
               </Panel>
             )
           )}
