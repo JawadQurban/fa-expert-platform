@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Card, ItemIcon, Loading } from '@ds/composite';
-import { Icon, Typography } from '@ds/primitives';
+import { Loading } from '@ds/composite';
 import type { IconName } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -13,14 +12,16 @@ import { getInternalContent } from './internal.content';
 import type { InternalContent } from './internal.content';
 import type { DashboardDto, DashboardMetricDto, DashboardMetricId } from './internal.types';
 import { MetricTile } from './components/MetricTile';
-import { SlaHealthMeter } from './components/SlaHealthMeter';
+import { SlaPerformance } from './components/SlaPerformance';
 import { StageDistribution } from './components/StageDistribution';
 import { DashboardWorkQueue } from './components/DashboardWorkQueue';
-import { InterviewAgenda } from './components/InterviewAgenda';
+import { InterviewAgenda, RescheduleRequests } from './components/InterviewAgenda';
 import { DeclinedOffers } from './components/DeclinedOffers';
 import styles from './InternalDashboardPage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { Panel } from '../../shared/workspace/Panel';
 import { formatNumber } from '../../shared/formatting';
 
 /**
@@ -30,13 +31,18 @@ import { formatNumber } from '../../shared/formatting';
  * state created (`§7`). Consumes **only** `internalService` (mock now, Expert Hub
  * API later).
  *
- * Composition ("Operational" layout, CLAUDE.md): a compact page head (the
- * shared three-level header is the shell, not a second banner), P-22 metric
- * tiles that drill into the inbox, then a two-column
- * working area — a filterable work queue (the staff inbox peek, getInbox) leads,
- * with deadline performance and stage distribution beside it as pipeline health.
+ * Composition (SR-Home-v2): the brand page hero — eyebrow, greeting, the open
+ * summary and the five P-22 metric tiles as one joined strip — then a
+ * two-column grid. The main column leads with «بانتظار إجرائك» (reschedules
+ * waiting and declined offers, shown only when there are some), the filterable
+ * work queue (the staff inbox peek, getInbox) and deadline performance as a
+ * table; the side column holds stage distribution and the interviews ahead.
  * Metrics are derived counts; the management KPI set stays deferred
  * (`DM-GAP-09`/`G13`), charting too (`G9`).
+ *
+ * ⚠️ Owner decision (redesign plan, SR-Home): the filterable queue is kept, the
+ * delta stays on the intake tile only, and the design's «روابط سريعة» are not
+ * shown — they would duplicate the role-scoped header navigation.
  *
  * ⚠️ The head no longer offers «ترشيح متقدم» (J-02 internal nomination): with no
  * backend behind it, it opened the self-service form, which files under the
@@ -130,132 +136,104 @@ export default function InternalDashboardPage() {
       ? expertHubPaths.internalSubmissions
       : inboxWithStatus(metric.target.status);
 
-  if (loadError != null) {
-    // A denial is not a load failure: `P-190`'s gate answers 403 with the
-    // feature it wanted, and telling someone their system broke sends them
-    // to the wrong person for help.
-    const failure = describeLoadFailure(loadError, locale, {
-      title: dashboard.errors.loadTitle,
-      body: dashboard.errors.loadBody,
-    });
-    return (
-      <PageLoadError
-        title={failure.title}
-        body={failure.body}
-        onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={dashboard.errors.retry}
-        size="prose"
-      />
-    );
-  }
+  // A denial is not a load failure: `P-190`'s gate answers 403 with the
+  // feature it wanted, and telling someone their system broke sends them to
+  // the wrong person for help. SR-Home-Error-v2: the hero stays, and the
+  // failure is a card under it rather than a replacement for the page.
+  const failure =
+    loadError != null
+      ? describeLoadFailure(loadError, locale, {
+          title: dashboard.errors.loadTitle,
+          body: dashboard.errors.loadBody,
+        })
+      : null;
+
+  const hasActions =
+    data != null && (data.rescheduleRequests.length > 0 || data.declinedOffers.length > 0);
 
   return (
     <WorkspacePage labelledBy="eh-dashboard-title">
-      {/* Compact page head — greeting and context.
-            The three-level government header (brand + role-scoped nav) is the
-            shared shell every persona renders (ExpertHubShell), so the page
-            itself opens straight into the work rather than a second banner. */}
-      <div className={styles.pagehead}>
-        <div className={styles.headMain}>
-          <span className={styles.eyebrow}>{dashboard.eyebrow}</span>
-          <Typography
-            as="h1"
-            id="eh-dashboard-title"
-            variant="display-md"
-            tabIndex={-1}
-            className={styles.title}
-          >
-            {dashboard.greeting(staffName)}
-          </Typography>
-          <Typography as="p" variant="text-md" color="muted" className={styles.headLead}>
-            {dashboard.subtitle}
-          </Typography>
-          {data != null && (
-            <Typography as="p" variant="text-md" className={styles.openSummary}>
-              {dashboard.openSummary(data.totalOpen)}
-            </Typography>
-          )}
-        </div>
-      </div>
+      <PageHead
+        tone="brand"
+        titleId="eh-dashboard-title"
+        eyebrow={dashboard.eyebrow}
+        title={dashboard.greeting(staffName)}
+        lead={dashboard.subtitle}
+        summary={data != null ? dashboard.openSummary(data.totalOpen) : undefined}
+        strip={
+          data != null && (
+            // P-22 metric tiles — drill into the inbox.
+            <ul className={styles.metrics} aria-label={dashboard.metricsLabel}>
+              {data.metrics.map((metric) => (
+                <li key={metric.id} className={styles.metricItem}>
+                  <MetricTile
+                    icon={METRIC_ICON[metric.id]}
+                    value={formatCount(metric.value, locale)}
+                    label={dashboard.metrics[metric.id]}
+                    href={metricHref(metric)}
+                    // ⚠️ Only the intake tile carries it. The delta measures
+                    // applications ARRIVING; hanging it off «قيد الفرز» would
+                    // read as a change in that queue, which it is not.
+                    delta={
+                      metric.id === 'awaiting-screening'
+                        ? deltaLabel(data.submissionDelta, dashboard, locale)
+                        : undefined
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      />
 
-      {data == null ? (
+      {failure != null ? (
+        <PageLoadError
+          inPage
+          title={failure.title}
+          body={failure.body}
+          onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+          retryLabel={dashboard.errors.retry}
+        />
+      ) : data == null ? (
         <Loading variant="skeleton" lines={8} label={dashboard.documentTitle} />
       ) : (
-        <>
-          {/* P-22 metric tiles — drill into the inbox. */}
-          <ul className={styles.metrics} aria-label={dashboard.metricsLabel}>
-            {data.metrics.map((metric) => (
-              <li key={metric.id} className={styles.metricItem}>
-                <MetricTile
-                  icon={METRIC_ICON[metric.id]}
-                  value={formatCount(metric.value, locale)}
-                  label={dashboard.metrics[metric.id]}
-                  href={metricHref(metric)}
-                  // ⚠️ Only the intake tile carries it. The delta measures
-                  // applications ARRIVING; hanging it off «قيد الفرز» would
-                  // read as a change in that queue, which it is not.
-                  delta={
-                    metric.id === 'awaiting-screening'
-                      ? deltaLabel(data.submissionDelta, dashboard, locale)
-                      : undefined
-                  }
+        <div className={styles.working}>
+          <div className={styles.primary}>
+            {/* BUG-029 / BUG-047 — what is waiting on staff: reschedule
+                requests, then declined offers and where the seat went. */}
+            {hasActions && (
+              <Panel title={dashboard.actionQueue.heading} icon="task-01" flush>
+                <RescheduleRequests
+                  reschedules={data.rescheduleRequests}
+                  content={content}
+                  locale={locale}
                 />
-              </li>
-            ))}
-          </ul>
+                <DeclinedOffers rows={data.declinedOffers} content={content} locale={locale} />
+              </Panel>
+            )}
 
-          {/*
-              The work leads, its health sits beside it. The newest applications
-              to act on take the primary column; deadline performance and stage
-              distribution sit alongside as the "is the pipeline healthy?"
-              context (FADS Expert Hub kit, EH-INT-01). Read order for an
-              operator: what needs doing, then whether the pipeline is on track.
-            */}
-          <div className={styles.working}>
             {/* Work queue — a filterable peek into the staff inbox (getInbox),
-                  with the same rows + per-row "open" action as EH-INT-02, so the
-                  operator lands straight on the work that needs doing. */}
+                with the same rows + per-row "open" action as EH-INT-02. */}
             <DashboardWorkQueue content={content} locale={locale} />
 
-            {/* Pipeline health — deadline performance + stage distribution. */}
-            <div className={styles.secondary}>
-              {/* BUG-047 — declined offers on the caller's requests. */}
-              <DeclinedOffers rows={data.declinedOffers} content={content} locale={locale} />
-              {/* BUG-029 / BUG-028 — reschedules waiting, then interviews ahead. */}
-              <InterviewAgenda
-                interviews={data.upcomingInterviews}
-                reschedules={data.rescheduleRequests}
-                content={content}
-                locale={locale}
-              />
-              <Card className={styles.panelCard}>
-                <div className={styles.sectionHead}>
-                  <ItemIcon
-                    contained
-                    icon={<Icon name="dashboard-speed-01" size="md" tone="primary" decorative />}
-                  />
-                  <Typography as="h2" variant="text-lg" weight="bold">
-                    {dashboard.sla.heading}
-                  </Typography>
-                </div>
-                <SlaHealthMeter rows={data.sla} content={content} locale={locale} />
-              </Card>
-
-              <Card className={styles.panelCard}>
-                <div className={styles.sectionHead}>
-                  <ItemIcon
-                    contained
-                    icon={<Icon name="co-present" size="md" tone="primary" decorative />}
-                  />
-                  <Typography as="h2" variant="text-lg" weight="bold">
-                    {dashboard.distribution.heading}
-                  </Typography>
-                </div>
-                <StageDistribution rows={data.distribution} content={content} locale={locale} />
-              </Card>
-            </div>
+            <Panel title={dashboard.sla.heading} icon="dashboard-speed-01">
+              <SlaPerformance rows={data.sla} content={content} locale={locale} />
+            </Panel>
           </div>
-        </>
+
+          <div className={styles.secondary}>
+            <Panel title={dashboard.distribution.heading} icon="dashboard-square-01">
+              <StageDistribution rows={data.distribution} content={content} locale={locale} />
+            </Panel>
+            {/* BUG-028 — the interviews ahead. */}
+            <InterviewAgenda
+              interviews={data.upcomingInterviews}
+              content={content}
+              locale={locale}
+            />
+          </div>
+        </div>
       )}
     </WorkspacePage>
   );

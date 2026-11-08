@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Card, EmptyState, ErrorState, ItemIcon, Loading } from '@ds/composite';
-import { Avatar, Button, Icon, SearchBox, Select, Typography } from '@ds/primitives';
+import { EmptyState, ErrorState, Loading } from '@ds/composite';
+import { Avatar, Button, Icon, SearchBox, Select } from '@ds/primitives';
 import type { SelectOption } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ExpertHubApiError } from '../../../shared/services/apiClient';
@@ -16,6 +16,7 @@ import {
   type InboxFilters,
   type InboxListDto,
 } from '../internal.types';
+import { Panel } from '../../../shared/workspace/Panel';
 import styles from './DashboardWorkQueue.module.css';
 import { numberFormatter } from '../../../shared/formatting';
 
@@ -170,61 +171,63 @@ export function DashboardWorkQueue({
   };
 
   return (
-    <Card className={styles.queue}>
-      <div className={styles.head}>
-        <ItemIcon contained icon={<Icon name="note-01" size="md" tone="primary" decorative />} />
-        <Typography as="h2" variant="text-lg" weight="bold">
-          {inbox.title}
-        </Typography>
-        {result != null && (
+    <Panel
+      title={content.dashboard.recent.heading}
+      icon="note-01"
+      meta={
+        result != null && (
           <span className={styles.count} role="status">
             {inbox.countSummary(result.totalCount)}
           </span>
-        )}
-      </div>
-
-      {/* P-11 filter bar — search + status filter (query only, no state created). */}
-      <div className={styles.filters} role="search" aria-label={inbox.filters.regionLabel}>
-        <div className={styles.search}>
-          <SearchBox
-            label={inbox.filters.searchLabel}
-            placeholder={inbox.filters.searchPlaceholder}
-            size="md"
-            value={filters.search}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, search: event.target.value }))
-            }
-          />
-        </div>
-        <div className={styles.select}>
-          <Select
-            label={inbox.filters.statusLabel}
-            size="md"
-            options={statusOptions}
-            value={filters.status}
-            onValueChange={(value) =>
-              setFilters((current) => ({ ...current, status: value as InboxFilters['status'] }))
-            }
-          />
-        </div>
-        {hasActiveInboxFilters(filters) && (
-          <div className={styles.clear}>
-            <Button variant="tertiary" size="sm" onClick={() => setFilters(DEFAULT_INBOX_FILTERS)}>
-              {inbox.filters.clear}
-            </Button>
+        )
+      }
+      toolbar={
+        // P-11 filter bar — search + status filter (query only, no state created).
+        <div className={styles.filters} role="search" aria-label={inbox.filters.regionLabel}>
+          <div className={styles.search}>
+            <SearchBox
+              label={inbox.filters.searchLabel}
+              placeholder={inbox.filters.searchPlaceholder}
+              size="md"
+              value={filters.search}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, search: event.target.value }))
+              }
+            />
           </div>
-        )}
-      </div>
-
-      <div className={styles.list} aria-busy={result == null || undefined}>
-        {body()}
-      </div>
-
-      <div className={styles.foot}>
+          <div className={styles.select}>
+            <Select
+              label={inbox.filters.statusLabel}
+              size="md"
+              options={statusOptions}
+              value={filters.status}
+              onValueChange={(value) =>
+                setFilters((current) => ({ ...current, status: value as InboxFilters['status'] }))
+              }
+            />
+          </div>
+          {hasActiveInboxFilters(filters) && (
+            <div className={styles.clear}>
+              <Button
+                variant="tertiary"
+                size="sm"
+                onClick={() => setFilters(DEFAULT_INBOX_FILTERS)}
+              >
+                {inbox.filters.clear}
+              </Button>
+            </div>
+          )}
+        </div>
+      }
+      footer={
         <Button variant="secondary" size="sm" href={expertHubPaths.internalApplications}>
           {content.dashboard.recent.viewAll}
         </Button>
+      }
+    >
+      <div className={styles.list} aria-busy={result == null || undefined}>
+        {body()}
       </div>
-    </Card>
+    </Panel>
   );
 }

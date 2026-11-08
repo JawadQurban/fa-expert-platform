@@ -1,22 +1,9 @@
 /* EH-INT-01 dashboard work queue — layout-only, token-only (DC-04/DC-23).
    A filterable peek into the staff inbox (getInbox), as identity-first action
-   rows, inside a Card. */
-
-.queue {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  min-inline-size: 0; /* lets the rows wrap instead of the page scrolling */
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
-}
+   rows, inside the shared Panel (SR-Home-v2 «أحدث الطلبات»): the filter bar is
+   the toolbar band, «عرض جميع الطلبات» the footer band. */
 
 .count {
-  margin-inline-start: auto;
   color: var(--fads-sys-color-text-muted);
   font-size: var(--fads-sys-typography-text-sm);
   font-variant-numeric: tabular-nums;
@@ -99,8 +86,4 @@
 
 .open {
   flex: 0 0 auto;
-}
-
-.foot {
-  display: flex;
 }
