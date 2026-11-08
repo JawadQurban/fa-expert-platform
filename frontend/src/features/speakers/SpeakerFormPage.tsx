@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
-import { Alert, FileUploader, Loading, Modal } from '@ds/composite';
+import type { ReactNode } from 'react';
+import { Alert, FileUploader, ItemIcon, Loading, Modal } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
-import { Avatar, Button, TextInput, Textarea, Typography } from '@ds/primitives';
+import { Avatar, Button, Icon, TextInput, Textarea, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../app/router/paths';
@@ -14,6 +16,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import {
   ApplicationErrorSummary,
   type ErrorSummaryItem,
@@ -386,9 +389,23 @@ export default function SpeakerFormPage() {
   const cancelHref =
     speakerId == null ? expertHubPaths.internalSpeakers : expertHubPaths.internalSpeaker(speakerId);
 
+  /** One bordered group of the form card, led by an icon tile (`.v2-fgroup`). */
+  const group = (id: string, icon: IconName, title: string, body: ReactNode) => (
+    <section className={styles.group} aria-labelledby={id}>
+      <div className={styles.groupHead}>
+        <IconTile icon={icon} />
+        <h2 id={id} className={styles.groupTitle}>
+          {title}
+        </h2>
+      </div>
+      <div className={styles.groupBody}>{body}</div>
+    </section>
+  );
+
   return (
     <WorkspacePage labelledBy="eh-speaker-form-title">
       <PageHead
+        tone="brand"
         titleId="eh-speaker-form-title"
         title={isEdit ? copy.editTitle : copy.createTitle}
         lead={isEdit ? copy.editLead(editedName) : copy.createLead}
@@ -415,6 +432,24 @@ export default function SpeakerFormPage() {
 
       <ApplicationErrorSummary title={copy.errors.summaryTitle} items={summaryItems} />
 
+      {/* RUN-040 — a same-name record, said before the form rather than beside save. */}
+      {duplicate && (
+        <Alert tone="warning" surface="tinted" role="alert">
+          <span className={styles.duplicate}>
+            <span>{copy.errors.duplicate}</span>
+            <Button variant="secondary" size="sm" onClick={() => submit(true)} loading={busy}>
+              {copy.errors.saveAnyway}
+            </Button>
+          </span>
+        </Alert>
+      )}
+
+      {saveFailed && (
+        <Alert tone="error" surface="tinted" role="alert">
+          {copy.errors.saveFailed}
+        </Alert>
+      )}
+
       <form
         className={styles.form}
         noValidate
@@ -423,94 +458,100 @@ export default function SpeakerFormPage() {
           submit();
         }}
       >
-        {/* Matrix rows 1–2 — the photo and the title. */}
-        <Panel title={copy.sections.identity} titleId="eh-speaker-form-identity">
-          <div className={styles.stack}>
-            <div id={fieldTargetId('photoAttachmentId')} className={styles.photoRow}>
-              {photo?.url != null && (
-                <Avatar name={copy.photo.current} src={photo.url} size="xl" decorative />
-              )}
-              <div className={styles.photoField}>
-                <FileUploader
-                  label={copy.photoLabel}
-                  hint={copy.photo.hint}
-                  accept={SPEAKER_PHOTO_FORMATS.map((format) => `.${format}`).join(',')}
-                  files={photoFile == null ? [] : [photoFile]}
-                  onFilesSelected={selectPhoto}
-                  onRemove={removePhoto}
-                  browseLabel={copy.photo.browseLabel}
-                  removeLabel={copy.photo.removeLabel}
-                />
-                {errorFor('photoAttachmentId') != null && (
-                  <Alert tone="error" surface="tinted" role="alert">
-                    {errorFor('photoAttachmentId')}
-                  </Alert>
-                )}
-              </div>
+        <Panel
+          footer={
+            <div className={styles.actions}>
+              <Button variant="secondary" size="md" href={cancelHref}>
+                {copy.cancel}
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={busy}
+                disabled={photoFile?.status === 'uploading'}
+              >
+                {isEdit ? copy.save : copy.create}
+              </Button>
             </div>
-            {textField('title')}
-          </div>
+          }
+        >
+          {/* Matrix rows 1–2 — the photo and the title. */}
+          {group(
+            'eh-speaker-form-identity',
+            'co-present',
+            copy.sections.identity,
+            <div className={styles.stack}>
+              <div id={fieldTargetId('photoAttachmentId')} className={styles.photoRow}>
+                {photo?.url != null && (
+                  <div className={styles.currentPhoto}>
+                    <Avatar name={copy.photo.current} src={photo.url} size="lg" decorative />
+                    <Typography as="span" variant="text-sm" weight="semibold">
+                      {copy.photo.current}
+                    </Typography>
+                  </div>
+                )}
+                <div className={styles.photoField}>
+                  <FileUploader
+                    label={copy.photoLabel}
+                    hint={copy.photo.hint}
+                    accept={SPEAKER_PHOTO_FORMATS.map((format) => `.${format}`).join(',')}
+                    files={photoFile == null ? [] : [photoFile]}
+                    onFilesSelected={selectPhoto}
+                    onRemove={removePhoto}
+                    browseLabel={copy.photo.browseLabel}
+                    removeLabel={copy.photo.removeLabel}
+                  />
+                  {errorFor('photoAttachmentId') != null && (
+                    <Alert tone="error" surface="tinted" role="alert">
+                      {errorFor('photoAttachmentId')}
+                    </Alert>
+                  )}
+                </div>
+              </div>
+              {textField('title')}
+            </div>
+          )}
+
+          {/* Matrix rows 3–6. */}
+          {group(
+            'eh-speaker-form-ar',
+            'note-edit',
+            copy.sections.arabicName,
+            <div className={styles.fieldGrid}>
+              {ARABIC_NAME_FIELDS.map((field) => textField(field))}
+            </div>
+          )}
+
+          {/* Matrix rows 7–10. */}
+          {group(
+            'eh-speaker-form-en',
+            'note-edit',
+            copy.sections.englishName,
+            <div className={styles.fieldGrid} lang="en">
+              {ENGLISH_NAME_FIELDS.map((field) => textField(field, { ltr: true }))}
+            </div>
+          )}
+
+          {/* Matrix row 11 — multi-line. */}
+          {group(
+            'eh-speaker-form-bio',
+            'note-01',
+            copy.sections.bio,
+            <div id={fieldTargetId('bio')}>
+              <Textarea
+                label={copy.fields.bio}
+                helperText={copy.bioHint(formatNumber(speakerFieldMaxLength('bio'), locale))}
+                value={values.bio}
+                onChange={(event) => set('bio', event.target.value)}
+                maxLength={speakerFieldMaxLength('bio')}
+                errorText={errorFor('bio')}
+                rows={6}
+                showCharacterCount
+              />
+            </div>
+          )}
         </Panel>
-
-        {/* Matrix rows 3–6. */}
-        <Panel title={copy.sections.arabicName} titleId="eh-speaker-form-ar">
-          <div className={styles.fieldGrid}>
-            {ARABIC_NAME_FIELDS.map((field) => textField(field))}
-          </div>
-        </Panel>
-
-        {/* Matrix rows 7–10. */}
-        <Panel title={copy.sections.englishName} titleId="eh-speaker-form-en">
-          <div className={styles.fieldGrid} lang="en">
-            {ENGLISH_NAME_FIELDS.map((field) => textField(field, { ltr: true }))}
-          </div>
-        </Panel>
-
-        {/* Matrix row 11 — multi-line. */}
-        <Panel title={copy.sections.bio} titleId="eh-speaker-form-bio">
-          <div id={fieldTargetId('bio')}>
-            <Textarea
-              label={copy.fields.bio}
-              helperText={copy.bioHint(formatNumber(speakerFieldMaxLength('bio'), locale))}
-              value={values.bio}
-              onChange={(event) => set('bio', event.target.value)}
-              maxLength={speakerFieldMaxLength('bio')}
-              errorText={errorFor('bio')}
-              rows={6}
-              showCharacterCount
-            />
-          </div>
-        </Panel>
-
-        {duplicate && (
-          <Alert tone="warning" surface="tinted" role="alert">
-            {copy.errors.duplicate}{' '}
-            <Button variant="secondary" size="sm" onClick={() => submit(true)} loading={busy}>
-              {copy.errors.saveAnyway}
-            </Button>
-          </Alert>
-        )}
-
-        {saveFailed && (
-          <Alert tone="error" surface="tinted" role="alert">
-            {copy.errors.saveFailed}
-          </Alert>
-        )}
-
-        <div className={styles.actions}>
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            loading={busy}
-            disabled={photoFile?.status === 'uploading'}
-          >
-            {isEdit ? copy.save : copy.create}
-          </Button>
-          <Button variant="secondary" size="md" href={cancelHref}>
-            {copy.cancel}
-          </Button>
-        </div>
       </form>
 
       {/* Unsaved-changes warning before navigating away. */}
@@ -519,13 +560,19 @@ export default function SpeakerFormPage() {
         onClose={() => blocker.reset?.()}
         title={copy.unsaved.title}
         dismissLabel={copy.unsaved.dismissLabel}
+        icon={
+          <ItemIcon
+            contained
+            icon={<Icon name="alert-02" size="featured" tone="warning" decorative />}
+          />
+        }
         footer={
           <div className={styles.modalActions}>
-            <Button variant="secondary" size="md" onClick={() => blocker.proceed?.()}>
-              {copy.unsaved.leaveLabel}
-            </Button>
             <Button variant="primary" size="md" onClick={() => blocker.reset?.()}>
               {copy.unsaved.stayLabel}
+            </Button>
+            <Button variant="secondary" size="md" onClick={() => blocker.proceed?.()}>
+              {copy.unsaved.leaveLabel}
             </Button>
           </div>
         }
