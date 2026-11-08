@@ -4,6 +4,7 @@ import { Button, Checkbox, Icon, Select, Switch, Tag, Typography } from '@ds/pri
 import { useLocale } from '@i18n/LocaleProvider';
 import { getNotificationService } from './notificationService';
 import { getNotificationsContent } from './notifications.content';
+import { getAccessContent } from '../access/access.content';
 import { NotificationsAreaNav } from './NotificationsAreaNav';
 import {
   AUDIENCE_CODES,
@@ -58,6 +59,9 @@ export default function NotificationMatrixPage() {
   const { locale } = useLocale();
   const content = useMemo(() => getNotificationsContent(locale), [locale]);
   const copy = content.matrix;
+  // The capability is named, never coded (`P-205`) — the same names as the
+  // permission matrix and the deadline console.
+  const capabilityNames = getAccessContent(locale).matrix.capabilityNames;
   const service = getNotificationService();
 
   const [phase, setPhase] = useState<Phase>('loading');
@@ -256,7 +260,7 @@ export default function NotificationMatrixPage() {
               options={capabilities.map((code) => ({
                 value: code,
                 label: copy.capabilityOption(
-                  code,
+                  capabilityNames[code] ?? code,
                   served.events.filter((event) => event.capabilityCode === code).length
                 ),
               }))}
