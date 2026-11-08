@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Card } from '@ds/composite';
+import { Alert } from '@ds/composite';
+import { Panel } from '../../../shared/workspace/Panel';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import { Button, Icon, Tag, Typography } from '@ds/primitives';
 import type { TagVariant } from '@ds/primitives';
 import type { Locale } from '@/types';
@@ -65,29 +67,27 @@ export function MyServiceRequests({
     return null;
   }
 
+  /* Redesign (`.v2-srq.is-grid`): one card, its heading and lead with the
+     primary «إضافة خدمة» at the end, the requests as a grid of tiles. */
   return (
-    <section className={styles.section} aria-labelledby="eh-service-requests-title">
-      <div className={styles.head}>
-        <div className={styles.headText}>
-          <Typography as="h2" id="eh-service-requests-title" variant="text-lg" weight="bold">
-            {copy.heading}
-          </Typography>
-          <Typography as="p" variant="text-sm" color="muted">
-            {copy.lead}
-          </Typography>
-        </div>
-        {data.addServiceApplicationId != null && (
+    <Panel
+      title={copy.heading}
+      titleId="eh-service-requests-title"
+      shape="inline"
+      description={copy.lead}
+      actions={
+        data.addServiceApplicationId != null ? (
           <Button
-            variant="secondary"
+            variant="primary"
             size="md"
             href={expertHubPaths.applicationAddService(data.addServiceApplicationId)}
             iconStart={<Icon name="add-circle" size="md" decorative />}
           >
             {copy.addService}
           </Button>
-        )}
-      </div>
-
+        ) : undefined
+      }
+    >
       {data.items.length === 0 ? (
         <Typography as="p" variant="text-md" color="muted">
           {copy.empty}
@@ -95,31 +95,36 @@ export function MyServiceRequests({
       ) : (
         <ul className={styles.list} aria-label={copy.listLabel}>
           {data.items.map((request) => (
-            <li key={request.id}>
-              <Card effect="stroke" className={styles.item}>
-                <div className={styles.itemMain}>
-                  <Typography as="p" variant="text-md" weight="bold">
-                    {content.services[request.requestedService]}
-                  </Typography>
-                  <Typography as="p" variant="text-sm" color="muted">
-                    <bdi>{request.reference}</bdi>
-                    {' · '}
-                    {copy.submittedAt(formatDate(request.submittedAt, locale))}
-                  </Typography>
-                  {request.rejectionReason === 'no-active-agreement' && (
-                    <Typography as="p" variant="text-sm">
-                      {copy.noAgreement}
-                    </Typography>
-                  )}
-                </div>
+            <li
+              key={request.id}
+              className={styles.item}
+              data-rejected={request.status === 'rejected' || undefined}
+            >
+              <div className={styles.itemTop}>
+                <IconTile icon="add-square" />
                 <Tag variant={STATUS_TONE[request.status]} size="sm">
                   {copy.statuses[request.status]}
                 </Tag>
-              </Card>
+              </div>
+              <div className={styles.itemMain}>
+                <Typography as="p" variant="text-md" weight="bold">
+                  {content.services[request.requestedService]}
+                </Typography>
+                <Typography as="p" variant="text-sm" color="muted">
+                  <bdi>{request.reference}</bdi>
+                  {' · '}
+                  {copy.submittedAt(formatDate(request.submittedAt, locale))}
+                </Typography>
+                {request.rejectionReason === 'no-active-agreement' && (
+                  <Typography as="p" variant="text-xs" className={styles.reason}>
+                    {copy.noAgreement}
+                  </Typography>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

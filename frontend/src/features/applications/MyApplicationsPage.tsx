@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Card, EmptyState, ErrorState, ItemIcon, Loading, Pagination } from '@ds/composite';
-import { Button, Icon, Typography } from '@ds/primitives';
+import { Alert, EmptyState, ErrorState, Loading, Pagination } from '@ds/composite';
+import { Button, Icon } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -19,6 +19,8 @@ import { ApplicationsFilterBar } from './components/ApplicationsFilterBar';
 import { ApplicationsList } from './components/ApplicationsList';
 import { MyServiceRequests } from './components/MyServiceRequests';
 import styles from './MyApplicationsPage.module.css';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { Panel } from '../../shared/workspace/Panel';
 import { formatNumber } from '../../shared/formatting';
 
 /**
@@ -170,148 +172,163 @@ export default function MyApplicationsPage() {
     if (error != null) {
       const copy = errorCopy(error, content);
       return (
-        <ErrorState
-          title={copy.title}
-          description={copy.body}
-          onRetry={retry}
-          retryLabel={content.actions.retry}
-        />
+        <div className={styles.state}>
+          <ErrorState
+            title={copy.title}
+            description={copy.body}
+            onRetry={retry}
+            retryLabel={content.actions.retry}
+          />
+        </div>
       );
     }
     if (result == null) {
       // First load — the action bar above renders immediately (`05` §12).
-      return <Loading variant="skeleton" lines={6} label={content.list.caption} />;
+      return (
+        <div className={styles.state}>
+          <Loading variant="skeleton" lines={6} label={content.list.caption} />
+        </div>
+      );
     }
     if (result.items.length === 0) {
       return hasActiveFilters(filters) ? (
-        <EmptyState
-          icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
-          title={content.empty.noResultsTitle}
-          description={content.empty.noResultsBody}
-          action={
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => handleFiltersChange(DEFAULT_APPLICATIONS_FILTERS)}
-            >
-              {content.actions.clearFilters}
-            </Button>
-          }
-        />
+        <div className={styles.state}>
+          <EmptyState
+            icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
+            title={content.empty.noResultsTitle}
+            description={content.empty.noResultsBody}
+            action={
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => handleFiltersChange(DEFAULT_APPLICATIONS_FILTERS)}
+              >
+                {content.actions.clearFilters}
+              </Button>
+            }
+          />
+        </div>
       ) : (
-        <EmptyState
-          icon={<Icon name="note-add" size="featured" tone="primary" decorative />}
-          title={content.empty.noApplicationsTitle}
-          description={content.empty.noApplicationsBody}
-        />
+        <div className={styles.state}>
+          <EmptyState
+            icon={<Icon name="note-add" size="featured" tone="primary" decorative />}
+            title={content.empty.noApplicationsTitle}
+            description={content.empty.noApplicationsBody}
+            /*
+              ⚠️ No action here, although TR-Applications-v2-Empty draws one:
+              P-339 keeps exactly one «تقديم طلب جديد» on the page, and the
+              hero already carries it.
+            */
+          />
+        </div>
       );
     }
     return (
       <div aria-busy={loading || undefined}>
         <ApplicationsList items={result.items} content={content} locale={locale} />
-        {result.pageCount > 1 && (
-          <div className={styles.pagination}>
-            <Pagination
-              page={result.page}
-              pageCount={result.pageCount}
-              onPageChange={setPage}
-              label={content.pagination.label}
-              previousLabel={content.pagination.previous}
-              nextLabel={content.pagination.next}
-            />
-          </div>
-        )}
       </div>
     );
   };
 
+  const showPagination =
+    error == null && result != null && result.items.length > 0 && result.pageCount > 1;
+  // The counts sit in the hero only when there is something to count.
+  const showKpis = error == null && result != null && result.totalApplications > 0;
+
   return (
     <Section aria-labelledby="eh-my-applications-title">
       <Container>
-        {/* Page title + primary action bar (`05` §0.4). */}
-        <div className={styles.titleRow}>
-          <div className={styles.titleBlock}>
-            <Typography as="h1" id="eh-my-applications-title" variant="display-md" tabIndex={-1}>
-              {content.title}
-            </Typography>
-            <Typography as="p" variant="text-md" color="muted">
-              {content.description}
-            </Typography>
-          </div>
-          <Button
-            variant="primary"
-            size="md"
-            href={blocked ? undefined : expertHubPaths.applicationsNew}
-            disabled={blocked}
-            aria-describedby={blocked ? 'eh-new-application-blocked' : undefined}
-            iconStart={<Icon name="add-circle" size="md" decorative />}
-          >
-            {content.actions.newApplication}
-          </Button>
-        </div>
+        <div className={styles.page}>
+          {/* Brand hero: title, lead, the primary action, the counts (`05` §0.4). */}
+          <PageHead
+            tone="brand"
+            titleId="eh-my-applications-title"
+            title={content.title}
+            lead={content.description}
+            actions={
+              <Button
+                variant="primary"
+                size="md"
+                onColor
+                href={blocked ? undefined : expertHubPaths.applicationsNew}
+                disabled={blocked}
+                aria-describedby={blocked ? 'eh-new-application-blocked' : undefined}
+                iconStart={<Icon name="add-circle" size="md" decorative />}
+              >
+                {content.actions.newApplication}
+              </Button>
+            }
+            strip={
+              showKpis && summaryCards != null ? (
+                /* Summary figures — derived counts (see buildSummaryCards). */
+                <ul className={styles.kpis} aria-label={content.summary.sectionLabel}>
+                  {summaryCards.map((cardModel) => (
+                    <li key={cardModel.id} className={styles.kpi}>
+                      <span className={styles.kpiValue}>
+                        {formatCount(cardModel.value, locale)}
+                      </span>
+                      <span className={styles.kpiLabel}>{cardModel.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : undefined
+            }
+          />
 
-        {/* BR-0101 block: inline explanation + link, not a modal (`05` §15). */}
-        {blocked && (
-          <Alert
-            id="eh-new-application-blocked"
-            tone="info"
-            className={styles.blockedAlert}
-            action={
-              result?.activeApplicationId != null ? (
-                <Button
-                  variant="tertiary"
-                  size="sm"
-                  href={expertHubPaths.applicationDetail(result.activeApplicationId)}
-                >
-                  {content.actions.blockedLinkLabel}
-                </Button>
+          {/* BR-0101 block: inline explanation + link, not a modal (`05` §15). */}
+          {blocked && (
+            <Alert
+              id="eh-new-application-blocked"
+              tone="info"
+              action={
+                result?.activeApplicationId != null ? (
+                  <Button
+                    variant="tertiary"
+                    size="sm"
+                    href={expertHubPaths.applicationDetail(result.activeApplicationId)}
+                  >
+                    {content.actions.blockedLinkLabel}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {content.actions.blockedExplanation}
+            </Alert>
+          )}
+
+          {/* One card: the heading, the P-11 filter tools, the list, its pages. */}
+          <Panel
+            title={content.list.caption}
+            titleId="eh-my-applications-list"
+            toolbar={
+              <ApplicationsFilterBar
+                content={content}
+                filters={filters}
+                onFiltersChange={handleFiltersChange}
+              />
+            }
+            flush
+            footer={
+              showPagination ? (
+                <div className={styles.pagination}>
+                  <Pagination
+                    page={result.page}
+                    pageCount={result.pageCount}
+                    onPageChange={setPage}
+                    label={content.pagination.label}
+                    previousLabel={content.pagination.previous}
+                    nextLabel={content.pagination.next}
+                  />
+                </div>
               ) : undefined
             }
           >
-            {content.actions.blockedExplanation}
-          </Alert>
-        )}
+            {listRegion()}
+          </Panel>
 
-        {/* Summary cards — derived counts (see buildSummaryCards). */}
-        {summaryCards != null && (
-          <ul className={styles.summaryGrid} aria-label={content.summary.sectionLabel}>
-            {summaryCards.map((cardModel) => (
-              <li key={cardModel.id}>
-                <Card effect="stroke" className={styles.summaryCard}>
-                  <ItemIcon
-                    contained
-                    icon={<Icon name={cardModel.icon} size="md" tone="primary" decorative />}
-                  />
-                  <Typography
-                    as="p"
-                    variant="display-md"
-                    weight="bold"
-                    className={styles.summaryValue}
-                  >
-                    {formatCount(cardModel.value, locale)}
-                  </Typography>
-                  <Typography as="p" variant="text-sm" color="muted">
-                    {cardModel.label}
-                  </Typography>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* P-11 Filter Bar. */}
-        <div className={styles.filters}>
-          <ApplicationsFilterBar
-            content={content}
-            filters={filters}
-            onFiltersChange={handleFiltersChange}
-          />
+          {/* BUG-019 / BUG-021 — add a service, and follow every request by its number. */}
+          <MyServiceRequests content={content} locale={locale} />
         </div>
-
-        <div className={styles.listRegion}>{listRegion()}</div>
-
-        {/* BUG-019 / BUG-021 — add a service, and follow every request by its number. */}
-        <MyServiceRequests content={content} locale={locale} />
       </Container>
     </Section>
   );

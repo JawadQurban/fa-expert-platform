@@ -9,6 +9,7 @@ import type { ApplicationSummaryDto } from '../application.types';
 import type { MyApplicationsContent } from '../myApplications.content';
 import { ApplicationStatusBadge } from './ApplicationStatusBadge';
 import styles from './ApplicationsList.module.css';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import { formatDate as formatLocaleDate } from '../../../shared/formatting';
 
 /**
@@ -53,7 +54,7 @@ function RowAction({
 }) {
   if (item.status === 'draft') {
     return (
-      <Button variant="secondary" size="sm" href={expertHubPaths.applicationsNew}>
+      <Button variant="primary" size="sm" href={expertHubPaths.applicationsNew}>
         {content.actions.resumeDraft}
       </Button>
     );
@@ -72,12 +73,18 @@ function Reference({
   readonly item: ApplicationSummaryDto;
   readonly content: MyApplicationsContent;
 }) {
-  if (item.reference == null) {
-    // Drafts have no reference until submission (`BR-0107`) — visually distinct.
-    return <span className={styles.draftReference}>{content.list.draftReferenceLabel}</span>;
-  }
-  // `<bdi>` keeps the LTR reference intact inside the RTL layout.
-  return <bdi className={styles.reference}>{item.reference}</bdi>;
+  return (
+    <span className={styles.referenceCell}>
+      <IconTile icon={item.reference == null ? 'note-edit' : 'note-01'} />
+      {item.reference == null ? (
+        // Drafts have no reference until submission (`BR-0107`) — visually distinct.
+        <span className={styles.draftReference}>{content.list.draftReferenceLabel}</span>
+      ) : (
+        // `<bdi>` keeps the LTR reference intact inside the RTL layout.
+        <bdi className={styles.reference}>{item.reference}</bdi>
+      )}
+    </span>
+  );
 }
 
 export function ApplicationsList({
@@ -168,8 +175,6 @@ export function ApplicationsList({
       getRowId={(item) => item.id}
       caption={content.list.caption}
       captionHidden
-      contained
-      alternatingRows
     />
   );
 }

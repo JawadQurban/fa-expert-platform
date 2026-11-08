@@ -1,57 +1,101 @@
-/* EH-TP-02 My Applications — layout-only, token-only, logical properties
-   (DC-04/DC-23). All components are approved Design System components. */
+/* EH-TP-02 My Applications (redesign `TR-Applications-v2*`) — layout-only,
+   token-only, logical properties (DC-04/DC-23). The hero is the shared brand
+   `PageHead`, the list card the shared `Panel`. */
 
-.titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
-}
-
-.titleBlock {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  max-inline-size: var(--fads-sys-container-prose);
+  gap: var(--fads-sys-space-stack-lg);
 }
 
-.blockedAlert {
-  margin-block-end: var(--fads-sys-space-stack-lg);
-}
+/* ── KPI strip inside the brand hero (`.v2-hero .v2-kpis`) ───────────────────
+   Translucent white on the brand surface maps to the on-colour tokens, as the
+   shared hero's own stats do (redesign gap G2). */
 
-.summaryGrid {
+.kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex: 1 1 100%;
   margin: 0;
-  margin-block-end: var(--fads-sys-space-stack-lg);
   padding: 0;
   list-style: none;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-buttonclose-bg-oncolor-hovered);
+  overflow: hidden;
 }
 
-.summaryCard {
+.kpi {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  block-size: 100%;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border-inline-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
 }
 
-.summaryValue {
-  color: var(--fads-sys-color-primary);
+.kpi:first-child {
+  border-inline-start: 0;
 }
 
-.filters {
-  margin-block-end: var(--fads-sys-space-stack-lg);
+.kpiValue {
+  color: var(--fads-sys-color-text-inverse);
+  font-size: var(--fads-sys-typography-display-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--fads-sys-typography-line-height-lg);
 }
 
-.listRegion {
-  margin-block-end: var(--fads-sys-space-stack-md);
+.kpiLabel {
+  color: var(--fads-ref-primary-200);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+/* ── List card ───────────────────────────────────────────────────────────── */
+
+/* Loading, empty, no-results and error take the card's padding; the table
+   meets its edges. */
+.state {
+  padding-block: var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-5);
 }
 
 .pagination {
   display: flex;
   justify-content: center;
-  margin-block-start: var(--fads-sys-space-stack-lg);
+  inline-size: 100%;
+}
+
+@media (max-width: 64rem) {
+  .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kpi:nth-child(3n + 1) {
+    border-inline-start: 0;
+  }
+
+  .kpi:nth-child(n + 4) {
+    border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+  }
+}
+
+@media (max-width: 40rem) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi:nth-child(n) {
+    border-inline-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+    border-block-start: 0;
+  }
+
+  .kpi:nth-child(odd) {
+    border-inline-start: 0;
+  }
+
+  .kpi:nth-child(n + 3) {
+    border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+  }
 }
