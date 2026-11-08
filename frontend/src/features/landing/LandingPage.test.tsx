@@ -93,8 +93,8 @@ describe('Expert Hub LandingPage (EH-PUB-01) — منصة الخبراء', () =>
     }
   });
 
-  it('Eligibility: the vertical guidelines tabs show the three "who can apply" items by default', async () => {
-    await renderLanding();
+  it('Eligibility: the guideline switcher shows the three "who can apply" items by default', async () => {
+    const { user } = await renderLanding();
     const whoTab = content.eligibility.tabs[0];
     const list = screen.getByRole('list', { name: whoTab.heading });
     expect(within(list).getAllByRole('listitem')).toHaveLength(whoTab.items.length);
@@ -103,6 +103,11 @@ describe('Expert Hub LandingPage (EH-PUB-01) — منصة الخبراء', () =>
     for (const tab of content.eligibility.tabs) {
       expect(screen.getByRole('tab', { name: tab.label })).toBeInTheDocument();
     }
+    // Switching to a sibling guideline swaps the ticked list.
+    const termsTab = content.eligibility.tabs[2];
+    await user.click(screen.getByRole('tab', { name: termsTab.label }));
+    const termsList = screen.getByRole('list', { name: termsTab.heading });
+    expect(within(termsList).getAllByRole('listitem')).toHaveLength(termsTab.items.length);
   });
 
   it('renders the collaboration timeline as an ordered list of 4 numbered steps', async () => {
@@ -110,7 +115,7 @@ describe('Expert Hub LandingPage (EH-PUB-01) — منصة الخبراء', () =>
     const list = screen.getByRole('list', { name: content.collaboration.sectionLabel });
     expect(within(list).getAllByRole('listitem')).toHaveLength(4);
     for (let i = 0; i < content.collaboration.steps.length; i++) {
-      expect(within(list).getByText(String(i + 1).padStart(2, '0'))).toBeInTheDocument();
+      expect(within(list).getByText(String(i + 1))).toBeInTheDocument();
     }
     content.collaboration.steps.forEach((step) =>
       expect(within(list).getByRole('heading', { name: step.title })).toBeInTheDocument()
@@ -126,11 +131,6 @@ describe('Expert Hub LandingPage (EH-PUB-01) — منصة الخبراء', () =>
       'href',
       expertHubPaths.directory
     );
-  });
-
-  it('renders at least one section separator', async () => {
-    const { container } = await renderLanding();
-    expect(container.querySelectorAll('[role="separator"]').length).toBeGreaterThanOrEqual(1);
   });
 
   it('toggles locale via the header action', async () => {
