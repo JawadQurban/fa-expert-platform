@@ -1,6 +1,6 @@
 import { Card, FileUploader } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
-import { Button, Tag, Typography } from '@ds/primitives';
+import { Button, Icon, Tag, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ApplicationService } from '../application.types';
 import type {
@@ -21,6 +21,8 @@ import {
 } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
 import { DynamicFieldRenderer } from './DynamicFieldRenderer';
+import { IconTile } from '../../../shared/workspace/IconTile';
+import { isWideField } from './ApplicationFormSection';
 import styles from './RepeatableSection.module.css';
 
 /**
@@ -89,7 +91,7 @@ export function RepeatableSection({
   return (
     <div className={styles.group}>
       {entries.length === 0 && (
-        <Typography as="p" variant="text-md" color="muted">
+        <Typography as="p" variant="text-md" color="muted" className={styles.empty}>
           {content.repeatable.empty}
         </Typography>
       )}
@@ -109,81 +111,114 @@ export function RepeatableSection({
             aria-labelledby={headingId}
             className={styles.entry}
           >
-            <div className={styles.entryHeader}>
-              <Typography as="h3" id={headingId} variant="text-md" weight="bold">
-                {title}
-              </Typography>
-              {entries.length > minEntries && (
-                <Button
-                  variant="tertiary"
-                  size="sm"
-                  onClick={() => onRemove(entry.entryId)}
-                  aria-label={content.repeatable.removeLabel(title)}
+            <div className={styles.frame}>
+              <div className={styles.entryHeader}>
+                <IconTile icon="note-01" />
+                <Typography
+                  as="h3"
+                  id={headingId}
+                  variant="text-md"
+                  weight="bold"
+                  className={styles.entryTitle}
                 >
-                  {content.repeatable.remove}
-                </Button>
-              )}
-            </div>
+                  {title}
+                </Typography>
+                {entries.length > minEntries && (
+                  <Button
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => onRemove(entry.entryId)}
+                    aria-label={content.repeatable.removeLabel(title)}
+                  >
+                    {content.repeatable.remove}
+                  </Button>
+                )}
+              </div>
 
-            <div id={`eh-entry-fields-${entry.entryId}`} className={styles.fields}>
-              {visibleSectionFields(schema, section.id, services, entry.values).map((field) => (
-                <DynamicFieldRenderer
-                  key={field.id}
-                  field={field}
-                  domId={`eh-field-${entryFieldKey(entry.entryId, field.id)}`}
-                  value={entry.values[field.id]}
-                  values={entry.values}
-                  error={errors[entryFieldKey(entry.entryId, field.id)]}
-                  services={services}
-                  locale={locale}
-                  content={content}
-                  onChange={(fieldId, value) => onChange(entry.entryId, fieldId, value)}
-                  onBlur={(fieldId) => onBlur?.(entry.entryId, fieldId)}
-                />
-              ))}
-
-              {entryRules.map((rule) => {
-                const required = isRuleRequired(rule, services);
-                const key = `${rule.id}::${entry.entryId}`;
-                return (
-                  <div key={rule.id} id={`eh-field-attachment-${key}`} className={styles.rule}>
-                    <div className={styles.ruleHeader}>
-                      <Typography as="h4" variant="text-sm" weight="bold">
-                        {`${ruleLabel(rule, locale)} — ${title}`}
-                      </Typography>
-                      <Tag variant={required ? 'information' : 'neutral'} size="xs">
-                        {required
-                          ? content.attachmentsStep.requiredTag
-                          : content.attachmentsStep.optionalTag}
-                      </Tag>
-                    </div>
-                    <FileUploader
-                      label={`${ruleLabel(rule, locale)} — ${title}`}
-                      hint={content.attachmentsStep.hint(
-                        rule.acceptedFormats.join(locale === 'ar' ? '، ' : ', '),
-                        rule.maxSizeMb,
-                        rule.maxCount
-                      )}
-                      accept={rule.acceptedFormats.map((format) => `.${format}`).join(',')}
-                      multiple={rule.maxCount > 1}
-                      variant={rule.maxCount > 1 ? 'multiple' : 'single'}
-                      requiredField={required}
-                      files={[...(files[key] ?? [])]}
-                      onFilesSelected={(selected) => onSelectFiles(rule, entry.entryId, selected)}
-                      onRemove={(fileId) => onRemoveFile(rule.id, entry.entryId, fileId)}
-                      browseLabel={content.attachmentsStep.browseLabel}
-                      removeLabel={content.attachmentsStep.removeLabel}
+              <div id={`eh-entry-fields-${entry.entryId}`} className={styles.fields}>
+                {visibleSectionFields(schema, section.id, services, entry.values).map((field) => (
+                  <div
+                    key={field.id}
+                    className={styles.cell}
+                    data-wide={isWideField(field) || undefined}
+                  >
+                    <DynamicFieldRenderer
+                      field={field}
+                      domId={`eh-field-${entryFieldKey(entry.entryId, field.id)}`}
+                      value={entry.values[field.id]}
+                      values={entry.values}
+                      error={errors[entryFieldKey(entry.entryId, field.id)]}
+                      services={services}
+                      locale={locale}
+                      content={content}
+                      onChange={(fieldId, value) => onChange(entry.entryId, fieldId, value)}
+                      onBlur={(fieldId) => onBlur?.(entry.entryId, fieldId)}
                     />
                   </div>
-                );
-              })}
+                ))}
+
+                {entryRules.map((rule) => {
+                  const required = isRuleRequired(rule, services);
+                  const key = `${rule.id}::${entry.entryId}`;
+                  const failed = (files[key] ?? []).some((file) => file.status === 'error');
+                  return (
+                    <div
+                      key={rule.id}
+                      id={`eh-field-attachment-${key}`}
+                      className={styles.rule}
+                      data-invalid={failed || undefined}
+                    >
+                      <div className={styles.ruleHeader}>
+                        <IconTile icon="upload-01" tone={failed ? 'error' : 'primary'} />
+                        <Typography
+                          as="h4"
+                          variant="text-sm"
+                          weight="bold"
+                          className={styles.ruleTitle}
+                        >
+                          {`${ruleLabel(rule, locale)} — ${title}`}
+                        </Typography>
+                        <Tag variant={required ? 'warning' : 'neutral'} size="xs">
+                          {required
+                            ? content.attachmentsStep.requiredTag
+                            : content.attachmentsStep.optionalTag}
+                        </Tag>
+                      </div>
+                      <FileUploader
+                        label={`${ruleLabel(rule, locale)} — ${title}`}
+                        hint={content.attachmentsStep.hint(
+                          rule.acceptedFormats.join(locale === 'ar' ? '، ' : ', '),
+                          rule.maxSizeMb,
+                          rule.maxCount
+                        )}
+                        accept={rule.acceptedFormats.map((format) => `.${format}`).join(',')}
+                        multiple={rule.maxCount > 1}
+                        variant={rule.maxCount > 1 ? 'multiple' : 'single'}
+                        requiredField={required}
+                        files={[...(files[key] ?? [])]}
+                        onFilesSelected={(selected) => onSelectFiles(rule, entry.entryId, selected)}
+                        onRemove={(fileId) => onRemoveFile(rule.id, entry.entryId, fileId)}
+                        browseLabel={content.attachmentsStep.browseLabel}
+                        removeLabel={content.attachmentsStep.removeLabel}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </Card>
         );
       })}
 
+      {/* The add control as a full-width dashed row (`.v2-addrow`). */}
       <div id={`eh-add-${section.id}`} className={styles.add}>
-        <Button variant="secondary" size="md" onClick={onAdd}>
+        <Button
+          variant="tertiary"
+          size="lg"
+          fullWidth
+          onClick={onAdd}
+          iconStart={<Icon name="add-01" size="sm" tone="inherit" decorative />}
+        >
           {addEntryLabel(section, locale)}
         </Button>
       </div>
