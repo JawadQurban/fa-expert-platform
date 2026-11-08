@@ -139,6 +139,8 @@ export interface AgreementLifecycleContent {
     readonly saved: string;
     readonly lastUpdated: (name: string, date: string) => string;
     readonly errors: Readonly<Record<TemplateValidationCode, string>>;
+    /** Heads the linked list of what blocks the save. */
+    readonly errorSummaryTitle: string;
     readonly backToList: string;
   };
 
@@ -315,6 +317,7 @@ const ar: AgreementLifecycleContent = {
       'body-required': 'يجب إدخال نص الاتفاقية.',
       'field-label-required': 'يجب إدخال اسم لكل حقل دمج.',
     },
+    errorSummaryTitle: 'يُرجى تصحيح ما يلي قبل الحفظ:',
     backToList: 'العودة إلى الاتفاقيات',
   },
 
@@ -489,6 +492,7 @@ const en: AgreementLifecycleContent = {
       'body-required': 'Enter the agreement text.',
       'field-label-required': 'Every merge field needs a name.',
     },
+    errorSummaryTitle: 'Please correct the following before saving:',
     backToList: 'Back to agreements',
   },
 

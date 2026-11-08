@@ -281,7 +281,11 @@ describe('EH-INT-06 — Agreement Lifecycle (J-12)', () => {
     await screen.findByRole('heading', { level: 1, name: content.template.heading });
     await user.clear(screen.getByLabelText(content.template.bodyLabel, { exact: false }));
     await user.click(screen.getByRole('button', { name: content.template.save }));
-    expect(await screen.findByText(content.template.errors['body-required'])).toBeInTheDocument();
+    // Said twice by design: in the linked summary, and on the field itself.
+    expect(await screen.findAllByText(content.template.errors['body-required'])).not.toHaveLength(
+      0
+    );
+    expect(screen.queryByText(content.template.saved)).not.toBeInTheDocument();
   });
 
   it('J-12/F4/AC-2: the template links its services and says the structure supports more', async () => {
