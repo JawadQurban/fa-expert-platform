@@ -1,4 +1,5 @@
-/* P-J1 sequence formation (J-09/F2, reused by J-10/F2) — token-only (DC-04/DC-23). */
+/* P-J1 sequence formation (J-09/F2, reused by J-10/F2; redesign `.v2-srseq`) —
+   token-only (DC-04/DC-23). */
 
 .panel {
   display: flex;
@@ -16,38 +17,81 @@
   gap: var(--fads-sys-space-stack-xs);
 }
 
+/* One ruled list: the rows read as a sequence, not as separate cards. */
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
   margin-block-start: var(--fads-sys-space-stack-xs);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.list:empty {
+  display: none;
 }
 
 .member {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-sys-color-background-subtle);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3) var(--fads-sys-space-inline-md);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.member:first-child {
+  border-block-start: 0;
 }
 
 .memberHead {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
+  flex: 1 1 16rem;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  min-inline-size: 0;
+}
+
+/* The order glyph (redesign `.rk`): the position, on the brand tint. */
+.rank {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--fads-ref-space-6);
+  block-size: var(--fads-ref-space-6);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.memberText {
+  min-inline-size: 0;
+}
+
+.memberMeta {
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
 }
 
 .memberActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--fads-sys-space-inline-sm);
+  margin-inline-start: auto;
+}
+
+/* Mandatory / optional, laid out inline beside the name. */
+.obligation {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--fads-sys-space-inline-md);
 }
 
 .addRow {
@@ -89,8 +133,9 @@
   color: var(--fads-sys-color-text-default);
 }
 
-/* J-10 only: e-signer designation sits under the obligation choice. */
+/* J-10 only: e-signer designation takes the row's full width. */
 .signerRow {
+  flex-basis: 100%;
   padding-block-start: var(--fads-sys-space-stack-xs);
   border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }

@@ -1,5 +1,14 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { Button, Checkbox, Radio, RadioGroup, Select, TextInput, Typography } from '@ds/primitives';
+import {
+  Avatar,
+  Button,
+  Checkbox,
+  Radio,
+  RadioGroup,
+  Select,
+  TextInput,
+  Typography,
+} from '@ds/primitives';
 import type { SelectOption } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { localized } from '../types/localizedText';
@@ -31,6 +40,11 @@ import styles from './SequenceFormation.module.css';
  * - The formation gate refuses a sequence that could never complete — no
  *   mandatory member (J-09), or no designated e-signer (J-10). Failing here
  *   beats stalling silently three approvals later.
+ *
+ * Redesign (`SR-Com-Form`, `SR-Agr-Signers`): the error summary leads the
+ * card, then the template and the numbered member rows — rank, initials, name,
+ * the obligation choice inline, and the row's own actions — with the primary
+ * action in the card's footer band.
  */
 export interface SequenceFormationCopy {
   readonly heading: string;
@@ -167,7 +181,32 @@ export function SequenceFormation({
       title={copy.heading}
       titleId={`${formId}-heading`}
       description={copy.description}
+      footer={
+        <Button variant="primary" size="md" onClick={handleSubmit} disabled={submitting}>
+          {copy.submit}
+        </Button>
+      }
     >
+      {issues.length > 0 && (
+        <div
+          ref={errorsRef}
+          className={styles.errors}
+          role="alert"
+          tabIndex={-1}
+          aria-labelledby={`${formId}-errors`}
+        >
+          <Typography as="h3" id={`${formId}-errors`} variant="text-md" weight="bold">
+            {copy.errorsHeading}
+          </Typography>
+          <ul className={styles.errorList}>
+            {issues.map((issue) => {
+              const message = copy.errors[issue];
+              return message == null ? null : <li key={issue}>{message}</li>;
+            })}
+          </ul>
+        </div>
+      )}
+
       {templates.length > 0 && (
         <div className={styles.templateRow}>
           <Select
@@ -199,16 +238,23 @@ export function SequenceFormation({
             return (
               <li key={member.approverId} className={styles.member}>
                 <div className={styles.memberHead}>
-                  <div>
-                    <Typography as="p" variant="text-sm" color="muted">
-                      {copy.positionLabel(index + 1)}
-                    </Typography>
+                  <span className={styles.rank} aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <Avatar name={name} size="sm" decorative />
+                  <div className={styles.memberText}>
                     <Typography as="p" variant="text-md" weight="bold">
                       {name}
                     </Typography>
-                    <Typography as="p" variant="text-sm" color="muted">
-                      {approver == null ? '' : localized(approver.roleTitle, locale)}
-                    </Typography>
+                    <p className={styles.memberMeta}>
+                      <span>{copy.positionLabel(index + 1)}</span>
+                      {approver != null && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          <span>{localized(approver.roleTitle, locale)}</span>
+                        </>
+                      )}
+                    </p>
                   </div>
                   <div className={styles.memberActions}>
                     <Button
@@ -242,6 +288,7 @@ export function SequenceFormation({
                 </div>
 
                 <RadioGroup
+                  className={styles.obligation}
                   legend={copy.obligationLegend(name)}
                   name={`${formId}-obligation-${member.approverId}`}
                   value={member.obligation}
@@ -326,32 +373,6 @@ export function SequenceFormation({
             requiredField
           />
         )}
-      </div>
-
-      {issues.length > 0 && (
-        <div
-          ref={errorsRef}
-          className={styles.errors}
-          role="alert"
-          tabIndex={-1}
-          aria-labelledby={`${formId}-errors`}
-        >
-          <Typography as="h3" id={`${formId}-errors`} variant="text-md" weight="bold">
-            {copy.errorsHeading}
-          </Typography>
-          <ul className={styles.errorList}>
-            {issues.map((issue) => {
-              const message = copy.errors[issue];
-              return message == null ? null : <li key={issue}>{message}</li>;
-            })}
-          </ul>
-        </div>
-      )}
-
-      <div>
-        <Button variant="primary" size="md" onClick={handleSubmit} disabled={submitting}>
-          {copy.submit}
-        </Button>
       </div>
     </Panel>
   );
