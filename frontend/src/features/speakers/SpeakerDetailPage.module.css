@@ -1,28 +1,63 @@
 /* EH-INT-11 speaker record — layout-only, token-only (DC-04/DC-23). */
 
-/* Who the speaker is beside what FAST will add (email, history); the two
-   columns stack on narrow viewports. */
+/* The save that brought the reader here (`.v2-banner2`). */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.bannerText {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-md);
+}
+
+/* The bio beside the contact card; they stack on narrow viewports. */
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--fads-sys-space-stack-md);
-  align-items: start;
+  align-items: stretch;
 }
 
 @media (max-width: 64rem) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  min-inline-size: 0;
+/* Speaker data as icon tiles (`.v2-tiles2.is-3`). */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--fads-ref-space-3);
+  margin: 0;
 }
 
-/* Label over value (Option B prototype `.fg` / `.ff`). */
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--fads-ref-space-3);
+  align-items: center;
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.tile > :first-child {
+  grid-row: 1 / span 2;
+}
+
+/* Label over value. */
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -48,8 +83,31 @@
   overflow-wrap: anywhere;
 }
 
-/* The bio is multi-line as typed: keep its line breaks. */
+/* The bio is multi-line as typed: keep its line breaks. Set as a quote. */
 .bio {
+  margin: 0;
+  padding-inline-start: var(--fads-ref-space-4);
+  border-inline-start: var(--fads-sys-border-width-thick) solid var(--fads-ref-primary-200);
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* Participation history that will appear — a dashed placeholder row. */
+.pending {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.pendingText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+}
+
+.pendingText > * {
+  margin: 0;
 }
