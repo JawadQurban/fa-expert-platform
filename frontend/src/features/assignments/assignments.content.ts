@@ -12,6 +12,7 @@ import type {
   TRAINEE_LEVELS,
 } from './centreRequestForm.types';
 import { arNumber } from '../../shared/formatting';
+import { getTrainerClassificationLabels } from '../directory/directory.content';
 
 /**
  * EH-INT-09 (Assignment Requests) copy — Arabic authoritative, English
@@ -259,6 +260,17 @@ export interface AssignmentsContent {
     readonly notAuthorized: string;
     readonly poolSentTitle: string;
     readonly poolSentBody: string;
+    /** The pool card's size, e.g. «6 مرشحين». */
+    readonly candidateCount: (count: number) => string;
+    /** The decision bar's progress, e.g. «قررت 2 من 6». */
+    readonly decidedCount: (decided: number, total: number) => string;
+    /** Introduces the rating in «classification · التقييم 4.5». */
+    readonly evaluationShort: string;
+    /** The trainer classification, read from the directory's one approved list. */
+    readonly classifications: ReturnType<typeof getTrainerClassificationLabels>;
+    /** The request-details card's disclosure control. */
+    readonly requestDetailsShow: string;
+    readonly requestDetailsHide: string;
   };
 
   readonly errors: {
@@ -528,6 +540,12 @@ const ar: AssignmentsContent = {
     notAuthorized: 'ليست لديك صلاحية هذا الإجراء على هذا الطلب.',
     poolSentTitle: 'أُرسلت قائمة المرشحين',
     poolSentBody: 'وصلت القائمة إلى الجهة الطالبة لمراجعتها.',
+    candidateCount: (count) => `${fmtAr(count)} مرشحين`,
+    decidedCount: (decided, total) => `قررت ${fmtAr(decided)} من ${fmtAr(total)}`,
+    evaluationShort: 'التقييم',
+    classifications: getTrainerClassificationLabels('ar'),
+    requestDetailsShow: 'عرض التفاصيل',
+    requestDetailsHide: 'إخفاء التفاصيل',
   },
 
   errors: {
@@ -802,6 +820,12 @@ const en: AssignmentsContent = {
     notAuthorized: 'You do not have permission for this action on this request.',
     poolSentTitle: 'Candidate list sent',
     poolSentBody: 'The list has reached the requesting party for review.',
+    candidateCount: (count) => `${count} candidates`,
+    decidedCount: (decided, total) => `Decided ${decided} of ${total}`,
+    evaluationShort: 'Rating',
+    classifications: getTrainerClassificationLabels('en'),
+    requestDetailsShow: 'Show details',
+    requestDetailsHide: 'Hide details',
   },
 
   errors: {

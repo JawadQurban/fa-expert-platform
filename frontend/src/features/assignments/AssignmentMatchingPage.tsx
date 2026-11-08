@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Loading } from '@ds/composite';
-import { Button, Checkbox, Icon, Link, Select, Tag, TextInput, Typography } from '@ds/primitives';
+import { Avatar, Button, Checkbox, Icon, Link, Select, Tag, TextInput } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../app/router/paths';
@@ -29,7 +29,8 @@ import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import { describeLoadFailure } from '../../shared/errors/loadFailure';
 import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
-import { PageHead } from '../../shared/workspace/PageHead';
+import { RecordHead } from '../../shared/workspace/RecordHead';
+import { IconTile } from '../../shared/workspace/IconTile';
 import { Panel } from '../../shared/workspace/Panel';
 import styles from './AssignmentMatchingPage.module.css';
 import { formatNumber } from '../../shared/formatting';
@@ -58,9 +59,12 @@ import { formatNumber } from '../../shared/formatting';
  * - **F4/AC-1 — a decision per candidate**, never one verdict on the pool. There
  *   is deliberately no "approve all" control.
  *
- * Laid out as the approved Option B workspace: the head states the pool
- * arithmetic and carries the page's two actions (run the engine, send the
- * batch); the candidates lead, with the selection and the manual path beside.
+ * Laid out as the redesign's matching workspace (AS-Match-*, AS-Pool-*):
+ * a brand record hero states the request and the pool arithmetic; the request
+ * details collapse under it; one ranked card carries the manual search in its
+ * head; and a sticky bar at the foot holds the selection — named and
+ * removable (BUG-039) — and the one send action. The requesting party's
+ * decision has the same bar, with its progress and the one submit.
  */
 
 type Phase = 'loading' | 'error' | 'not-found' | 'ready';
@@ -342,7 +346,6 @@ export default function AssignmentMatchingPage() {
 
   const requiredPool = poolSizeFor(pool.requiredHeadcount);
   const deliveryMode = request.pulled?.plan.deliveryMode ?? 'in-class';
-  const building = pool.status === 'not-built' && viewer.canMatch;
 
   /** F3/AC-2 — the price for the mode this plan actually needs. */
   const priceFor = (candidate: { price: MatchCandidateDto['price'] }) => {
@@ -352,137 +355,147 @@ export default function AssignmentMatchingPage() {
       : `${formatNumber(value, locale)} ${candidate.price.currency}`;
   };
 
-  /** One selectable candidate — the same row on the engine and manual paths. */
-  const renderCandidate = (candidate: MatchCandidateDto) => (
-    <li key={candidate.trainerId} className={styles.candidate}>
-      <Checkbox
-        label={candidate.name}
-        checked={selected.includes(candidate.trainerId)}
-        onChange={() => toggle(candidate.trainerId)}
-      />
-      <div className={styles.candidateMeta}>
-        <Tag variant="information" size="xs">
-          {`${copy.scoreLabel}: ${candidate.totalScore.toFixed(2)}`}
-        </Tag>
-        {/* F1/AC-3 — the breakdown behind the rank. */}
-        {candidate.scores.map((score) => (
-          <Tag key={score.criterion} variant="neutral" size="xs">
-            {`${copy.criteria[score.criterion]} ${score.weighted.toFixed(2)}`}
-          </Tag>
-        ))}
-      </div>
-      <div className={styles.candidateMeta}>
-        <Typography as="span" variant="text-sm">
-          {`${copy.priceLabel}: ${priceFor(candidate)}`}
-        </Typography>
-        <Typography as="span" variant="text-xs" color="muted">
-          {copy.priceSource(candidate.price.agreementReference)}
-        </Typography>
-        {/* F3/AC-2 — the identity card travels with the candidate. */}
-        <Link href={expertHubPaths.internalTrainer(candidate.trainerId)}>
-          {copy.identityCardLink}
-        </Link>
-      </div>
-    </li>
+  /** Price, its source and the identity card — the same block on every row. */
+  const renderPrice = (candidate: MatchCandidateDto) => (
+    <div className={styles.price}>
+      <span className={styles.priceValue}>{`${copy.priceLabel}: ${priceFor(candidate)}`}</span>
+      <span className={styles.priceSource}>
+        {copy.priceSource(candidate.price.agreementReference)}
+      </span>
+      {/* F3/AC-2 — the identity card travels with the candidate. */}
+      <Link href={expertHubPaths.internalTrainer(candidate.trainerId)}>
+        {copy.identityCardLink}
+      </Link>
+    </div>
   );
+
+  /**
+   * One selectable candidate — the same ranked row on the engine and manual
+   * paths (`AS-Match-Ranked`): pick, rank, who, the weighted breakdown, the
+   * total, then price.
+   */
+  const renderCandidate = (candidate: MatchCandidateDto, index: number) => {
+    const picked = selected.includes(candidate.trainerId);
+    return (
+      <li
+        key={candidate.trainerId}
+        className={styles.candidate}
+        data-selected={picked || undefined}
+      >
+        <div className={styles.pick}>
+          <Checkbox
+            label={<span className="fads-visually-hidden">{candidate.name}</span>}
+            checked={picked}
+            onChange={() => toggle(candidate.trainerId)}
+          />
+          <span className={styles.rank} aria-hidden="true">
+            {formatNumber(index + 1, locale)}
+          </span>
+        </div>
+        <div className={styles.who}>
+          <Avatar name={candidate.name} size="md" decorative />
+          <span className={styles.whoText}>
+            <span className={styles.whoName} aria-hidden="true">
+              {candidate.name}
+            </span>
+            <span className={styles.whoSub}>
+              {`${copy.classifications[candidate.classification]} · ${copy.evaluationShort} ${
+                candidate.evaluationOverall == null
+                  ? '—'
+                  : formatNumber(candidate.evaluationOverall, locale, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    })
+              }`}
+            </span>
+          </span>
+        </div>
+        {/* F1/AC-3 — the breakdown behind the rank. */}
+        <dl className={styles.criteria}>
+          {candidate.scores.map((score) => (
+            <div key={score.criterion} className={styles.criterion}>
+              <dt>{copy.criteria[score.criterion]}</dt>
+              <dd>
+                <span className={styles.criterionValue}>{score.weighted.toFixed(2)}</span>
+                <span className={styles.track} aria-hidden="true">
+                  <span
+                    className={styles.fill}
+                    style={{
+                      inlineSize: `${Math.round(Math.min(1, Math.max(0, score.rawScore)) * 100)}%`,
+                    }}
+                  />
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className={styles.total}>
+          <span className={styles.totalLabel}>{copy.scoreLabel}</span>
+          <span className={styles.totalValue}>{candidate.totalScore.toFixed(2)}</span>
+        </div>
+        {renderPrice(candidate)}
+      </li>
+    );
+  };
 
   const searching = manualQuery.trim() !== '';
 
-  return (
-    <WorkspacePage labelledBy="eh-matching-title">
-      <PageHead
-        titleId="eh-matching-title"
-        title={copy.heading}
-        lead={
-          <>
-            <bdi>{request.reference}</bdi>
-            {request.programName != null && ` — ${localized(request.programName, locale)}`}
-          </>
-        }
-        /* F2/AC-2 — the arithmetic, stated before anyone selects anything. */
-        summary={copy.poolSizeNote(pool.requiredHeadcount, requiredPool)}
-        breadcrumbs={
-          <Breadcrumbs
-            items={[
-              { label: content.form.breadcrumbList, href: expertHubPaths.internalAssignments },
-              { label: request.reference },
-            ]}
-            label={content.form.breadcrumbLabel}
-          />
-        }
-        actions={
-          building ? (
-            <>
-              <Button variant="secondary" size="md" disabled={running} onClick={runEngine}>
-                {running ? copy.running : copy.runEngine}
-              </Button>
-              {/* F3/AC-1 — one action, for the whole pool. */}
-              <Button
-                variant="primary"
-                size="md"
-                disabled={busy || selected.length !== requiredPool}
-                onClick={send}
-              >
-                {copy.sendPool}
-              </Button>
-            </>
-          ) : undefined
-        }
+  /** `P-388` — the pips show how far the selection is from a sendable pool. */
+  const pips = (filled: number, total: number) => (
+    <span className={styles.pips} aria-hidden="true">
+      {Array.from({ length: total }, (_value, index) => (
+        <span key={index} className={styles.pip} data-on={index < filled || undefined} />
+      ))}
+    </span>
+  );
+
+  /* F2/AC-1 — the manual path: the search box and its results, selectable here. */
+  const manualTool = (
+    <div className={styles.manual}>
+      <div className={styles.manualHead}>
+        <IconTile icon="search-01" />
+        <div className={styles.manualText}>
+          <h3 id="eh-matching-manual" className={styles.manualTitle}>
+            {copy.manualHeading}
+          </h3>
+          <p className={styles.help}>{copy.manualDescription}</p>
+        </div>
+      </div>
+      <TextInput
+        label={copy.manualSearchLabel}
+        type="search"
+        iconStart={<Icon name="search-01" size="sm" tone="inherit" decorative />}
+        value={manualQuery}
+        onChange={(event) => searchManual(event.target.value)}
       />
-
-      {actionFailed && (
-        <Alert tone="error" surface="tinted" role="alert">
-          {content.errors.submitFailed}
-        </Alert>
-      )}
-      {issues.length > 0 && (
-        <Alert tone="error" surface="tinted" role="alert">
-          {copy.errors[issues[0]]}
-        </Alert>
-      )}
-      {pool.returnedToMatching === true && (
-        <Alert tone="info" surface="tinted" role="status" title={copy.returnedTitle}>
-          {copy.returnedBody}
-        </Alert>
-      )}
-
-      <RequestDetailsPanel request={request} content={content} locale={locale} />
-
-      {/* ── F1–F3: building the pool ─────────────────────────────────── */}
-      {pool.status === 'not-built' &&
-        (viewer.canMatch ? (
-          <div className={styles.workspace}>
-            <div className={styles.column}>
-              <Panel
-                title={copy.rankedHeading}
-                titleId="eh-matching-ranked"
-                /* `DM-GAP-05` — name the model, since its weights are not approved. */
-                meta={run != null ? copy.modelVersion(run.model.version) : undefined}
-              >
-                {run != null && run.model.tieBreakNote != null && (
-                  <Typography as="p" variant="text-xs" color="muted">
-                    {localized(run.model.tieBreakNote, locale)}
-                  </Typography>
-                )}
-
-                {run != null && run.ranked.length > 0 && (
-                  <ul className={styles.candidates}>{run.ranked.map(renderCandidate)}</ul>
-                )}
-              </Panel>
-
-              {/* F1/AC-2 — exclusions, with reasons, never mixed into the ranking. */}
-              {run != null && run.excluded.length > 0 && (
-                <Panel title={copy.excludedHeading} titleId="eh-matching-excluded">
-                  <Typography as="p" variant="text-xs" color="muted">
-                    {copy.excludedNote}
-                  </Typography>
+      {/* `BUG-039` — the results sit under the box that asked for them,
+          selectable right here. `P-388` — so are matches the rules rule
+          out: staff may pick anyone, seeing the reasons, except someone
+          already booked on those dates. */}
+      {searching && manualResults != null && (
+        <div aria-live="polite" className={styles.results}>
+          {manualResults.ranked.length === 0 && manualResults.excluded.length === 0 ? (
+            <p className={styles.help}>{copy.manualNoResults(manualQuery.trim())}</p>
+          ) : (
+            <>
+              {manualResults.ranked.length > 0 && (
+                <ul className={styles.candidates} aria-label={copy.manualResultsLabel}>
+                  {manualResults.ranked.map(renderCandidate)}
+                </ul>
+              )}
+              {manualResults.excluded.length > 0 && (
+                <>
+                  <p className={styles.help}>{copy.manualExcludedNote}</p>
                   <ul className={styles.excluded}>
-                    {run.excluded.map((candidate) => (
+                    {manualResults.excluded.map((candidate) => (
                       <li key={candidate.trainerId} className={styles.excludedRow}>
-                        <Typography as="span" variant="text-sm">
-                          {candidate.name}
-                        </Typography>
-                        <span className={styles.candidateMeta}>
+                        <Checkbox
+                          label={candidate.name}
+                          checked={selected.includes(candidate.trainerId)}
+                          disabled={candidate.reasons.includes('schedule-conflict')}
+                          onChange={() => toggle(candidate.trainerId)}
+                        />
+                        <span className={styles.tags}>
                           {candidate.reasons.map((reason) => (
                             <Tag key={reason} variant="error" size="xs">
                               {copy.exclusionReasons[reason]}
@@ -492,241 +505,425 @@ export default function AssignmentMatchingPage() {
                       </li>
                     ))}
                   </ul>
-                </Panel>
+                </>
               )}
-            </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
 
-            <div className={styles.column}>
-              {/* F2/AC-2 — how far the selection is from a sendable pool. */}
-              <Panel>
-                <Typography as="p" variant="text-sm" weight="bold">
+  const decidedSoFar = pool.members.filter(
+    (member) => (decisions[member.trainerId] ?? 'pending') !== 'pending'
+  ).length;
+
+  return (
+    // The brand record hero is itself a region named by the `<h1>`; naming the
+    // page frame by the same heading would make two landmarks of one name.
+    <WorkspacePage>
+      <Breadcrumbs
+        items={[
+          { label: content.form.breadcrumbList, href: expertHubPaths.internalAssignments },
+          { label: request.reference },
+        ]}
+        label={content.form.breadcrumbLabel}
+      />
+
+      <RecordHead
+        tone="brand"
+        titleId="eh-matching-title"
+        title={copy.heading}
+        tags={
+          <Tag variant="information" size="sm">
+            {content.statuses[request.status]}
+          </Tag>
+        }
+        cells={[
+          { id: 'reference', icon: 'note-01', value: <bdi>{request.reference}</bdi> },
+          {
+            id: 'service',
+            icon: 'presentation-01',
+            value: content.form.services[request.serviceType],
+          },
+          ...(request.programName == null
+            ? []
+            : [
+                {
+                  id: 'program',
+                  icon: 'presentation-podium' as const,
+                  value: localized(request.programName, locale),
+                },
+              ]),
+          {
+            id: 'headcount',
+            icon: 'co-present',
+            value: content.headcountValue(request.requiredHeadcount),
+          },
+        ]}
+        /* F2/AC-2 — the arithmetic, stated before anyone selects anything. */
+        rule={copy.poolSizeNote(pool.requiredHeadcount, requiredPool)}
+      />
+
+      {/* AS-Match-Returned — the reason the page is open again leads it. */}
+      {pool.returnedToMatching === true && (
+        <Alert tone="warning" surface="tinted" role="status" title={copy.returnedTitle}>
+          {copy.returnedBody}
+        </Alert>
+      )}
+      {actionFailed && (
+        <Alert tone="error" surface="tinted" role="alert">
+          {content.errors.submitFailed}
+        </Alert>
+      )}
+
+      <RequestDetailsPanel request={request} content={content} locale={locale} />
+
+      {/* ── F1–F3: building the pool ─────────────────────────────────── */}
+      {pool.status === 'not-built' &&
+        (viewer.canMatch ? (
+          <>
+            {run == null ? (
+              /* AS-Match — two ways to build the pool, side by side. */
+              <Panel label={copy.rankedHeading}>
+                <div className={styles.paths}>
+                  <div className={styles.path}>
+                    <div className={styles.manualHead}>
+                      <IconTile icon="presentation-bar-chart-01" />
+                      <h2 id="eh-matching-ranked" className={styles.manualTitle}>
+                        {copy.rankedHeading}
+                      </h2>
+                    </div>
+                    <div>
+                      <Button variant="primary" size="md" disabled={running} onClick={runEngine}>
+                        {running ? copy.running : copy.runEngine}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className={styles.path}>{manualTool}</div>
+                </div>
+              </Panel>
+            ) : (
+              <>
+                {/* AS-Match-Ranked — one ranked card, the manual tool in its head. */}
+                <Panel
+                  title={copy.rankedHeading}
+                  titleId="eh-matching-ranked"
+                  icon="presentation-bar-chart-01"
+                  /* `DM-GAP-05` — name the model, since its weights are not approved. */
+                  meta={
+                    <Tag variant="warning" size="sm">
+                      {copy.modelVersion(run.model.version)}
+                    </Tag>
+                  }
+                  actions={
+                    <Button variant="secondary" size="sm" disabled={running} onClick={runEngine}>
+                      {running ? copy.running : copy.runEngine}
+                    </Button>
+                  }
+                  toolbar={manualTool}
+                  flush
+                >
+                  <ul className={styles.legend} aria-hidden="true">
+                    {(Object.keys(copy.criteria) as (keyof typeof copy.criteria)[]).map(
+                      (criterion) => (
+                        <li key={criterion}>{copy.criteria[criterion]}</li>
+                      )
+                    )}
+                  </ul>
+                  {run.model.tieBreakNote != null && (
+                    <p className={styles.tieBreak}>
+                      <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                      {localized(run.model.tieBreakNote, locale)}
+                    </p>
+                  )}
+                  {run.ranked.length > 0 && (
+                    <ul className={styles.candidates}>{run.ranked.map(renderCandidate)}</ul>
+                  )}
+                </Panel>
+
+                {/* F1/AC-2 — exclusions, with reasons, never mixed into the ranking. */}
+                {run.excluded.length > 0 && (
+                  <Panel
+                    title={copy.excludedHeading}
+                    titleId="eh-matching-excluded"
+                    icon="remove-circle"
+                    tone="error"
+                  >
+                    <p className={styles.help}>{copy.excludedNote}</p>
+                    <ul className={styles.excluded}>
+                      {run.excluded.map((candidate) => (
+                        <li key={candidate.trainerId} className={styles.excludedRow}>
+                          <span className={styles.who}>
+                            <Avatar name={candidate.name} size="sm" decorative />
+                            <span className={styles.whoName}>{candidate.name}</span>
+                          </span>
+                          <span className={styles.tags}>
+                            {candidate.reasons.map((reason) => (
+                              <Tag key={reason} variant="error" size="xs">
+                                {copy.exclusionReasons[reason]}
+                              </Tag>
+                            ))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Panel>
+                )}
+              </>
+            )}
+
+            {/* F2/AC-2 + F3/AC-1 — the selection bar: how far the pool is from
+                sendable, who is in it (BUG-039: named and removable), and the
+                one send action for the whole pool. */}
+            <div className={styles.bar}>
+              <div className={styles.barStatus}>
+                <span className={styles.barCount}>
                   {copy.selectedCount(selected.length, requiredPool)}
-                </Typography>
-                <Typography as="p" variant="text-xs" color="muted">
-                  {copy.sendNote}
-                </Typography>
-                {/* `BUG-039` — who is picked, by name, whichever path found them. */}
-                {selected.length > 0 && (
-                  <ul className={styles.selection} aria-label={copy.selectedHeading}>
-                    {selected.map((trainerId) => (
+                </span>
+                {pips(selected.length, requiredPool)}
+              </div>
+              {selected.length > 0 && (
+                <ul className={styles.selection} aria-label={copy.selectedHeading}>
+                  {selected.map((trainerId) => {
+                    const name = known[trainerId]?.name ?? trainerId;
+                    return (
                       <li key={trainerId} className={styles.selectionRow}>
-                        <Typography as="span" variant="text-sm">
-                          {known[trainerId]?.name ?? trainerId}
-                        </Typography>
+                        <Avatar name={name} size="xs" decorative />
+                        <span>{name}</span>
                         <Button variant="tertiary" size="sm" onClick={() => toggle(trainerId)}>
-                          {copy.removeSelected(known[trainerId]?.name ?? trainerId)}
+                          {copy.removeSelected(name)}
                         </Button>
                       </li>
-                    ))}
-                  </ul>
-                )}
-              </Panel>
-
-              {/* F2/AC-1 — the manual path. */}
-              <Panel title={copy.manualHeading} titleId="eh-matching-manual">
-                <Typography as="p" variant="text-xs" color="muted">
-                  {copy.manualDescription}
-                </Typography>
-                <TextInput
-                  label={copy.manualSearchLabel}
-                  type="search"
-                  value={manualQuery}
-                  onChange={(event) => searchManual(event.target.value)}
-                />
-                {/* `BUG-039` — the results sit under the box that asked for
-                    them, selectable right here. `P-388` — so are matches the
-                    rules rule out: staff may pick anyone, seeing the reasons,
-                    except someone already booked on those dates. */}
-                {searching && manualResults != null && (
-                  <div aria-live="polite" className={styles.results}>
-                    {manualResults.ranked.length === 0 && manualResults.excluded.length === 0 ? (
-                      <Typography as="p" variant="text-sm" color="muted">
-                        {copy.manualNoResults(manualQuery.trim())}
-                      </Typography>
-                    ) : (
-                      <>
-                        {manualResults.ranked.length > 0 && (
-                          <ul className={styles.candidates} aria-label={copy.manualResultsLabel}>
-                            {manualResults.ranked.map(renderCandidate)}
-                          </ul>
-                        )}
-                        {manualResults.excluded.length > 0 && (
-                          <>
-                            <Typography as="p" variant="text-xs" color="muted">
-                              {copy.manualExcludedNote}
-                            </Typography>
-                            <ul className={styles.excluded}>
-                              {manualResults.excluded.map((candidate) => (
-                                <li key={candidate.trainerId} className={styles.excludedRow}>
-                                  <Checkbox
-                                    label={candidate.name}
-                                    checked={selected.includes(candidate.trainerId)}
-                                    disabled={candidate.reasons.includes('schedule-conflict')}
-                                    onChange={() => toggle(candidate.trainerId)}
-                                  />
-                                  <span className={styles.candidateMeta}>
-                                    {candidate.reasons.map((reason) => (
-                                      <Tag key={reason} variant="error" size="xs">
-                                        {copy.exclusionReasons[reason]}
-                                      </Tag>
-                                    ))}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-              </Panel>
+                    );
+                  })}
+                </ul>
+              )}
+              {issues.length > 0 && (
+                <Alert tone="error" surface="tinted" role="alert">
+                  {issues.map((issue) => copy.errors[issue]).join(' ')}
+                </Alert>
+              )}
+              <div className={styles.barEnd}>
+                <span className={styles.help}>{copy.sendNote}</span>
+                <Button
+                  variant="primary"
+                  size="md"
+                  disabled={busy || selected.length !== requiredPool}
+                  onClick={send}
+                >
+                  {copy.sendPool}
+                </Button>
+              </div>
             </div>
-          </div>
+          </>
         ) : (
-          <Alert tone="info" surface="tinted" role="status">
+          /* AS-Match-NoAuth — a neutral block, not an information alert. */
+          <Alert tone="neutral" surface="tinted" role="status">
             {copy.notAuthorized}
           </Alert>
         ))}
 
       {/* ── F4: the requesting party decides ─────────────────────────── */}
       {pool.status === 'sent' && (
-        <Panel
-          shape="inline"
-          title={viewer.canApprove ? copy.decisionHeading : undefined}
-          titleId="eh-matching-decision"
-          /* F4/AC-1 — per candidate, never one verdict on the pool. */
-          description={viewer.canApprove ? copy.decisionDescription : undefined}
-        >
+        <>
           <Alert tone="success" surface="tinted" role="status" title={copy.poolSentTitle}>
             {copy.poolSentBody}
           </Alert>
           {viewer.canApprove ? (
             <>
-              <ul className={styles.candidates}>
-                {pool.members.map((member) => {
-                  const decision = decisions[member.trainerId] ?? 'pending';
-                  return (
-                    <li key={member.trainerId} className={styles.candidate}>
-                      <Typography as="span" variant="text-sm" weight="bold">
-                        {member.name}
-                      </Typography>
-                      <Typography as="span" variant="text-sm">
-                        {`${copy.priceLabel}: ${priceFor(member)}`}
-                      </Typography>
-                      {/* `P-388` — the approver sees what the manual pick overrode. */}
-                      {member.overrideReasons.length > 0 && (
-                        <div className={styles.candidateMeta}>
-                          <Typography as="span" variant="text-xs" color="muted">
-                            {copy.overrideNote}
-                          </Typography>
-                          {member.overrideReasons.map((reason) => (
-                            <Tag key={reason} variant="error" size="xs">
-                              {copy.exclusionReasons[reason]}
-                            </Tag>
-                          ))}
+              <Panel
+                title={copy.decisionHeading}
+                titleId="eh-matching-decision"
+                icon="task-edit-01"
+                meta={
+                  <Tag variant="neutral" size="sm">
+                    {copy.candidateCount(pool.members.length)}
+                  </Tag>
+                }
+              >
+                {/* F4/AC-1 — per candidate, never one verdict on the pool. */}
+                <p className={styles.help}>{copy.decisionDescription}</p>
+                {/* AS-Pool-Errors — every refusal, in the card it is about. */}
+                {issues.length > 0 && (
+                  <Alert tone="error" surface="tinted" role="alert">
+                    {issues.length === 1 ? (
+                      copy.errors[issues[0]]
+                    ) : (
+                      <ul className={styles.issueList}>
+                        {issues.map((issue) => (
+                          <li key={issue}>{copy.errors[issue]}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </Alert>
+                )}
+                <ul className={styles.members}>
+                  {pool.members.map((member) => {
+                    const decision = decisions[member.trainerId] ?? 'pending';
+                    const missing =
+                      decision === 'pending' && issues.includes('decisions-incomplete');
+                    return (
+                      <li
+                        key={member.trainerId}
+                        className={styles.member}
+                        data-decision={decision}
+                        data-missing={missing || undefined}
+                      >
+                        {/* The rank badge shows the chosen rank (no drag-to-rank). */}
+                        <span className={styles.rank} aria-hidden="true">
+                          {decision === 'approved' && ranks[member.trainerId] != null
+                            ? formatNumber(Number(ranks[member.trainerId]), locale)
+                            : '—'}
+                        </span>
+                        <div className={styles.who}>
+                          <Avatar name={member.name} size="md" decorative />
+                          <span className={styles.whoText}>
+                            <span className={styles.whoName}>{member.name}</span>
+                            <span className={styles.whoSub}>
+                              {`${copy.priceLabel}: ${priceFor(member)}`}
+                            </span>
+                            {/* UAT `BUG-041` / F3/AC-2 — the full profile, to decide on. */}
+                            <Link href={expertHubPaths.internalTrainer(member.trainerId)}>
+                              {copy.identityCardLink}
+                            </Link>
+                          </span>
                         </div>
-                      )}
-                      {/* UAT `BUG-041` / F3/AC-2 — the full profile, to decide on. */}
-                      <Link href={expertHubPaths.internalTrainer(member.trainerId)}>
-                        {copy.identityCardLink}
-                      </Link>
-                      <div className={styles.actions}>
-                        <Button
-                          variant={decision === 'approved' ? 'primary' : 'secondary'}
-                          size="sm"
-                          onClick={() =>
-                            setDecisions((current) => ({
-                              ...current,
-                              [member.trainerId]: 'approved',
-                            }))
-                          }
-                        >
-                          {copy.approve}
-                        </Button>
-                        <Button
-                          variant={decision === 'rejected' ? 'primary' : 'tertiary'}
-                          size="sm"
-                          onClick={() =>
-                            setDecisions((current) => ({
-                              ...current,
-                              [member.trainerId]: 'rejected',
-                            }))
-                          }
-                        >
-                          {copy.reject}
-                        </Button>
-                      </div>
-                      {/* F4/AC-2 — rank only what has been approved. */}
-                      {decision === 'approved' && (
-                        <Select
-                          label={copy.rankLabel(member.name)}
-                          value={ranks[member.trainerId] ?? ''}
-                          onValueChange={(value) =>
-                            setRanks((current) => ({ ...current, [member.trainerId]: value }))
-                          }
-                          options={pool.members.map((_, index) => ({
-                            value: String(index + 1),
-                            label: String(index + 1),
-                          }))}
-                        />
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <Typography as="p" variant="text-xs" color="muted">
-                {copy.rankHint}
-              </Typography>
-              <div className={styles.actions}>
-                <Button variant="primary" size="md" disabled={busy} onClick={submitDecision}>
-                  {copy.submitDecision}
-                </Button>
+                        {/* `P-388` — the approver sees what the manual pick overrode. */}
+                        {member.overrideReasons.length > 0 && (
+                          <div className={styles.tags}>
+                            <span className={styles.help}>{copy.overrideNote}</span>
+                            {member.overrideReasons.map((reason) => (
+                              <Tag key={reason} variant="error" size="xs">
+                                {copy.exclusionReasons[reason]}
+                              </Tag>
+                            ))}
+                          </div>
+                        )}
+                        <div className={styles.memberEnd}>
+                          <div className={styles.segment} role="group" aria-label={member.name}>
+                            <Button
+                              variant={decision === 'approved' ? 'primary' : 'secondary'}
+                              size="sm"
+                              selected={decision === 'approved'}
+                              onClick={() =>
+                                setDecisions((current) => ({
+                                  ...current,
+                                  [member.trainerId]: 'approved',
+                                }))
+                              }
+                            >
+                              {copy.approve}
+                            </Button>
+                            <Button
+                              variant={decision === 'rejected' ? 'primary' : 'secondary'}
+                              size="sm"
+                              selected={decision === 'rejected'}
+                              onClick={() =>
+                                setDecisions((current) => ({
+                                  ...current,
+                                  [member.trainerId]: 'rejected',
+                                }))
+                              }
+                            >
+                              {copy.reject}
+                            </Button>
+                          </div>
+                          {/* F4/AC-2 — rank only what has been approved. */}
+                          {decision === 'approved' && (
+                            <Select
+                              label={copy.rankLabel(member.name)}
+                              value={ranks[member.trainerId] ?? ''}
+                              onValueChange={(value) =>
+                                setRanks((current) => ({ ...current, [member.trainerId]: value }))
+                              }
+                              options={pool.members.map((_, index) => ({
+                                value: String(index + 1),
+                                label: String(index + 1),
+                              }))}
+                            />
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className={styles.tieBreak}>
+                  <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                  {copy.rankHint}
+                </p>
+              </Panel>
+
+              {/* The decision bar: progress, then the one submit. */}
+              <div className={styles.bar}>
+                <div className={styles.barStatus}>
+                  <span className={styles.barCount}>
+                    {copy.decidedCount(decidedSoFar, pool.members.length)}
+                  </span>
+                  {pips(decidedSoFar, pool.members.length)}
+                </div>
+                <div className={styles.barEnd}>
+                  <Button variant="primary" size="md" disabled={busy} onClick={submitDecision}>
+                    {copy.submitDecision}
+                  </Button>
+                </div>
               </div>
             </>
           ) : (
-            <Alert tone="info" surface="tinted" role="status">
+            <Alert tone="neutral" surface="tinted" role="status">
               {copy.notAuthorized}
             </Alert>
           )}
-        </Panel>
+        </>
       )}
 
       {/* ── the outcome ──────────────────────────────────────────────── */}
       {pool.status === 'decided' && (
         <Panel
-          shape="inline"
           title={copy.decidedHeading}
           titleId="eh-decided-heading"
+          icon="task-done-01"
+          tone="success"
           focusableTitle
         >
           {/* F4/AC-3 — zero approvals restarts the cycle (J-19). */}
           {isFullRejection(pool.members) ? (
-            <Alert tone="warning" surface="tinted" role="status" title={copy.fullRejectionTitle}>
+            <Alert tone="error" surface="tinted" role="status" title={copy.fullRejectionTitle}>
               {copy.fullRejectionBody}
             </Alert>
           ) : (
-            <ul className={styles.candidates}>
-              {pool.members
-                .filter((member) => member.decision === 'approved')
-                .sort((a, b) => (a.preferenceRank ?? 0) - (b.preferenceRank ?? 0))
-                .map((member) => {
-                  // F4/AC-4 — the top-ranked per slot go forward; the rest are
-                  // ranked backups, which is a real state and is named.
-                  const forward = candidatesGoingForward(pool.members, pool.requiredHeadcount).some(
+            <ul className={styles.tiles}>
+              {[
+                ...pool.members
+                  .filter((member) => member.decision === 'approved')
+                  .sort((a, b) => (a.preferenceRank ?? 0) - (b.preferenceRank ?? 0)),
+                ...pool.members.filter((member) => member.decision === 'rejected'),
+              ].map((member) => {
+                // F4/AC-4 — the top-ranked per slot go forward; the rest are
+                // ranked backups, which is a real state and is named.
+                const approved = member.decision === 'approved';
+                const forward =
+                  approved &&
+                  candidatesGoingForward(pool.members, pool.requiredHeadcount).some(
                     (candidate) => candidate.trainerId === member.trainerId
                   );
-                  return (
-                    <li key={member.trainerId} className={styles.candidate}>
-                      <Typography as="span" variant="text-sm" weight="bold">
-                        {`${member.preferenceRank ?? '—'}. ${member.name}`}
-                      </Typography>
-                      <Tag variant={forward ? 'success' : 'neutral'} size="sm">
-                        {forward ? copy.goingForward : copy.backups}
+                return (
+                  <li key={member.trainerId} className={styles.tile}>
+                    <Avatar name={member.name} size="md" decorative />
+                    <span className={styles.whoText}>
+                      <span className={styles.whoName}>
+                        {approved ? `${member.preferenceRank ?? '—'}. ${member.name}` : member.name}
+                      </span>
+                      <Tag
+                        variant={forward ? 'success' : approved ? 'information' : 'error'}
+                        size="sm"
+                      >
+                        {forward ? copy.goingForward : approved ? copy.backups : copy.reject}
                       </Tag>
-                    </li>
-                  );
-                })}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Panel>
