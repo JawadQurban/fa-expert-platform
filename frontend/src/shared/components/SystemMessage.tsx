@@ -1,17 +1,33 @@
 import type { ReactNode } from 'react';
 import { Button } from '@ds/primitives/Button';
 import { Icon } from '@ds/primitives';
-import { ItemIcon } from '@ds/composite';
+import type { IconName } from '@ds/primitives';
+import { Card, ItemIcon } from '@ds/composite';
 import { Typography } from '@ds/primitives/Typography/Typography';
 import { Container, Section } from '@ds/layout';
 import styles from './SystemMessage.module.css';
+
+export type SystemMessageTone = 'success' | 'info' | 'warning' | 'error';
+
+const TONE_ICON: Record<SystemMessageTone, IconName> = {
+  success: 'task-done-01',
+  info: 'information-circle',
+  warning: 'alert-02',
+  error: 'alert-diamond',
+};
 
 /**
  * Expert Hub system-message page composition — the shared body for the simple
  * chrome pages (unauthorized, not-found, coming-soon). An application-level
  * composition of approved Design System components only (Section, Container,
- * Typography, Button); it introduces no Design System component. Rendered inside
- * a layout's `<main>`, so it owns the page's single `<h1>` and nothing more.
+ * Card, ItemIcon, Typography, Button); it introduces no Design System component.
+ * Rendered inside a layout's `<main>`, so it owns the page's single `<h1>` and
+ * nothing more.
+ *
+ * Redesign (`.v2-result`): a centred card led by a tinted icon in the message's
+ * tone, the title, one paragraph and an actions row. The halo ring around the
+ * icon waits for a design-system variant (redesign gap G8); the contained
+ * `ItemIcon` stands in for it.
  */
 export function SystemMessage({
   eyebrow,
@@ -21,6 +37,9 @@ export function SystemMessage({
   actionLabel,
   actionHref,
   code,
+  showCode = false,
+  tone,
+  actions,
   children,
 }: {
   readonly eyebrow?: string;
@@ -38,20 +57,39 @@ export function SystemMessage({
    * something broke.
    */
   readonly code?: string;
+  /** Prints `code` as a large numeral above the title. Off in the redesign. */
+  readonly showCode?: boolean;
+  /** The icon and its tint. Defaults to `error` when a `code` is given. */
+  readonly tone?: SystemMessageTone;
+  /** Further buttons in the actions row, after the primary `actionHref`. */
+  readonly actions?: ReactNode;
   readonly children?: ReactNode;
 }) {
+  const resolvedTone = tone ?? (code != null ? 'error' : undefined);
+  const hasPrimary = actionHref != null && actionLabel != null;
+
   return (
     <Section aria-labelledby={titleId}>
       <Container size="prose">
-        <div className={styles.stack} data-tone={code != null ? 'error' : undefined}>
-          {code != null && (
-            <>
+        <Card effect="shadow" className={styles.card}>
+          <div className={styles.stack} data-tone={resolvedTone}>
+            {resolvedTone != null && (
               <ItemIcon
+                contained
                 className={styles.mark}
-                icon={<Icon name="alert-diamond" size="featured" tone="error" decorative />}
+                icon={
+                  <Icon
+                    name={TONE_ICON[resolvedTone]}
+                    size="featured"
+                    tone={resolvedTone === 'info' ? 'information' : resolvedTone}
+                    decorative
+                  />
+                }
               />
-              {/* Decorative: the title already says what happened, and a
-                  screen reader announcing «٤٠٤» before it would be noise. */}
+            )}
+            {code != null && showCode && (
+              /* Decorative: the title already says what happened, and a
+                 screen reader announcing «٤٠٤» before it would be noise. */
               <Typography
                 as="p"
                 variant="display-xl"
@@ -61,26 +99,31 @@ export function SystemMessage({
               >
                 {code}
               </Typography>
-            </>
-          )}
-          {eyebrow != null && (
-            <Typography variant="text-sm" weight="semibold" color="primary">
-              {eyebrow}
+            )}
+            {eyebrow != null && (
+              <Typography variant="text-sm" weight="semibold" color="primary">
+                {eyebrow}
+              </Typography>
+            )}
+            <Typography as="h1" id={titleId} variant="display-md" weight="bold">
+              {title}
             </Typography>
-          )}
-          <Typography as="h1" id={titleId} variant="display-md">
-            {title}
-          </Typography>
-          <Typography as="p" variant="text-lg" color="muted">
-            {body}
-          </Typography>
-          {children}
-          {actionHref != null && actionLabel != null && (
-            <Button variant="primary" size="lg" href={actionHref}>
-              {actionLabel}
-            </Button>
-          )}
-        </div>
+            <Typography as="p" variant="text-md" color="muted" className={styles.body}>
+              {body}
+            </Typography>
+            {children}
+            {(hasPrimary || actions != null) && (
+              <div className={styles.actions}>
+                {hasPrimary && (
+                  <Button variant="primary" size="lg" href={actionHref}>
+                    {actionLabel}
+                  </Button>
+                )}
+                {actions}
+              </div>
+            )}
+          </div>
+        </Card>
       </Container>
     </Section>
   );

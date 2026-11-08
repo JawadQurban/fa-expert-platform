@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { ErrorState } from '@ds/composite';
-import { Typography } from '@ds/primitives';
+import { Card, ItemIcon } from '@ds/composite';
+import { Button, Icon, Typography } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import styles from './PageLoadError.module.css';
 
@@ -16,9 +16,15 @@ import styles from './PageLoadError.module.css';
  * `<h1>`, but no headings whatsoever, with the region's `aria-label` the only
  * thing naming the page.
  *
- * So the title is promoted to a real `<h1>` here and `ErrorState`'s own
- * `title` is left off (it is optional in the DS API). The page says what it
- * is; the alert says what went wrong. The string is not printed twice.
+ * So the title is a real `<h1>` here. The page says what it is; the body says
+ * what went wrong, announced as an alert. The string is not printed twice.
+ *
+ * Redesign (`.v2-result` / `.v2-empty`): a centred card led by a tinted icon,
+ * the title, the body and an actions row — retry first, then the way out.
+ * `kind="notFound"` swaps the error tint for the neutral search glyph, as the
+ * design draws a missing record. `inPage` renders the card alone, under a page
+ * that keeps its own hero and tabs — the title is then an `<h2>`, because the
+ * page already has its `<h1>`.
  *
  * ⚠️ The `<h1>` carries `tabIndex={-1}` so it *can* be focused, but this
  * component never focuses it. Pages own their focus effects, and those are
@@ -40,6 +46,12 @@ export interface PageLoadErrorProps {
   readonly action?: ReactNode;
   /** `'prose'` narrows the column, as several of these pages already did. */
   readonly size?: 'prose';
+  /** A DS `Breadcrumbs`, above the card. */
+  readonly breadcrumbs?: ReactNode;
+  /** `notFound` draws a missing record rather than a failure. */
+  readonly kind?: 'error' | 'notFound';
+  /** Render only the card, inside a page that keeps its own head. */
+  readonly inPage?: boolean;
 }
 
 export function PageLoadError({
@@ -49,17 +61,67 @@ export function PageLoadError({
   retryLabel,
   action,
   size,
+  breadcrumbs,
+  kind = 'error',
+  inPage = false,
 }: PageLoadErrorProps) {
+  const card = (
+    <Card effect="shadow" className={styles.card}>
+      <div className={styles.stack} data-kind={kind}>
+        <ItemIcon
+          contained
+          className={styles.mark}
+          icon={
+            <Icon
+              name={kind === 'notFound' ? 'search-remove' : 'alert-diamond'}
+              size="featured"
+              tone={kind === 'notFound' ? 'neutral' : 'error'}
+              decorative
+            />
+          }
+        />
+        <Typography
+          as={inPage ? 'h2' : 'h1'}
+          id={TITLE_ID}
+          variant="display-md"
+          weight="bold"
+          tabIndex={-1}
+          className={styles.title}
+        >
+          {title}
+        </Typography>
+        <div role={kind === 'notFound' ? 'status' : 'alert'} className={styles.body}>
+          {body}
+        </div>
+        {(onRetry != null || action != null) && (
+          <div className={styles.actions}>
+            {onRetry != null && (
+              <Button variant="primary" onClick={onRetry}>
+                {retryLabel}
+              </Button>
+            )}
+            {action}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+
+  if (inPage) {
+    return (
+      <section aria-labelledby={TITLE_ID} className={styles.inPage}>
+        {card}
+      </section>
+    );
+  }
+
   return (
     <Section aria-labelledby={TITLE_ID}>
       <Container size={size}>
-        <div className={styles.head}>
-          <Typography as="h1" id={TITLE_ID} variant="display-md" tabIndex={-1}>
-            {title}
-          </Typography>
+        <div className={styles.page}>
+          {breadcrumbs}
+          {card}
         </div>
-        <ErrorState description={body} onRetry={onRetry} retryLabel={retryLabel} />
-        {action != null && <div className={styles.action}>{action}</div>}
       </Container>
     </Section>
   );

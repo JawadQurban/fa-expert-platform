@@ -1,25 +1,56 @@
-/* Expert Hub system-message layout — token-only. */
+/* Expert Hub system-message result card (redesign `.v2-result`) — token-only. */
+
+.card {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+}
 
 .stack {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--fads-sys-space-stack-md);
-  max-inline-size: var(--fads-sys-container-prose);
-}
-
-/* The error variant centres its column, as the kit composes it — but the body
-   text keeps its own start alignment inside it, because a centred paragraph of
-   Arabic is harder to read than a centred heading is striking. */
-.stack[data-tone='error'] {
   align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-8);
+  padding-inline: var(--fads-ref-space-6);
   text-align: center;
 }
 
-.stack[data-tone='error'] p {
-  text-align: start;
+.mark {
+  margin-block-end: var(--fads-ref-space-3);
+  border-radius: var(--fads-sys-radius-full);
 }
 
-.mark {
+.stack[data-tone='success'] .mark {
+  background-color: var(--fads-sys-alert-icon-bg-success);
+}
+
+.stack[data-tone='info'] .mark {
+  background-color: var(--fads-sys-alert-icon-bg-info);
+}
+
+.stack[data-tone='warning'] .mark {
+  background-color: var(--fads-sys-alert-icon-bg-warning);
+}
+
+.stack[data-tone='error'] .mark {
   background-color: var(--fads-sys-alert-icon-bg-error);
+}
+
+.body {
+  max-inline-size: var(--fads-sys-container-prose);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--fads-ref-space-3);
+  margin-block-start: var(--fads-ref-space-3);
+}
+
+@media (max-width: 40rem) {
+  .stack {
+    padding-block: var(--fads-ref-space-6);
+    padding-inline: var(--fads-ref-space-4);
+  }
 }
