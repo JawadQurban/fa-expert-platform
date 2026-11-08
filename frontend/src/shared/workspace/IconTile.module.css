@@ -29,3 +29,22 @@
   background-color: var(--fads-sys-tag-error-bg);
   color: var(--fads-sys-tag-error-text);
 }
+
+.tile[data-tone='info'] {
+  border-color: var(--fads-sys-tag-information-border-light);
+  background-color: var(--fads-sys-tag-information-bg);
+  color: var(--fads-sys-tag-information-text);
+}
+
+.tile[data-tone='success'] {
+  border-color: var(--fads-sys-tag-success-border-light);
+  background-color: var(--fads-sys-tag-success-bg);
+  color: var(--fads-sys-tag-success-text);
+}
+
+/* Translucent white on the brand surface (redesign gap G2 — on-colour tokens). */
+.tile[data-tone='onBrand'] {
+  border-color: transparent;
+  background-color: var(--fads-sys-tag-oncolor-bg);
+  color: var(--fads-sys-tag-oncolor-icon);
+}

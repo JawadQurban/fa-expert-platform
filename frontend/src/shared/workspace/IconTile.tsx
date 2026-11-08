@@ -2,7 +2,8 @@ import { Icon } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import styles from './IconTile.module.css';
 
-export type IconTileTone = 'primary' | 'warning' | 'error';
+/** `onBrand` sits on the dark brand surface of a page or record hero. */
+export type IconTileTone = 'primary' | 'warning' | 'error' | 'info' | 'success' | 'onBrand';
 
 /**
  * The small tinted square that leads a panel header, a KPI label or a record

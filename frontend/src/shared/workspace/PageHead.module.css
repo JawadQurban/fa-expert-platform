@@ -1,4 +1,7 @@
-/* Staff list-page head (Option B prototype `.crumb` + `.ph`) — token-only. */
+/* Page head (Option B prototype `.crumb` + `.ph`) and its brand hero
+   (redesign `.v2-hero.is-brand`) — token-only. The brand surface, on-brand text
+   and translucent rules map to primary ref tokens and the on-colour tokens
+   until FADS has semantic brand-surface tokens (redesign gaps G1, G2). */
 
 .head {
   display: flex;
@@ -18,6 +21,12 @@
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   min-inline-size: 0;
+}
+
+.eyebrow {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
 }
 
 /*
@@ -40,4 +49,162 @@
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
   margin-inline-start: auto;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-md);
+}
+
+/* ── Stats strip ─────────────────────────────────────────────────────────── */
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+  overflow: hidden;
+}
+
+.stats[data-layout='status'] {
+  margin-inline-start: auto;
+}
+
+.stats[data-layout='kpi'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-inline-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.stat:first-child {
+  border-inline-start: 0;
+}
+
+.stats[data-layout='kpi'] .stat {
+  padding-block: var(--fads-ref-space-5);
+}
+
+.statText {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.statLabel {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.statValue {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.stats[data-layout='kpi'] .statLabel {
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.stats[data-layout='kpi'] .statValue {
+  font-size: var(--fads-sys-typography-display-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-lg);
+}
+
+.stat[data-attention] .statValue {
+  color: var(--fads-sys-tag-warning-text);
+}
+
+/* ── Brand hero ──────────────────────────────────────────────────────────── */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-6);
+  padding-inline: var(--fads-ref-space-6);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.hero .row {
+  align-items: center;
+}
+
+.hero .eyebrow {
+  color: var(--fads-ref-primary-200);
+  font-weight: var(--fads-ref-font-weight-medium);
+}
+
+.hero .title {
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.hero .lead,
+.hero .summary,
+.hero .strip {
+  color: var(--fads-ref-primary-100);
+}
+
+.hero :where(a) {
+  color: var(--fads-sys-link-oncolor);
+}
+
+.hero :focus-visible {
+  outline-color: var(--fads-sys-link-focus-border-color-oncolor);
+}
+
+.hero .stats {
+  border-color: var(--fads-sys-tag-oncolor-bg);
+  background-color: var(--fads-sys-buttonclose-bg-oncolor-hovered);
+}
+
+.hero .stat {
+  border-inline-start-color: var(--fads-sys-tag-oncolor-bg);
+}
+
+.hero .statLabel {
+  color: var(--fads-ref-primary-200);
+}
+
+.hero .statValue {
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.hero .stat[data-attention] .statValue {
+  color: var(--fads-sys-tag-warning-border-light);
+}
+
+@media (max-width: 40rem) {
+  .hero {
+    padding-block: var(--fads-ref-space-5);
+    padding-inline: var(--fads-ref-space-5);
+  }
+
+  .stats[data-layout='status'] {
+    margin-inline-start: 0;
+  }
+
+  .stat {
+    border-inline-start: 0;
+    padding-inline: var(--fads-ref-space-4);
+  }
 }
