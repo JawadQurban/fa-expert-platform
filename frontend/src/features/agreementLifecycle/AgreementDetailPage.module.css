@@ -1,17 +1,52 @@
 /* EH-INT-06 agreement detail — layout-only, token-only (DC-04/DC-23). */
 
-/* Label over value under the record head (Option B prototype `.fg` / `.ff`). */
-.meta {
+/* The outcome of an action, above the hero (`.v2-banner2`). */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.bannerText {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-md);
+}
+
+/* "No file on record", said on the brand surface. */
+.heroNote {
+  margin: 0;
+  color: var(--fads-ref-primary-100);
+}
+
+/* The details as icon tiles, label over value (`.v2-tiles2`). */
+.tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--fads-ref-space-3);
   margin: 0;
 }
 
-.metaItem {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--fads-ref-space-3);
+  align-items: center;
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.tile > :first-child {
+  grid-row: 1 / span 2;
 }
 
 .metaTerm {
@@ -26,7 +61,14 @@
   overflow-wrap: anywhere;
 }
 
-/* The history reads beside the actions that write to it. */
+.applicant {
+  margin: 0;
+  padding-block-start: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* The record in the main column; the actions in a side card that stays in
+   view while the record scrolls. */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
@@ -48,6 +90,13 @@
   min-inline-size: 0;
 }
 
+@media (min-width: 60.0625rem) {
+  .sideColumn {
+    position: sticky;
+    inset-block-start: var(--fads-ref-space-5);
+  }
+}
+
 /* Newest first, on a rule the marker sits on. */
 .history {
   display: flex;
@@ -63,7 +112,7 @@
   align-items: flex-start;
   gap: var(--fads-sys-space-inline-sm);
   padding-inline-start: var(--fads-sys-space-inset-xs);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-sys-border-width-thick) solid var(--fads-ref-primary-100);
 }
 
 .historyDot {
@@ -80,4 +129,14 @@
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   min-inline-size: 0;
+}
+
+.historyBody > * {
+  margin: 0;
+}
+
+.historyNote {
+  padding: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-sm);
+  background-color: var(--fads-sys-color-background-subtle);
 }

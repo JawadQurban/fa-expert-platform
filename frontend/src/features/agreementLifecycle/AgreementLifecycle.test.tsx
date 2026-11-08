@@ -32,7 +32,11 @@ async function renderList() {
 async function renderAgreement(id: string) {
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalAgreement(id));
-  await screen.findByRole('heading', { level: 1, name: content.detail.heading });
+  // The hero names the agreement: «الاتفاقية {reference}».
+  await screen.findByRole('heading', {
+    level: 1,
+    name: (name) => name.startsWith(`${content.detail.heading} `),
+  });
   return result;
 }
 
@@ -235,7 +239,7 @@ describe('EH-INT-06 — Agreement Lifecycle (J-12)', () => {
     const { user } = await renderAgreement(SUSPENDED);
     // Scoped to the history list: several of these labels also name a dialog.
     const history = () =>
-      screen.getByText(content.detail.historyHeading).closest('div') as HTMLElement;
+      screen.getByText(content.detail.historyHeading).closest('section') as HTMLElement;
     expect(
       within(history()).getByText(content.detail.historyKinds.suspended, { exact: false })
     ).toBeInTheDocument();
