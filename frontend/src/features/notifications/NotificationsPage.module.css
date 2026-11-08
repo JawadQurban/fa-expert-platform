@@ -277,6 +277,29 @@
   padding-inline: var(--fads-ref-space-1);
 }
 
+/* ── Deadline console (ADM-SLA) ────────────────────────────────────────── */
+
+/* A set value in the table, led by its icon. */
+.metaLine[data-tone='strong'] {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* «Nothing set» reads quieter than a value. */
+.muted {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+/* Duration and unit side by side in the editor. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--fads-sys-space-inline-md);
+}
+
 /* ── Shared by the console screens ─────────────────────────────────────── */
 
 /* Workspace console rows — one ruled row per template or deadline, inside the

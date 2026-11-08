@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Loading } from '@ds/composite';
-import { Button, NumberInput, Select, Tag, TextInput, Typography } from '@ds/primitives';
+import { Alert, Loading, Table } from '@ds/composite';
+import type { TableColumn } from '@ds/composite';
+import { Button, Icon, NumberInput, Select, Tag, TextInput, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { getNotificationService } from './notificationService';
 import { getNotificationsContent } from './notifications.content';
@@ -20,6 +21,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { NoteList } from '../../shared/workspace/NoteList';
 import styles from './NotificationsPage.module.css';
 import { numberFormatter } from '../../shared/formatting';
 
@@ -122,20 +124,34 @@ export default function SlaConsolePage() {
     body: content.errors.loadBody,
   });
 
+  // A load failure keeps the hero and the area tabs, like the other three
+  // screens of the area (ADM-SLA, error state).
+  const head = (
+    <>
+      <PageHead tone="brand" titleId="eh-sla-title" title={copy.title} lead={copy.intro} />
+      <NotificationsAreaNav content={content} current="sla" />
+    </>
+  );
+
   if (phase === 'error') {
     return (
-      <PageLoadError
-        title={failure.title}
-        body={failure.body}
-        onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
+      <WorkspacePage labelledBy="eh-sla-title">
+        {head}
+        <PageLoadError
+          inPage
+          title={failure.title}
+          body={failure.body}
+          onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+          retryLabel={content.errors.retry}
+        />
+      </WorkspacePage>
     );
   }
 
   const numbers = numberFormatter(locale);
   const withDuration = rows.filter((row) => row.status !== 'undefined-duration').length;
+  const nameOf = (row: SlaMatrixRowDto) => (locale === 'ar' ? row.nameAr : row.nameEn);
+  const editingRow = rows.find((row) => row.slaId === editing);
 
   const openEditor = (row: SlaMatrixRowDto) => {
     setIssues([]);
@@ -171,17 +187,92 @@ export default function SlaConsolePage() {
     });
   };
 
+  const columns: TableColumn<SlaMatrixRowDto>[] = [
+    {
+      key: 'name',
+      header: copy.columns.deadline,
+      render: (row) => (
+        <Typography as="span" variant="text-sm" weight="semibold">
+          {nameOf(row)}
+        </Typography>
+      ),
+    },
+    {
+      key: 'capability',
+      header: copy.capabilityLabel,
+      // Named, never coded (`P-205`).
+      render: (row) =>
+        row.capabilityCode == null ? (
+          <span className={styles.muted}>{copy.noCapability}</span>
+        ) : (
+          <Tag variant="neutral" size="xs">
+            {capabilityNames[row.capabilityCode] ?? row.capabilityCode}
+          </Tag>
+        ),
+    },
+    {
+      key: 'source',
+      header: copy.sourceLabel,
+      render: (row) => <bdi className={styles.code}>{row.source}</bdi>,
+    },
+    {
+      key: 'duration',
+      header: copy.durationLabel,
+      render: (row) =>
+        row.status === 'undefined-duration' ? (
+          <Tag variant="warning" size="sm">
+            {copy.undefinedDuration}
+          </Tag>
+        ) : row.status === 'fixed' ? (
+          <span className={styles.metaLine} data-tone="strong">
+            <Icon name="dashboard-speed-01" size="sm" tone="primary" decorative />
+            {copy.durationValue(row.duration, content.sla.units[row.unit])}
+          </span>
+        ) : (
+          <span className={styles.muted}>{copy.recordDerived}</span>
+        ),
+    },
+    {
+      key: 'reminders',
+      header: copy.columns.reminders,
+      render: (row) =>
+        row.status !== 'undefined-duration' && row.reminderOffsets.length > 0 ? (
+          <span className={styles.metaLine} data-tone="strong">
+            <Icon name="notification-snooze-01" size="sm" tone="primary" decorative />
+            {copy.remindersValue(
+              row.reminderOffsets.map((offset) => numbers.format(offset)).join('، ')
+            )}
+          </span>
+        ) : (
+          <span className={styles.muted}>{copy.noReminders}</span>
+        ),
+    },
+    {
+      key: 'onBreach',
+      header: copy.onBreachLabel,
+      render: (row) => <bdi>{locale === 'ar' ? row.onBreachAr : row.onBreachEn}</bdi>,
+    },
+    {
+      key: 'action',
+      header: copy.columns.action,
+      // `BR-0705` — every deadline is editable here, including one a journey
+      // left without a number: this screen is where that number is set.
+      render: (row) => (
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={copy.edit(nameOf(row))}
+          onClick={() => openEditor(row)}
+        >
+          {copy.editShort}
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <WorkspacePage labelledBy="eh-sla-title">
-      <NotificationsAreaNav content={content} current="sla" />
-
-      <PageHead
-        titleId="eh-sla-title"
-        title={copy.title}
-        lead={copy.intro}
-        /* `DM-GAP-10` — stated as a count, so the gap is a number not a mood. */
-        summary={copy.coverageNote(withDuration, rows.length)}
-      />
+      {head}
 
       {failed && (
         <Alert tone="error" surface="tinted" role="alert">
@@ -189,127 +280,98 @@ export default function SlaConsolePage() {
         </Alert>
       )}
 
-      <Panel
-        flush
-        toolbar={
+      <NoteList
+        label={copy.notesLabel}
+        notes={[
+          /* `DM-GAP-10` — stated as a count, so the gap is a number not a mood. */
+          {
+            id: 'coverage',
+            icon: 'alert-02',
+            text: copy.coverageNote(withDuration, rows.length),
+            warn: true,
+          },
           /* `BR-0705` — why this screen is the only place a deadline changes. */
-          <Typography as="p" variant="text-xs" color="muted">
-            {copy.centralNote}
-          </Typography>
-        }
-      >
-        <ul className={styles.consoleRows}>
-          {rows.map((row) => (
-            <li key={row.slaId} className={styles.consoleRow}>
-              <div className={styles.rowHead}>
-                <Typography as="h2" variant="text-sm" weight="bold">
-                  {locale === 'ar' ? row.nameAr : row.nameEn}
-                </Typography>
-                <Tag variant="neutral" size="xs">
-                  {row.capabilityCode == null
-                    ? copy.noCapability
-                    : (capabilityNames[row.capabilityCode] ?? row.capabilityCode)}
-                </Tag>
-                <span className={styles.rowStatus}>
-                  {row.status === 'undefined-duration' ? (
-                    <Tag variant="warning" size="sm">
-                      {copy.undefinedDuration}
-                    </Tag>
-                  ) : row.status === 'fixed' ? (
-                    <Tag variant="success" size="sm">
-                      {copy.durationValue(row.duration, content.sla.units[row.unit])}
-                    </Tag>
-                  ) : (
-                    <Tag variant="information" size="sm">
-                      {copy.recordDerived}
-                    </Tag>
-                  )}
-                </span>
+          { id: 'central', icon: 'information-circle', text: copy.centralNote },
+        ]}
+      />
+
+      <div className={styles.split} data-open={editingRow != null || undefined}>
+        <Panel flush>
+          <Table
+            columns={columns}
+            rows={[...rows]}
+            getRowId={(row) => row.slaId}
+            caption={content.nav.sla}
+            captionHidden
+            density="compact"
+          />
+        </Panel>
+
+        {editingRow != null && (
+          <Panel
+            title={copy.editorHeading(nameOf(editingRow))}
+            titleId="eh-sla-editor"
+            icon="dashboard-speed-01"
+            footer={
+              <div className={styles.actions}>
+                <Button variant="primary" size="md" onClick={() => save(editingRow)}>
+                  {copy.save}
+                </Button>
+                <Button variant="tertiary" size="md" onClick={() => setEditing(null)}>
+                  {copy.cancel}
+                </Button>
               </div>
-
-              <div className={styles.evidence}>
-                <Typography as="span" variant="text-xs" color="muted">
-                  {copy.sourceLabel} — {row.source}
-                </Typography>
-                <Typography as="span" variant="text-sm">
-                  <bdi>
-                    {copy.onBreachLabel}: {locale === 'ar' ? row.onBreachAr : row.onBreachEn}
-                  </bdi>
-                </Typography>
-              </div>
-
-              <Typography as="p" variant="text-xs" color="muted">
-                {row.status !== 'undefined-duration' && row.reminderOffsets.length > 0
-                  ? copy.remindersValue(
-                      row.reminderOffsets.map((offset) => numbers.format(offset)).join('، ')
-                    )
-                  : copy.noReminders}
-              </Typography>
-
-              {editing === row.slaId ? (
-                <div className={styles.editor}>
-                  <Typography as="h3" variant="text-sm" weight="bold">
-                    {copy.editorHeading(locale === 'ar' ? row.nameAr : row.nameEn)}
-                  </Typography>
-                  {/* No duration field for a record-derived deadline: the record
-                      carries the date, and only the reminders are set here. */}
-                  {row.status !== 'record-derived' && (
-                    <div className={styles.filters}>
-                      <NumberInput
-                        label={copy.durationLabel}
-                        min={1}
-                        value={duration}
-                        onValueChange={setDuration}
-                        errorText={
-                          issues.includes('duration-positive')
-                            ? content.errors.durationPositive
-                            : undefined
-                        }
-                      />
-                      <Select
-                        label={copy.unitLabel}
-                        value={unit}
-                        onValueChange={(value) => setUnit(value as SlaUnit)}
-                        options={SLA_UNITS.map((value) => ({
-                          value,
-                          label: content.sla.units[value],
-                        }))}
-                      />
-                    </div>
-                  )}
-                  <TextInput
-                    label={copy.remindersLabel}
-                    helperText={copy.remindersHelp}
-                    value={reminders}
-                    onChange={(event) => setReminders(event.target.value)}
+            }
+          >
+            <div className={styles.editor}>
+              {/* No duration field for a record-derived deadline: the record
+                  carries the date, and only the reminders are set here. */}
+              {editingRow.status === 'record-derived' ? (
+                <p className={styles.metaLine}>
+                  <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                  {copy.recordDerived}
+                </p>
+              ) : (
+                <div className={styles.pair}>
+                  <NumberInput
+                    label={copy.durationLabel}
+                    min={1}
+                    value={duration}
+                    onValueChange={setDuration}
                     errorText={
-                      issues.includes('reminder-positive')
-                        ? content.errors.reminderPositive
-                        : issues.includes('reminder-within-duration')
-                          ? content.errors.reminderWithinDuration
-                          : undefined
+                      issues.includes('duration-positive')
+                        ? content.errors.durationPositive
+                        : undefined
                     }
                   />
-                  <div className={styles.actions}>
-                    <Button variant="primary" size="sm" onClick={() => save(row)}>
-                      {copy.save}
-                    </Button>
-                    <Button variant="tertiary" size="sm" onClick={() => setEditing(null)}>
-                      {copy.cancel}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className={styles.actions}>
-                  <Button variant="secondary" size="sm" onClick={() => openEditor(row)}>
-                    {copy.edit(locale === 'ar' ? row.nameAr : row.nameEn)}
-                  </Button>
+                  <Select
+                    label={copy.unitLabel}
+                    value={unit}
+                    onValueChange={(value) => setUnit(value as SlaUnit)}
+                    options={SLA_UNITS.map((value) => ({
+                      value,
+                      label: content.sla.units[value],
+                    }))}
+                  />
                 </div>
               )}
-            </li>
-          ))}
-        </ul>
-      </Panel>
+              <TextInput
+                label={copy.remindersLabel}
+                helperText={copy.remindersHelp}
+                value={reminders}
+                onChange={(event) => setReminders(event.target.value)}
+                errorText={
+                  issues.includes('reminder-positive')
+                    ? content.errors.reminderPositive
+                    : issues.includes('reminder-within-duration')
+                      ? content.errors.reminderWithinDuration
+                      : undefined
+                }
+              />
+            </div>
+          </Panel>
+        )}
+      </div>
     </WorkspacePage>
   );
 }

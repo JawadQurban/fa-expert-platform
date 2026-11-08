@@ -350,16 +350,20 @@ describe('CAP-07 — communication & notifications', () => {
 
   it('a record-derived deadline configures reminders only — there is no duration to invent', async () => {
     const { user } = await renderSla();
-    const row = screen.getByText('قرب انتهاء الاتفاقية').closest('li') as HTMLElement;
+    const row = screen.getByText('قرب انتهاء الاتفاقية').closest('tr') as HTMLElement;
     expect(within(row).getByText(content.sla.recordDerived)).toBeInTheDocument();
 
     await user.click(
       within(row).getByRole('button', { name: content.sla.edit('قرب انتهاء الاتفاقية') })
     );
+    // The editor opens beside the table (ADM-SLA-Reminders), named for the row.
+    const editor = screen.getByRole('region', {
+      name: content.sla.editorHeading('قرب انتهاء الاتفاقية'),
+    });
     expect(
-      within(row).queryByRole('spinbutton', { name: content.sla.durationLabel })
+      within(editor).queryByRole('spinbutton', { name: content.sla.durationLabel })
     ).not.toBeInTheDocument();
-    expect(within(row).getByLabelText(content.sla.remindersLabel)).toBeInTheDocument();
+    expect(within(editor).getByLabelText(content.sla.remindersLabel)).toBeInTheDocument();
   });
 
   it('validateSla: a reminder at or beyond the deadline is not a reminder', () => {

@@ -119,6 +119,14 @@ export interface NotificationsContent {
     readonly save: string;
     readonly cancel: string;
     readonly units: Readonly<Record<SlaUnit, string>>;
+    readonly notesLabel: string;
+    /** The visible edit action; the accessible name stays `edit(name)`. */
+    readonly editShort: string;
+    readonly columns: {
+      readonly deadline: string;
+      readonly reminders: string;
+      readonly action: string;
+    };
   };
 
   readonly log: {
@@ -271,7 +279,7 @@ const ar: NotificationsContent = {
     centralNote:
       'كل مهلة زمنية وتذكيرها، مهما كانت القدرة المصدر، تُدار من هذه الشاشة وحدها ولا تُعدَّل من داخل القدرة.',
     coverageNote: (defined, total) =>
-      `⚠️ ${arNumber(defined)} من ${arNumber(total)} مهلة لها مدة محددة؛ الباقي وردت في الرحلات دون رقم، ولم يُفترض لها أي قيمة.`,
+      `${arNumber(defined)} من ${arNumber(total)} مهلة لها مدة محددة؛ الباقي وردت في الرحلات دون رقم، ولم يُفترض لها أي قيمة.`,
     capabilityLabel: 'القدرة',
     noCapability: 'لم تُسنَد لقدرة في وثيقة المتطلبات',
     sourceLabel: 'المصدر',
@@ -290,6 +298,9 @@ const ar: NotificationsContent = {
     save: 'حفظ المهلة',
     cancel: 'إلغاء',
     units: { days: 'يوم', 'business-days': 'يوم عمل' },
+    notesLabel: 'ملاحظات عن المهل',
+    editShort: 'تعديل',
+    columns: { deadline: 'المهلة', reminders: 'التذكيرات', action: 'الإجراء' },
   },
 
   log: {
@@ -453,7 +464,7 @@ const en: NotificationsContent = {
     centralNote:
       'Every deadline and its reminder, whatever capability raises the event, is managed from this screen alone and never from inside that capability.',
     coverageNote: (defined, total) =>
-      `⚠️ ${defined} of ${total} deadlines have a duration; the rest are named by a journey that gives no number, and none has been assumed.`,
+      `${defined} of ${total} deadlines have a duration; the rest are named by a journey that gives no number, and none has been assumed.`,
     capabilityLabel: 'Capability',
     noCapability: 'No capability assigned in the requirements document',
     sourceLabel: 'Source',
@@ -473,6 +484,9 @@ const en: NotificationsContent = {
     save: 'Save deadline',
     cancel: 'Cancel',
     units: { days: 'days', 'business-days': 'business days' },
+    notesLabel: 'Notes on deadlines',
+    editShort: 'Edit',
+    columns: { deadline: 'Deadline', reminders: 'Reminders', action: 'Action' },
   },
 
   log: {
