@@ -1,28 +1,44 @@
-/* EH-TP-06 Add Service — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-06 Add Service (redesign `TR-AddSvc-*`) — layout-only, token-only
+   (DC-04/DC-23). The hero is the shared brand `PageHead`, the form card the
+   shared `Panel`. */
 
-.titleBlock {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
-  max-inline-size: 46rem;
+  gap: var(--fads-sys-space-stack-lg);
 }
 
-.feedback {
-  margin-block-end: var(--fads-sys-space-stack-md);
-}
+/* ── The three numbered steps inside the one card ───────────────────────── */
 
-.card {
+.step {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
+  gap: var(--fads-sys-space-stack-sm);
 }
 
-.sectionHead {
+.step + .step {
+  padding-block-start: var(--fads-ref-space-5);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.stepHead {
   display: flex;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-3);
+}
+
+.stepIndex {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--fads-ref-space-6);
+  block-size: var(--fads-ref-space-6);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
 }
 
 .tags {
@@ -34,15 +50,17 @@
   list-style: none;
 }
 
+/* Delta fields two to a row (`.v2-form-grid`). */
 .fields {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--fads-sys-space-stack-md);
 }
 
 .attachment {
   display: flex;
   flex-direction: column;
+  grid-column: 1 / -1;
   gap: var(--fads-sys-space-stack-xs);
 }
 
@@ -50,9 +68,11 @@
   color: var(--fads-sys-color-status-error);
 }
 
+/* The submit sits at the end of the card's footer band. */
 .submitRow {
   display: flex;
-  margin-block-end: var(--fads-sys-space-stack-lg);
+  justify-content: flex-end;
+  inline-size: 100%;
 }
 
 .modalActions {
@@ -62,18 +82,37 @@
   gap: var(--fads-sys-space-inline-sm);
 }
 
-.centerRow {
+/* ── Result card (`.v2-result`) ──────────────────────────────────────────── */
+
+.result {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+}
+
+.resultStack {
   display: flex;
-  justify-content: center;
-  margin-block-start: var(--fads-sys-space-stack-lg);
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fads-sys-space-stack-sm);
+  padding-block: var(--fads-ref-space-6);
+  padding-inline: var(--fads-ref-space-5);
+  text-align: center;
 }
 
-.successNote {
-  margin-block: var(--fads-sys-space-stack-sm) var(--fads-sys-space-stack-lg);
+.resultTitle:focus {
+  outline: none;
 }
 
-.successActions {
+.resultActions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-md);
+  justify-content: center;
+  gap: var(--fads-sys-space-inline-sm);
+  margin-block-start: var(--fads-sys-space-stack-sm);
+}
+
+@media (max-width: 40rem) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

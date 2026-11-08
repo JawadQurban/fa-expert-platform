@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Card, FileUploader, ItemIcon, Loading, Modal } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
@@ -25,6 +26,8 @@ import {
 import { DynamicFieldRenderer } from './components/DynamicFieldRenderer';
 import styles from './AddServicePage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { Panel } from '../../shared/workspace/Panel';
 
 /**
  * EH-TP-06 — Add Service (`/expert-hub/applications/:applicationId/add-service`,
@@ -298,6 +301,15 @@ export default function AddServicePage() {
     );
   }
 
+  const detailHref =
+    applicationId != null
+      ? expertHubPaths.applicationDetail(applicationId)
+      : expertHubPaths.applications;
+
+  /*
+   * TR-AddSvc-Unavailable-v2 — the result card with retry and the way back.
+   * The retry handler is the one this page always had.
+   */
   if (phase === 'error') {
     return (
       <PageLoadError
@@ -315,80 +327,61 @@ export default function AddServicePage() {
     );
   }
 
+  /*
+   * TR-AddSvc-NotEligible-v2 — a result card in place of the warning Alert.
+   *
+   * ⚠️ This state used to render an Alert and nothing else, so the page had no
+   * heading at all — a screen reader landed on a page that never said what it
+   * was. Every state of a page carries the page's own h1.
+   */
   if (phase === 'not-eligible' || phase === 'fast-unavailable') {
     const copy =
       phase === 'fast-unavailable'
         ? { title: content.errors.fastUnavailableTitle, body: content.errors.fastUnavailableBody }
         : { title: content.errors.notEligibleTitle, body: content.errors.notEligibleBody };
     return (
-      <Section aria-labelledby="eh-addservice-title">
-        <Container size="prose">
-          {/*
-            ⚠️ This state used to render an Alert and nothing else, so the page
-            had no heading at all — a screen reader landed on a page that never
-            said what it was, and the heading order started at the Alert's own
-            title. Every state of a page carries the page's own h1.
-          */}
-          <Typography as="h1" id="eh-addservice-title" variant="display-md" tabIndex={-1}>
-            {copy.title}
-          </Typography>
-          <Alert tone="warning" role="status">
-            {copy.body}
-          </Alert>
-          <div className={styles.centerRow}>
-            <Button
-              variant="secondary"
-              size="md"
-              href={
-                applicationId != null
-                  ? expertHubPaths.applicationDetail(applicationId)
-                  : expertHubPaths.applications
-              }
-            >
-              {content.errors.homeLabel}
-            </Button>
-          </div>
-        </Container>
-      </Section>
+      <ResultCard
+        tone="warning"
+        title={copy.title}
+        body={copy.body}
+        actions={
+          <Button variant="secondary" size="md" href={detailHref}>
+            {content.errors.homeLabel}
+          </Button>
+        }
+      />
     );
   }
 
-  const detailHref =
-    applicationId != null
-      ? expertHubPaths.applicationDetail(applicationId)
-      : expertHubPaths.applications;
-
+  /* TR-AddSvc-Success-v2 / TR-AddSvc-NoAgreement-v2 — the outcome as a result card. */
   if (phase === 'submitted' && result != null) {
     return (
-      <Section aria-labelledby="eh-addservice-title">
-        <Container size="prose">
-          {result.rejected ? (
-            <Alert tone="warning" role="status" title={content.noAgreement.title}>
-              {content.noAgreement.body(result.requestId)}
-            </Alert>
-          ) : (
-            <Alert tone="success" role="status" title={content.success.title}>
-              {content.success.body(result.requestId)}
-            </Alert>
-          )}
-          <Typography as="h1" id="eh-addservice-title" variant="display-md" tabIndex={-1}>
-            {result.rejected ? content.noAgreement.title : content.success.title}
-          </Typography>
-          {!result.rejected && (
-            <Typography as="p" variant="text-md" color="muted" className={styles.successNote}>
-              {content.success.note}
-            </Typography>
-          )}
-          <div className={styles.successActions}>
-            <Button variant="primary" size="md" href={detailHref}>
-              {content.success.backToApplication}
-            </Button>
-            <Button variant="secondary" size="md" href={expertHubPaths.applications}>
+      <ResultCard
+        tone={result.rejected ? 'warning' : 'success'}
+        title={result.rejected ? content.noAgreement.title : content.success.title}
+        body={
+          result.rejected
+            ? content.noAgreement.body(result.requestId)
+            : content.success.body(result.requestId)
+        }
+        note={result.rejected ? undefined : content.success.note}
+        actions={
+          result.rejected ? (
+            <Button variant="primary" size="md" href={expertHubPaths.applications}>
               {content.success.myApplications}
             </Button>
-          </div>
-        </Container>
-      </Section>
+          ) : (
+            <>
+              <Button variant="primary" size="md" href={detailHref}>
+                {content.success.backToApplication}
+              </Button>
+              <Button variant="secondary" size="md" href={expertHubPaths.applications}>
+                {content.success.myApplications}
+              </Button>
+            </>
+          )
+        }
+      />
     );
   }
 
@@ -398,191 +391,189 @@ export default function AddServicePage() {
   // J-03/F1/AC-1 — the list IS the available services; approved ones never enter it.
   const availableServices = availableServicesFor(sch, ctx.currentServices);
   const hasDelta = deltaFields.length > 0 || deltaAttachments.length > 0;
+  // TR-AddSvc-Pending-v2 — a request already open for the service is the
+  // choice's own error, said under the choice.
+  const pendingError = actionFailed === content.errors.pending ? actionFailed : null;
 
   return (
     <Section aria-labelledby="eh-addservice-title">
       <Container>
-        <Breadcrumbs
-          items={[
-            { label: content.breadcrumbApplications, href: expertHubPaths.applications },
-            { label: ctx.reference, href: detailHref },
-            { label: content.breadcrumbCurrent },
-          ]}
-          label={content.breadcrumbLabel}
-        />
-
-        <div className={styles.titleBlock}>
-          <Typography as="h1" id="eh-addservice-title" variant="display-md" tabIndex={-1}>
-            {content.title}
-          </Typography>
-          <Typography as="p" variant="text-md" color="muted">
-            {content.subtitle}
-          </Typography>
-        </div>
-
-        {actionFailed != null && (
-          <Alert tone="error" role="alert" className={styles.feedback}>
-            {actionFailed}
-          </Alert>
-        )}
-
-        {/* Current approved services — FAST-owned, read-only (P-16). */}
-        <Card effect="stroke" className={styles.card}>
-          <div className={styles.sectionHead}>
-            <ItemIcon
-              contained
-              icon={<Icon name="task-done-01" size="md" tone="primary" decorative />}
-            />
-            <Typography as="h2" variant="text-lg" weight="bold">
-              {content.current.heading}
-            </Typography>
-          </div>
-          <Typography as="p" variant="text-sm" color="muted">
-            {content.current.description}
-          </Typography>
-          <ul className={styles.tags}>
-            {ctx.currentServices.map((s) => (
-              <li key={s}>
-                <Tag variant="success" size="sm">
-                  {content.services[s]}
-                </Tag>
-              </li>
-            ))}
-          </ul>
-          <Typography as="p" variant="text-xs" color="muted">
-            {content.current.sourceLabel}
-          </Typography>
-        </Card>
-
-        {/* New-service selection — already-approved services are EXCLUDED
-            (J-03/F1/AC-1, `BR-0110`); they are shown in the section above. */}
-        <Card effect="stroke" className={styles.card}>
-          <div className={styles.sectionHead}>
-            <ItemIcon
-              contained
-              icon={<Icon name="add-circle" size="md" tone="primary" decorative />}
-            />
-            <Typography as="h2" variant="text-lg" weight="bold">
-              {content.selection.heading}
-            </Typography>
-          </div>
-          {availableServices.length > 0 ? (
-            <>
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.selection.description}
-              </Typography>
-              <RadioGroup
-                legend={content.selection.legend}
-                value={selectedService}
-                onValueChange={(value) => setSelectedService(value as ApplicationService)}
-              >
-                {availableServices.map((s) => (
-                  <Radio key={s} value={s} label={content.services[s]} />
-                ))}
-              </RadioGroup>
-            </>
-          ) : (
-            <Typography as="p" variant="text-md" color="muted">
-              {content.selection.noneAvailable}
-            </Typography>
-          )}
-        </Card>
-
-        {/* Delta fields (BR-0111) — only when a service is chosen. */}
-        {selectedService !== '' && (
-          <Card effect="stroke" className={styles.card}>
-            <div className={styles.sectionHead}>
-              <ItemIcon
-                contained
-                icon={<Icon name="note-edit" size="md" tone="primary" decorative />}
+        <div className={styles.page}>
+          <PageHead
+            tone="brand"
+            titleId="eh-addservice-title"
+            title={content.title}
+            lead={content.subtitle}
+            breadcrumbs={
+              <Breadcrumbs
+                items={[
+                  { label: content.breadcrumbApplications, href: expertHubPaths.applications },
+                  { label: ctx.reference, href: detailHref },
+                  { label: content.breadcrumbCurrent },
+                ]}
+                label={content.breadcrumbLabel}
               />
-              <Typography as="h2" variant="text-lg" weight="bold">
-                {content.delta.heading}
-              </Typography>
-            </div>
-            {hasDelta ? (
-              <>
-                <Typography as="p" variant="text-sm" color="muted">
-                  {content.delta.description}
-                </Typography>
-                <div className={styles.fields}>
-                  {deltaFields.map((field) => (
-                    <DynamicFieldRenderer
-                      key={field.id}
-                      field={field}
-                      value={values[field.id]}
-                      values={values}
-                      error={fieldErrors[field.id]}
-                      services={[selectedService]}
-                      locale={locale}
-                      content={formContent}
-                      onChange={(id, value) => {
-                        const next = { ...values, [id]: value };
-                        setValues(next);
-                        judgeLive(id, next, judgedOnChange(field));
-                      }}
-                      onBlur={(id) => judgeLive(id, values, true)}
-                    />
-                  ))}
-                  {deltaAttachments.map((rule) => {
-                    const attError = fieldErrors[`att-${rule.id}`];
-                    return (
-                      <div key={rule.id} className={styles.attachment}>
-                        <FileUploader
-                          label={ruleLabel(rule, locale)}
-                          hint={rule.acceptedFormats.join('، ').toUpperCase()}
-                          accept={rule.acceptedFormats.map((f) => `.${f}`).join(',')}
-                          requiredField={isRuleRequired(rule, [selectedService])}
-                          files={uploads[rule.id] ?? []}
-                          onFilesSelected={(selected) =>
-                            handleFiles(rule.id, rule.maxCount, selected)
-                          }
-                          onRemove={() => {
-                            setFiles((prev) => ({ ...prev, [rule.id]: [] }));
-                            setUploads((prev) => ({ ...prev, [rule.id]: [] }));
-                          }}
-                          browseLabel={content.attachments.browseLabel}
-                          removeLabel={content.attachments.removeLabel}
-                        />
-                        {attError != null && (
-                          <Typography
-                            as="p"
-                            variant="text-sm"
-                            role="alert"
-                            className={styles.attError}
-                          >
-                            {attError}
-                          </Typography>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              <Typography as="p" variant="text-md" color="muted">
-                {content.delta.none}
-              </Typography>
-            )}
-          </Card>
-        )}
+            }
+          />
 
-        {availableServices.length > 0 && (
-          <div className={styles.submitRow}>
-            <Button
-              variant="primary"
-              size="md"
-              disabled={selectedService === '' || busy}
-              onClick={() => {
-                if (validate()) {
-                  setPending(true);
-                }
-              }}
-            >
-              {content.submit}
-            </Button>
-          </div>
-        )}
+          {actionFailed != null && pendingError == null && (
+            <Alert tone="error" role="alert">
+              {actionFailed}
+            </Alert>
+          )}
+
+          {/* One card, three numbered steps, the submit in its footer band. */}
+          <Panel
+            // Unnamed on purpose: the page section already carries this name.
+            footer={
+              availableServices.length > 0 ? (
+                <div className={styles.submitRow}>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    disabled={selectedService === '' || busy}
+                    onClick={() => {
+                      if (validate()) {
+                        setPending(true);
+                      }
+                    }}
+                  >
+                    {content.submit}
+                  </Button>
+                </div>
+              ) : undefined
+            }
+          >
+            {/* 1 — current approved services, FAST-owned and read-only (P-16). */}
+            <section className={styles.step} aria-labelledby="eh-addservice-current">
+              <StepHead index={1} id="eh-addservice-current">
+                {content.current.heading}
+              </StepHead>
+              <Typography as="p" variant="text-sm" color="muted">
+                {content.current.description}
+              </Typography>
+              <ul className={styles.tags}>
+                {ctx.currentServices.map((s) => (
+                  <li key={s}>
+                    <Tag variant="success" size="sm">
+                      {content.services[s]}
+                    </Tag>
+                  </li>
+                ))}
+              </ul>
+              <Typography as="p" variant="text-xs" color="muted">
+                {content.current.sourceLabel}
+              </Typography>
+            </section>
+
+            {/* 2 — the new service. Already-approved services are EXCLUDED
+                (J-03/F1/AC-1, `BR-0110`); they are shown in step 1. The
+                design draws the choice as tiles, which FADS lacks (gap G7). */}
+            <section className={styles.step} aria-labelledby="eh-addservice-choice">
+              <StepHead index={2} id="eh-addservice-choice">
+                {content.selection.heading}
+              </StepHead>
+              {availableServices.length > 0 ? (
+                <>
+                  <Typography as="p" variant="text-sm" color="muted">
+                    {content.selection.description}
+                  </Typography>
+                  <RadioGroup
+                    legend={content.selection.legend}
+                    value={selectedService}
+                    onValueChange={(value) => setSelectedService(value as ApplicationService)}
+                  >
+                    {availableServices.map((s) => (
+                      <Radio key={s} value={s} label={content.services[s]} />
+                    ))}
+                  </RadioGroup>
+                  {pendingError != null && (
+                    <Typography as="p" variant="text-sm" role="alert" className={styles.attError}>
+                      {pendingError}
+                    </Typography>
+                  )}
+                </>
+              ) : (
+                <Typography as="p" variant="text-md" color="muted">
+                  {content.selection.noneAvailable}
+                </Typography>
+              )}
+            </section>
+
+            {/* 3 — delta fields (BR-0111), only once a service is chosen. */}
+            {selectedService !== '' && (
+              <section className={styles.step} aria-labelledby="eh-addservice-delta">
+                <StepHead index={3} id="eh-addservice-delta">
+                  {content.delta.heading}
+                </StepHead>
+                {hasDelta ? (
+                  <>
+                    <Typography as="p" variant="text-sm" color="muted">
+                      {content.delta.description}
+                    </Typography>
+                    <div className={styles.fields}>
+                      {deltaFields.map((field) => (
+                        <DynamicFieldRenderer
+                          key={field.id}
+                          field={field}
+                          value={values[field.id]}
+                          values={values}
+                          error={fieldErrors[field.id]}
+                          services={[selectedService]}
+                          locale={locale}
+                          content={formContent}
+                          onChange={(id, value) => {
+                            const next = { ...values, [id]: value };
+                            setValues(next);
+                            judgeLive(id, next, judgedOnChange(field));
+                          }}
+                          onBlur={(id) => judgeLive(id, values, true)}
+                        />
+                      ))}
+                      {deltaAttachments.map((rule) => {
+                        const attError = fieldErrors[`att-${rule.id}`];
+                        return (
+                          <div key={rule.id} className={styles.attachment}>
+                            <FileUploader
+                              label={ruleLabel(rule, locale)}
+                              hint={rule.acceptedFormats.join('، ').toUpperCase()}
+                              accept={rule.acceptedFormats.map((f) => `.${f}`).join(',')}
+                              requiredField={isRuleRequired(rule, [selectedService])}
+                              files={uploads[rule.id] ?? []}
+                              onFilesSelected={(selected) =>
+                                handleFiles(rule.id, rule.maxCount, selected)
+                              }
+                              onRemove={() => {
+                                setFiles((prev) => ({ ...prev, [rule.id]: [] }));
+                                setUploads((prev) => ({ ...prev, [rule.id]: [] }));
+                              }}
+                              browseLabel={content.attachments.browseLabel}
+                              removeLabel={content.attachments.removeLabel}
+                            />
+                            {attError != null && (
+                              <Typography
+                                as="p"
+                                variant="text-sm"
+                                role="alert"
+                                className={styles.attError}
+                              >
+                                {attError}
+                              </Typography>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <Typography as="p" variant="text-md" color="muted">
+                    {content.delta.none}
+                  </Typography>
+                )}
+              </section>
+            )}
+          </Panel>
+        </div>
 
         {/* Confirmation dialog (§0.5). */}
         <Modal
@@ -590,6 +581,7 @@ export default function AddServicePage() {
           onClose={() => setPending(false)}
           title={content.confirm.title}
           dismissLabel={content.confirm.dismiss}
+          icon={<Icon name="add-circle" size="sm" decorative />}
           footer={
             <div className={styles.modalActions}>
               <Button variant="secondary" size="md" onClick={() => setPending(false)}>
@@ -605,6 +597,87 @@ export default function AddServicePage() {
             {selectedService !== '' ? content.confirm.body(content.services[selectedService]) : ''}
           </Typography>
         </Modal>
+      </Container>
+    </Section>
+  );
+}
+
+/** A numbered step heading inside the one form card (`.v2-step-h`). */
+function StepHead({
+  index,
+  id,
+  children,
+}: {
+  readonly index: number;
+  readonly id: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className={styles.stepHead}>
+      <span className={styles.stepIndex} aria-hidden="true">
+        {index}
+      </span>
+      <Typography as="h2" id={id} variant="text-lg" weight="bold">
+        {children}
+      </Typography>
+    </div>
+  );
+}
+
+const RESULT_ICON = {
+  success: 'task-done-01',
+  warning: 'alert-02',
+} as const;
+
+/**
+ * The page's outcome as a centred result card (`.v2-result`): the tinted icon,
+ * the page's `<h1>` (focused on arrival by the page's own effect), the body,
+ * an optional note and the actions. The halo ring waits for a design-system
+ * variant (gap G8); the contained `ItemIcon` stands in for it.
+ */
+function ResultCard({
+  tone,
+  title,
+  body,
+  note,
+  actions,
+}: {
+  readonly tone: 'success' | 'warning';
+  readonly title: string;
+  readonly body: string;
+  readonly note?: string;
+  readonly actions: ReactNode;
+}) {
+  return (
+    <Section aria-labelledby="eh-addservice-title">
+      <Container size="prose">
+        <Card effect="shadow" className={styles.result}>
+          <div className={styles.resultStack}>
+            <ItemIcon
+              contained
+              icon={<Icon name={RESULT_ICON[tone]} size="featured" tone={tone} decorative />}
+            />
+            <Typography
+              as="h1"
+              id="eh-addservice-title"
+              variant="display-md"
+              weight="bold"
+              tabIndex={-1}
+              className={styles.resultTitle}
+            >
+              {title}
+            </Typography>
+            <Typography as="p" variant="text-md" role="status">
+              {body}
+            </Typography>
+            {note != null && (
+              <Typography as="p" variant="text-sm" color="muted">
+                {note}
+              </Typography>
+            )}
+            <div className={styles.resultActions}>{actions}</div>
+          </div>
+        </Card>
       </Container>
     </Section>
   );
