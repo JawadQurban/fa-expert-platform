@@ -40,10 +40,13 @@ import { formatDate } from '../../shared/formatting';
  * the screening decision-maker then forwards to the approval committee or
  * rejects directly (`BR-0208`).
  *
- * Reading order is the approved Option B record screen: the applicant's head
- * (carrying the ticket — its number, the confirmed time, the Teams link and the
- * reschedule action), then *your* evaluation, then the other members' responses
- * behind a closed disclosure, then the consolidated result and the decision.
+ * Reading order (SR-Int-*-v2, stacked — the design's side column and stage
+ * stepper are owner decisions): the brand record hero, the banners that need
+ * attention (your recorded evaluation, the applicant's reschedule request,
+ * the meeting being over), the «تذكرة المقابلة» card (its number, the time,
+ * the services, the Teams link, the phase and the reschedule action), then
+ * *your* evaluation, the other members' responses, the consolidated result
+ * and the decision.
  * Every capability boundary (`canEvaluate`, `canDecide`, `canReschedule`) is
  * **server-decided** and simply rendered — the frontend never infers authority
  * from a role string.
@@ -200,6 +203,7 @@ export default function InterviewEvaluationPage() {
       <PageLoadError
         title={copy.title}
         body={copy.body}
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
         onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         action={
@@ -232,9 +236,28 @@ export default function InterviewEvaluationPage() {
       ? null
       : content.evaluation.blocked[viewer.evaluationBlockedReason];
 
+  const decisionPanel = (viewer.canDecide || viewer.canReject === true) && (
+    <PostInterviewDecisionPanel
+      services={detail.acceptedServices}
+      fullNoShow={viewer.fullNoShow === true}
+      rejectOnly={!viewer.canDecide && viewer.canReject === true}
+      resultReady={resultReady}
+      result={detail.result}
+      exemptedServices={detail.exemptedServices}
+      decision={detail.decision}
+      applicationId={detail.applicationId}
+      content={content}
+      locale={locale}
+      submitting={submitting}
+      onSubmit={handleDecision}
+    />
+  );
+
   return (
     <>
-      <WorkspacePage labelledBy="eh-interview-title">
+      {/* The brand hero is itself a region named by the <h1>; the page region
+          takes the stage name so the two landmarks stay distinct. */}
+      <WorkspacePage label={content.eyebrow}>
         <Breadcrumbs
           items={[
             { label: content.inboxCrumb, href: expertHubPaths.internalApplications },
@@ -247,60 +270,45 @@ export default function InterviewEvaluationPage() {
           label={content.backToInbox}
         />
 
-        {/* J-06/F2 — the ticket every evaluation is filed against rides in the
-            head: its number, the confirmed time, the services, and the Teams
-            link or its pending state. A `null` link is stated, never faked. */}
         <RecordHead
+          tone="brand"
           titleId="eh-interview-title"
+          eyebrow={content.eyebrow}
           title={detail.applicantName}
           person={detail.applicantName}
-          meta={[
-            <bdi>{detail.reference}</bdi>,
-            <>
-              {content.ticket.heading} <bdi>{ticket.number}</bdi>
-            </>,
-            scheduled,
-            detail.acceptedServices
-              .map((service) => content.services[service])
-              .join(locale === 'ar' ? '، ' : ', '),
-            ticket.meetingUrl == null && !meetingOver ? content.ticket.meetingPending : undefined,
+          facts={[
+            {
+              id: 'reference',
+              label: content.referenceLabel,
+              value: <bdi>{detail.reference}</bdi>,
+            },
           ]}
-          tags={
-            <>
-              <Tag variant={PHASE_VARIANT[detail.status]} size="sm">
-                {content.ticket.phases[detail.status]}
-              </Tag>
-              {ticket.rescheduleCount > 0 && (
-                <Tag variant="information" size="sm">
-                  {content.ticket.rescheduledCount(ticket.rescheduleCount)}
-                </Tag>
-              )}
-            </>
-          }
-          actions={
-            joinUrl != null || viewer.canReschedule ? (
-              <>
-                {joinUrl != null && (
-                  <Button variant="secondary" size="md" href={joinUrl}>
-                    {content.ticket.join}
-                  </Button>
-                )}
-                {viewer.canReschedule && (
-                  <Button variant="secondary" size="md" onClick={() => setRescheduleOpen(true)}>
-                    {content.ticket.reschedule}
-                  </Button>
-                )}
-              </>
-            ) : undefined
-          }
         />
 
-        {meetingOver && (
-          <Alert tone="info" surface="tinted" role="note" title={content.ticket.endedTitle}>
-            {content.ticket.endedBody}
+        {/* SR-Int-Forwarded-v2 — a recorded decision is the page's outcome:
+            its banner leads, with the onward step in it. */}
+        {detail.decision != null && decisionPanel}
+
+        {/* SR-Int-Submitted-v2 — what the viewer just did, confirmed at the top. */}
+        {ack != null && (
+          <Alert
+            tone="success"
+            surface="tinted"
+            title={
+              ack === 'non-attendance'
+                ? content.evaluation.nonAttendanceRecordedTitle
+                : content.evaluation.submittedTitle
+            }
+            role="status"
+          >
+            {ack === 'non-attendance'
+              ? content.evaluation.nonAttendanceRecordedBody
+              : content.evaluation.submittedBody}
           </Alert>
         )}
 
+        {/* SR-Int-ReschedReq-v2 — the applicant asked for other times; the
+            reschedule action is on the ticket card right under it. */}
         {detail.rescheduleRequest != null && (
           <Alert
             tone="warning"
@@ -312,31 +320,86 @@ export default function InterviewEvaluationPage() {
           </Alert>
         )}
 
+        {meetingOver && (
+          <Alert tone="info" surface="tinted" role="note" title={content.ticket.endedTitle}>
+            {content.ticket.endedBody}
+          </Alert>
+        )}
+
         {submitError && (
           <Alert tone="error" surface="tinted" title={content.errors.submitTitle} role="alert">
             {content.errors.submitBody}
           </Alert>
         )}
 
-        {/* J-07/F1 — your own independent evaluation, first. */}
-        {ack != null ? (
-          <Panel shape="inline" title={content.evaluation.heading} titleId="eh-interview-ack">
-            <Alert
-              tone="success"
-              surface="tinted"
-              title={
-                ack === 'non-attendance'
-                  ? content.evaluation.nonAttendanceRecordedTitle
-                  : content.evaluation.submittedTitle
-              }
-              role="status"
-            >
-              {ack === 'non-attendance'
-                ? content.evaluation.nonAttendanceRecordedBody
-                : content.evaluation.submittedBody}
-            </Alert>
-          </Panel>
-        ) : viewer.canEvaluate ? (
+        {/* J-06/F2 — the ticket every evaluation is filed against: its number,
+            the confirmed time, the services, and the Teams link or its pending
+            state. A `null` link is stated, never faked. */}
+        <Panel
+          title={content.ticket.heading}
+          titleId="eh-interview-ticket"
+          icon="co-present"
+          actions={
+            <>
+              <Tag variant={PHASE_VARIANT[detail.status]} size="sm">
+                {content.ticket.phases[detail.status]}
+              </Tag>
+              {ticket.rescheduleCount > 0 && (
+                <Tag variant="information" size="sm">
+                  {content.ticket.rescheduledCount(ticket.rescheduleCount)}
+                </Tag>
+              )}
+              {viewer.canReschedule && (
+                <Button variant="secondary" size="sm" onClick={() => setRescheduleOpen(true)}>
+                  {content.ticket.reschedule}
+                </Button>
+              )}
+            </>
+          }
+        >
+          <dl className={styles.ticketFacts}>
+            <div className={styles.ticketFact}>
+              <IconTile icon="note-01" />
+              <dt>{content.ticket.numberLabel}</dt>
+              <dd>
+                <bdi>{ticket.number}</bdi>
+              </dd>
+            </div>
+            <div className={styles.ticketFact}>
+              <IconTile icon="task-daily-01" />
+              <dt>{content.ticket.scheduledLabel}</dt>
+              <dd>{ticket.scheduledAt != null ? scheduled : '—'}</dd>
+            </div>
+            <div className={styles.ticketFact}>
+              <IconTile icon="task-done-01" />
+              <dt>{content.ticket.servicesLabel}</dt>
+              <dd>
+                {detail.acceptedServices
+                  .map((service) => content.services[service])
+                  .join(locale === 'ar' ? '، ' : ', ')}
+              </dd>
+            </div>
+            <div className={styles.ticketFact}>
+              <IconTile icon="presentation-online" />
+              <dt>{content.ticket.meetingLabel}</dt>
+              <dd>
+                {joinUrl != null ? (
+                  <Button variant="secondary" size="sm" href={joinUrl}>
+                    {content.ticket.join}
+                  </Button>
+                ) : ticket.meetingUrl == null && !meetingOver ? (
+                  <span className={styles.muted}>{content.ticket.meetingPending}</span>
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+          </dl>
+          {ticket.scheduledAt == null && <p className={styles.ticketNote}>{scheduled}</p>}
+        </Panel>
+
+        {/* J-07/F1 — your own independent evaluation. */}
+        {ack != null ? null : viewer.canEvaluate ? (
           <InterviewEvaluationForm
             services={detail.acceptedServices}
             model={detail.model}
@@ -346,16 +409,20 @@ export default function InterviewEvaluationPage() {
             onSubmit={handleEvaluation}
           />
         ) : (
-          /* RUN-002 — the server says WHY; «not a member» only when it is true. */
-          <Panel shape="inline" title={content.evaluation.heading} titleId="eh-interview-own">
-            <Alert
-              tone="info"
-              surface="tinted"
-              title={blocked?.title ?? content.evaluation.notAMemberTitle}
-              role="status"
-            >
-              {blocked?.body(scheduled) ?? content.evaluation.notAMemberBody}
-            </Alert>
+          /* RUN-002 — the server says WHY; «not a member» only when it is true.
+             SR-Int-Awaiting/Scheduled-v2: a gate, drawn as an empty state. */
+          <Panel title={content.evaluation.heading} titleId="eh-interview-own" icon="task-edit-01">
+            <div className={styles.gate} role="status">
+              <IconTile icon="task-daily-01" tone="info" size="lg" />
+              <div className={styles.gateText}>
+                <Typography as="p" variant="text-md" weight="bold">
+                  {blocked?.title ?? content.evaluation.notAMemberTitle}
+                </Typography>
+                <Typography as="p" variant="text-sm" color="muted">
+                  {blocked?.body(scheduled) ?? content.evaluation.notAMemberBody}
+                </Typography>
+              </div>
+            </div>
           </Panel>
         )}
 
@@ -395,22 +462,7 @@ export default function InterviewEvaluationPage() {
         />
 
         {/* J-07/F3 — restricted to the screening decision-maker (`BR-0208`). */}
-        {(viewer.canDecide || viewer.canReject === true) && (
-          <PostInterviewDecisionPanel
-            services={detail.acceptedServices}
-            fullNoShow={viewer.fullNoShow === true}
-            rejectOnly={!viewer.canDecide && viewer.canReject === true}
-            resultReady={resultReady}
-            result={detail.result}
-            exemptedServices={detail.exemptedServices}
-            decision={detail.decision}
-            applicationId={detail.applicationId}
-            content={content}
-            locale={locale}
-            submitting={submitting}
-            onSubmit={handleDecision}
-          />
-        )}
+        {detail.decision == null && decisionPanel}
       </WorkspacePage>
 
       <RescheduleDialog

@@ -28,6 +28,8 @@ export interface InterviewsContent {
   /** The breadcrumb's first level — the inbox, named as the header names it. */
   readonly inboxCrumb: string;
   readonly eyebrow: string;
+  /** SR-Int-*-v2 — the label of the reference in the record hero. */
+  readonly referenceLabel: string;
   readonly ticket: {
     readonly heading: string;
     readonly numberLabel: string;
@@ -206,6 +208,7 @@ const ar: InterviewsContent = {
   backToInbox: 'العودة إلى صندوق الطلبات',
   inboxCrumb: 'صندوق الطلبات',
   eyebrow: 'تقييم المقابلة',
+  referenceLabel: 'رقم الطلب',
   ticket: {
     heading: 'تذكرة المقابلة',
     numberLabel: 'رقم المقابلة',
@@ -414,6 +417,7 @@ const en: InterviewsContent = {
   backToInbox: 'Back to the application inbox',
   inboxCrumb: 'Application inbox',
   eyebrow: 'Interview evaluation',
+  referenceLabel: 'Application number',
   ticket: {
     heading: 'Interview ticket',
     numberLabel: 'Interview number',

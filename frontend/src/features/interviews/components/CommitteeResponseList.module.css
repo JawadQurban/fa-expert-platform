@@ -1,4 +1,5 @@
-/* EH-INT-04 committee responses (J-07/F2) — layout-only, token-only (DC-04/DC-23). */
+/* EH-INT-04 committee responses (J-07/F2, SR-Int-*-v2 `.v2-srmem2`) —
+   layout-only, token-only (DC-04/DC-23). */
 
 .wrapper {
   display: flex;
@@ -12,25 +13,26 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
 }
 
+/* Ruled rows: initials, who, then the state at the end. */
 .item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
-  padding: var(--fads-sys-space-inset-sm);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-sys-color-background-default);
+  gap: var(--fads-sys-space-inline-sm);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.item:first-child {
+  border-block-start: 0;
 }
 
 .identity {
   display: flex;
+  flex: 1 1 10rem;
   flex-direction: column;
-  gap: var(--fads-ref-space-1);
   min-inline-size: 0;
 }
 

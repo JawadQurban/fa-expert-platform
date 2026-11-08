@@ -92,61 +92,69 @@ export function PostInterviewDecisionPanel({
   if (decision != null) {
     const forwarded = decision.kind === 'forward';
     return (
-      <Panel shape="inline" title={copy.heading} titleId="eh-interview-decision">
+      // SR-Int-Forwarded-v2 — the outcome as one banner, the onward step in it.
+      <section aria-labelledby="eh-interview-decision">
+        <Typography as="h2" id="eh-interview-decision" className="fads-visually-hidden">
+          {copy.heading}
+        </Typography>
         <Alert
           tone={forwarded ? 'success' : 'error'}
           surface="tinted"
           title={forwarded ? content.recorded.forwardTitle : content.recorded.rejectTitle}
           role="status"
+          action={
+            /* A forwarded application continues at EH-INT-05 (J-09) — linked so
+               the chain stays walkable rather than ending at a confirmation. */
+            forwarded && applicationId != null ? (
+              <Button
+                variant="primary"
+                size="md"
+                href={expertHubPaths.internalApplicationCommittee(applicationId)}
+              >
+                {content.recorded.goToCommittee}
+              </Button>
+            ) : undefined
+          }
         >
-          {forwarded ? content.recorded.forwardBody : content.recorded.rejectBody}
-        </Alert>
-        {decision.services.length > 0 && (
-          <>
-            <Typography as="h3" variant="text-sm" weight="bold" id={`${panelId}-recorded`}>
-              {content.recorded.servicesLabel}
+          <div className={styles.recordedBody}>
+            <Typography as="p" variant="text-sm">
+              {forwarded ? content.recorded.forwardBody : content.recorded.rejectBody}
             </Typography>
-            <ul className={styles.recordedList} aria-labelledby={`${panelId}-recorded`}>
-              {decision.services.map((entry) => (
-                <li key={entry.service}>
-                  {entry.kind === 'forward'
-                    ? content.recorded.serviceForwarded(content.services[entry.service])
-                    : content.recorded.serviceRejected(
-                        content.services[entry.service],
-                        entry.rejectionReason === 'other' && entry.rejectionReasonText != null
-                          ? entry.rejectionReasonText
-                          : entry.rejectionReason != null
-                            ? content.rejectionReasons[entry.rejectionReason]
-                            : '—'
-                      )}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <Typography as="p" variant="text-xs" color="muted">
-          {content.recorded.decidedBy(
-            decision.decidedByName,
-            formatDate(new Date(decision.decidedAt), locale, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })
-          )}
-        </Typography>
-        {/* A forwarded application continues at EH-INT-05 (J-09) — linked so the
-            chain stays walkable rather than ending at a confirmation. */}
-        {forwarded && applicationId != null && (
-          <div>
-            <Button
-              variant="secondary"
-              size="md"
-              href={expertHubPaths.internalApplicationCommittee(applicationId)}
-            >
-              {content.recorded.goToCommittee}
-            </Button>
+            {decision.services.length > 0 && (
+              <>
+                <Typography as="h3" variant="text-sm" weight="bold" id={`${panelId}-recorded`}>
+                  {content.recorded.servicesLabel}
+                </Typography>
+                <ul className={styles.recordedList} aria-labelledby={`${panelId}-recorded`}>
+                  {decision.services.map((entry) => (
+                    <li key={entry.service}>
+                      {entry.kind === 'forward'
+                        ? content.recorded.serviceForwarded(content.services[entry.service])
+                        : content.recorded.serviceRejected(
+                            content.services[entry.service],
+                            entry.rejectionReason === 'other' && entry.rejectionReasonText != null
+                              ? entry.rejectionReasonText
+                              : entry.rejectionReason != null
+                                ? content.rejectionReasons[entry.rejectionReason]
+                                : '—'
+                          )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <Typography as="p" variant="text-xs" color="muted">
+              {content.recorded.decidedBy(
+                decision.decidedByName,
+                formatDate(new Date(decision.decidedAt), locale, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })
+              )}
+            </Typography>
           </div>
-        )}
-      </Panel>
+        </Alert>
+      </section>
     );
   }
 
@@ -188,6 +196,7 @@ export function PostInterviewDecisionPanel({
       title={copy.heading}
       titleId="eh-interview-decision"
       description={copy.description}
+      icon="task-edit-01"
     >
       <Typography as="p" variant="text-xs" color="muted">
         {copy.authorityNote}
@@ -205,7 +214,7 @@ export function PostInterviewDecisionPanel({
         </Alert>
       ) : (
         nonePassed && (
-          <Alert tone="info" surface="tinted" title={copy.noPassTitle} role="status">
+          <Alert tone="warning" surface="tinted" title={copy.noPassTitle} role="status">
             {copy.noPassBody}
           </Alert>
         )
@@ -284,7 +293,7 @@ export function PostInterviewDecisionPanel({
       )}
 
       <div className={styles.actions}>
-        <Button variant="primary" size="md" onClick={handleSubmitClick} disabled={locked}>
+        <Button variant="primary" size="md" fullWidth onClick={handleSubmitClick} disabled={locked}>
           {copy.submit}
         </Button>
       </div>
@@ -298,6 +307,7 @@ export function PostInterviewDecisionPanel({
           <>
             <Button
               variant="primary"
+              destructive={wholeRejection}
               size="md"
               onClick={() => {
                 setConfirmOpen(false);

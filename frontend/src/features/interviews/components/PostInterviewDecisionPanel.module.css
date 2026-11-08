@@ -33,15 +33,26 @@
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
   padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thick) solid var(--fads-sys-color-status-error);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-status-error);
+  border-inline-start-width: var(--fads-sys-border-width-thick);
   border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
 }
 
+/* The submit spans the card, under a rule (the decision card footer). */
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-md);
-  margin-block-start: var(--fads-sys-space-stack-xs);
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding-block-start: var(--fads-sys-space-stack-sm);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* The recorded outcome inside its banner. */
+.recordedBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-xs);
 }
 
 .dialogField {

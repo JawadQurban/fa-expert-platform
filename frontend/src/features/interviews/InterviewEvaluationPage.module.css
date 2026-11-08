@@ -51,3 +51,70 @@
   padding-block: var(--fads-ref-space-3) var(--fads-sys-space-inset-md);
   border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
+
+/* «تذكرة المقابلة» (SR-Int-Awaiting-v2 `.v2-srtkt`) — four icon-led facts. */
+.ticketFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--fads-sys-space-stack-md);
+  margin: 0;
+}
+
+.ticketFact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--fads-sys-space-inline-sm);
+  align-items: center;
+}
+
+.ticketFact > :first-child {
+  grid-row: span 2;
+}
+
+.ticketFact dt {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.ticketFact dd {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
+  min-inline-size: 0;
+}
+
+.muted {
+  color: var(--fads-sys-color-text-muted);
+  font-weight: var(--fads-ref-font-weight-regular);
+}
+
+.ticketNote {
+  margin: 0;
+  padding: var(--fads-sys-space-inset-sm);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+/* The evaluation gate (`.v2-srwait2`): an empty state, not an alert. */
+.gate {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-sys-space-inline-md);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.gateText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}

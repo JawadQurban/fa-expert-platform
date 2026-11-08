@@ -1,10 +1,10 @@
-import { Alert } from '@ds/composite';
 import { Tag, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { InterviewsContent } from '../interviews.content';
 import type { CommitteeMemberResponseDto, ServiceInterviewResultDto } from '../interview.types';
 import { pendingMembers } from '../interview.types';
 import { Panel } from '../../../shared/workspace/Panel';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './InterviewResultPanel.module.css';
 import { formatNumber as formatLocaleNumber } from '../../../shared/formatting';
 
@@ -19,6 +19,9 @@ import { formatNumber as formatLocaleNumber } from '../../../shared/formatting';
  * When the result does exist, each service is shown separately (AC-2) alongside
  * how many evaluations fed the average and how many non-attendance entries were
  * excluded — the exclusion is stated, not silently applied.
+ *
+ * SR-Int-Submitted-v2 / SR-Int-Result-v2: the pending state is an empty
+ * state naming who is outstanding; the result is one tile per service.
  */
 function formatNumber(value: number, locale: Locale): string {
   return formatLocaleNumber(value, locale, {
@@ -45,9 +48,17 @@ export function InterviewResultPanel({
       .join(locale === 'ar' ? '، ' : ', ');
     return (
       <Panel title={copy.heading} titleId="eh-interview-result" icon="presentation-bar-chart-01">
-        <Alert tone="info" surface="tinted" title={copy.pendingTitle} role="status">
-          {copy.pendingBody(outstanding)}
-        </Alert>
+        <div className={styles.pending} role="status">
+          <IconTile icon="task-daily-01" tone="info" size="lg" />
+          <div className={styles.pendingText}>
+            <Typography as="p" variant="text-md" weight="bold">
+              {copy.pendingTitle}
+            </Typography>
+            <Typography as="p" variant="text-sm" color="muted">
+              {copy.pendingBody(outstanding)}
+            </Typography>
+          </div>
+        </div>
       </Panel>
     );
   }
