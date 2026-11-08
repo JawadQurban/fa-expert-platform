@@ -109,8 +109,8 @@ describe('EH-INT-11 — Speaker records (J-04)', () => {
     await renderList();
     expect(await screen.findByText(content.list.empty.title)).toBeInTheDocument();
     expect(screen.queryByText(content.list.noResults.title)).not.toBeInTheDocument();
-    // The page head's action and the empty state's own.
-    expect(screen.getAllByRole('link', { name: content.list.add })).toHaveLength(2);
+    // The empty state's own — the hero does not repeat it (TRN-Speakers-Empty).
+    expect(screen.getAllByRole('link', { name: content.list.add })).toHaveLength(1);
   });
 
   it('says what failed when the list cannot load, and retries', async () => {
