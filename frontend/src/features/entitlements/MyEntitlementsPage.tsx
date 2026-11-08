@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Card, EmptyState, Loading, Table } from '@ds/composite';
+import { EmptyState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
 import { Icon, Tag, Typography } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
@@ -10,6 +10,8 @@ import { getEntitlementsContent } from './entitlements.content';
 import type { TrainerEntitlementDto } from './entitlement.types';
 import styles from './EntitlementsPage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { Panel } from '../../shared/workspace/Panel';
 import { dateFormatter, numberFormatter } from '../../shared/formatting';
 
 /**
@@ -84,6 +86,10 @@ export default function MyEntitlementsPage() {
     dateStyle: 'medium',
   });
 
+  /*
+   * Redesign (`TR-Ent-v2`): the columns read programme, PO, agreement, status,
+   * amount, date — what it is for first, then what it is worth and when.
+   */
   const columns: Array<TableColumn<TrainerEntitlementDto>> = [
     {
       key: 'program',
@@ -91,10 +97,21 @@ export default function MyEntitlementsPage() {
       render: (row) => <bdi>{localized(row.programName, locale)}</bdi>,
     },
     {
+      key: 'purchaseOrder',
+      header: content.columns.purchaseOrder,
+      render: (row) => <bdi>{row.purchaseOrderNumber}</bdi>,
+    },
+    {
+      key: 'agreement',
+      header: content.columns.agreement,
+      render: (row) => <bdi>{row.agreementReference}</bdi>,
+    },
+    {
       key: 'status',
       header: content.columns.status,
       // ⚠️ ERP's own status, rendered as given — the platform enumerates none
-      // of them (`Q27`), so every one is toned the same.
+      // of them (`Q27`), so every one is toned the same. The design tones them
+      // per status; that is an owner decision.
       render: (row) => (
         <Tag variant="neutral" size="sm">
           {localized(row.status.label, locale)}
@@ -115,16 +132,6 @@ export default function MyEntitlementsPage() {
         row.disbursementDate == null
           ? content.noDate
           : dates.format(new Date(row.disbursementDate)),
-    },
-    {
-      key: 'purchaseOrder',
-      header: content.columns.purchaseOrder,
-      render: (row) => <bdi>{row.purchaseOrderNumber}</bdi>,
-    },
-    {
-      key: 'agreement',
-      header: content.columns.agreement,
-      render: (row) => <bdi>{row.agreementReference}</bdi>,
     },
   ];
 
@@ -153,41 +160,48 @@ export default function MyEntitlementsPage() {
   return (
     <Section aria-labelledby="eh-entitlements-title">
       <Container>
-        <div className={styles.header}>
-          <Typography as="h1" id="eh-entitlements-title" variant="display-md" tabIndex={-1}>
-            {copy.title}
-          </Typography>
-          <Typography as="p" variant="text-md" color="muted">
-            {copy.intro}
-          </Typography>
-          {/* `BR-0601` — say whose numbers these are. */}
-          <Typography as="p" variant="text-sm" color="muted">
-            {copy.sourceNote}
-          </Typography>
-        </div>
-
-        {rows.length === 0 ? (
-          <Card effect="stroke">
-            <EmptyState
-              icon={<Icon name="note-01" size="featured" tone="neutral" decorative />}
-              title={copy.emptyTitle}
-              description={copy.emptyBody}
-            />
-          </Card>
-        ) : (
-          <Table
-            columns={columns}
-            rows={[...rows]}
-            getRowId={(row) => row.entitlementId}
-            caption={copy.resultsLabel}
-            contained
+        <div className={styles.page}>
+          <PageHead
+            tone="brand"
+            titleId="eh-entitlements-title"
+            title={copy.title}
+            lead={copy.intro}
           />
-        )}
 
-        {/* `BR-0605` — no dispute path exists, so name where an enquiry goes. */}
-        <Alert tone="info" role="note">
-          {copy.noDisputeNote}
-        </Alert>
+          {/* `BR-0601` — say whose numbers these are. */}
+          <div className={styles.infoBox}>
+            <span className={styles.infoBoxIcon}>
+              <Icon name="information-circle" size="sm" tone="inherit" decorative />
+            </span>
+            <Typography as="p" variant="text-sm">
+              {copy.sourceNote}
+            </Typography>
+          </div>
+
+          <Panel label={copy.resultsLabel} flush={rows.length > 0}>
+            {rows.length === 0 ? (
+              <EmptyState
+                icon={<Icon name="note-01" size="featured" tone="neutral" decorative />}
+                title={copy.emptyTitle}
+                description={copy.emptyBody}
+              />
+            ) : (
+              <Table
+                columns={columns}
+                rows={[...rows]}
+                getRowId={(row) => row.entitlementId}
+                caption={copy.resultsLabel}
+                captionHidden
+              />
+            )}
+          </Panel>
+
+          {/* `BR-0605` — no dispute path exists, so name where an enquiry goes. */}
+          <p className={styles.footNote} role="note">
+            <Icon name="help-circle" size="sm" tone="inherit" decorative />
+            {copy.noDisputeNote}
+          </p>
+        </div>
       </Container>
     </Section>
   );
