@@ -19,7 +19,7 @@ async function renderReview(service: TrainerSearchService) {
   setTrainerSearchServiceForTesting(service);
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalTrainerBios);
-  await screen.findByRole('heading', { level: 2, name: 'نورة القحطاني' });
+  await screen.findByRole('heading', { level: 3, name: 'نورة القحطاني' });
   return result;
 }
 
@@ -64,7 +64,7 @@ describe('P-331 — staff review of short bios', () => {
     expect(await screen.findByText(content.conflict)).toBeInTheDocument();
     // Reloaded, still waiting — nothing was approved.
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'نورة القحطاني' })
+      await screen.findByRole('heading', { level: 3, name: 'نورة القحطاني' })
     ).toBeInTheDocument();
   });
 });
