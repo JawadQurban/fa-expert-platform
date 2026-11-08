@@ -1,4 +1,6 @@
-/* Shared proposed-slots editor (J-05/F5, J-06/F4) — layout-only, token-only (DC-04/DC-23). */
+/* Shared proposed-slots editor (J-05/F5, J-06/F4; SR-Int-Reschedule-v2) —
+   layout-only, token-only (DC-04/DC-23). Each proposed time is its own
+   numbered row tile («الموعد 1»), removable on its own. */
 
 .wrapper {
   display: flex;
@@ -13,6 +15,10 @@
   align-items: flex-end;
   gap: var(--fads-sys-space-inline-sm);
   inline-size: 100%;
+  padding: var(--fads-sys-space-inset-sm);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-card-bg);
 }
 
 .field {

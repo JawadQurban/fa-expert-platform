@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Modal } from '@ds/composite';
-import { Button, Textarea, Typography } from '@ds/primitives';
+import { Button, Textarea, Typography, Icon } from '@ds/primitives';
 import type { InterviewsContent } from '../interviews.content';
 import { rescheduleIssue } from '../interview.types';
 import type { RescheduleInput } from '../interview.types';
@@ -116,9 +116,12 @@ export function RescheduleDialog({
       )}
 
       {/* AC-6 — the ticket number survives the reschedule. */}
-      <Typography as="p" variant="text-sm" color="muted" className={styles.note}>
-        {copy.ticketRetained}
-      </Typography>
+      <p className={styles.note}>
+        <Icon name="information-circle" size="sm" tone="information" decorative />
+        <Typography as="span" variant="text-sm" color="muted">
+          {copy.ticketRetained}
+        </Typography>
+      </p>
     </Modal>
   );
 }
