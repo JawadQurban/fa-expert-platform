@@ -15,7 +15,7 @@ import { DynamicFieldRenderer } from './DynamicFieldRenderer';
 import styles from './ApplicationFormSection.module.css';
 
 /** Fields that need the whole row: long text and option groups. */
-export function isWideField(field: ApplicationFieldSchema): boolean {
+function isWideField(field: ApplicationFieldSchema): boolean {
   return field.type === 'textarea' || field.type === 'multi-select' || field.type === 'checkbox';
 }
 

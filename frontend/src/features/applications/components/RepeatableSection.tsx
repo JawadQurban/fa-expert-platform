@@ -6,6 +6,7 @@ import type { ApplicationService } from '../application.types';
 import type {
   ApplicationAttachmentRule,
   ApplicationEntryDto,
+  ApplicationFieldSchema,
   ApplicationFieldValue,
   ApplicationFormSchemaDto,
   ApplicationSectionSchema,
@@ -22,8 +23,16 @@ import {
 import type { NewApplicationContent } from '../newApplication.content';
 import { DynamicFieldRenderer } from './DynamicFieldRenderer';
 import { IconTile } from '../../../shared/workspace/IconTile';
-import { isWideField } from './ApplicationFormSection';
 import styles from './RepeatableSection.module.css';
+
+/**
+ * Fields that need the whole row: long text and option groups. Kept beside
+ * the same rule in `ApplicationFormSection`, because a component file may
+ * export only components (fast refresh).
+ */
+function isWideField(field: ApplicationFieldSchema): boolean {
+  return field.type === 'textarea' || field.type === 'multi-select' || field.type === 'checkbox';
+}
 
 /**
  * A **repeatable** schema section (`dm-gap-01.2026-09-21`): the applicant's
