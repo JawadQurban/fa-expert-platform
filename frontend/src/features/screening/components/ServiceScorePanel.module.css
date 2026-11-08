@@ -1,25 +1,78 @@
-/* EH-INT-03 objective score block (J-05/F3) — layout-only, token-only (DC-04/DC-23). */
+/* EH-INT-03 objective score card (J-05/F3, SR-App-v2 `.v2-srscore`) —
+   layout-only, token-only (DC-04/DC-23). */
 
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-sm);
   min-inline-size: 0;
+  padding: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-card-border-stroke);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-card-bg);
 }
 
-/* «نتيجة خدمة مستشار ٨١٫٨ من ١٠٠ · الحد الأدنى ٧٥» on one line. */
 .header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+}
+
+.label {
+  margin: 0;
 }
 
 .scoreValue {
   color: var(--fads-sys-color-text-default);
-  font-size: var(--fads-sys-typography-text-md);
+  font-size: var(--fads-sys-typography-display-md);
   font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-ref-line-height-tight);
   font-variant-numeric: tabular-nums;
+}
+
+.panel[data-below] .scoreValue {
+  color: var(--fads-sys-color-status-error);
+}
+
+.scale {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-regular);
+}
+
+/* Decorative meter: the score as a fill, the threshold as a tick. */
+.meter {
+  position: relative;
+  display: block;
+  block-size: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-neutral-100);
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-sys-color-primary-strong);
+}
+
+.panel[data-below] .fill {
+  background-color: var(--fads-sys-color-status-error);
+}
+
+.mark {
+  position: absolute;
+  inset-block: 0;
+  inline-size: var(--fads-sys-border-width-thick);
+  background-color: var(--fads-sys-color-text-default);
 }
 
 .criteria {

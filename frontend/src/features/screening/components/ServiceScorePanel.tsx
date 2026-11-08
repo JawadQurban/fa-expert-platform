@@ -19,8 +19,11 @@ import { formatNumber as formatLocaleNumber } from '../../../shared/formatting';
  *   labelled indicator plus an explicit note that it does not affect the
  *   decision, and it never disables or pre-selects anything in the decision panel.
  *
- * Rendered inside the review tab's card, so it is a plain block, not a card
- * of its own: the score line, then the criteria table (Option B prototype).
+ * SR-App-v2 / SR-App-Low-v2 (`.v2-srscore`): a bordered score card — the
+ * service label, the score large «من 100», a decorative meter against the
+ * threshold, the «الحد الأدنى» line, then the criteria table. Below the
+ * threshold the tag, meter and figure take the error tone; the meter is
+ * illustration only (the figures beside it are the facts, `G6`).
  *
  * The AI qualitative analysis is deliberately **not** rendered here — it lives
  * in its own panel so the two can never read as one number (`BR-0202`).
@@ -29,6 +32,11 @@ function formatNumber(value: number, locale: Locale): string {
   return formatLocaleNumber(value, locale, {
     maximumFractionDigits: 1,
   });
+}
+
+/** A 0–100 position on the meter. */
+function percent(value: number): number {
+  return Math.min(100, Math.max(0, value));
 }
 
 export function ServiceScorePanel({
@@ -78,26 +86,35 @@ export function ServiceScorePanel({
   ];
 
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-below={belowThreshold || undefined}>
       <div className={styles.header}>
-        <Typography as="h3" variant="text-sm" weight="bold">
-          {content.scores.scoreOf(serviceLabel)}
-        </Typography>
-        <span className={styles.scoreValue}>{formatNumber(score.score, locale)}</span>
-        <Typography as="span" variant="text-xs" color="muted">
-          {content.scores.outOfScale} ·{' '}
-          {content.scores.thresholdLabel(formatNumber(score.threshold, locale))}
-        </Typography>
+        <div className={styles.figure}>
+          <Typography as="h3" variant="text-sm" color="muted" className={styles.label}>
+            {content.scores.scoreOf(serviceLabel)}
+          </Typography>
+          <span className={styles.scoreValue}>
+            {formatNumber(score.score, locale)}{' '}
+            <span className={styles.scale}>{content.scores.outOfScale}</span>
+          </span>
+        </div>
         {belowThreshold && (
-          <Tag
-            variant="warning"
-            size="sm"
-            iconStart={<Icon name="alert-01" size="sm" decorative />}
-          >
+          <Tag variant="error" size="sm" iconStart={<Icon name="alert-01" size="sm" decorative />}>
             {content.scores.belowThreshold}
           </Tag>
         )}
       </div>
+
+      {/* Decorative: the score and the threshold are both stated as text. */}
+      <span className={styles.meter} aria-hidden="true">
+        <span className={styles.fill} style={{ inlineSize: `${percent(score.score)}%` }} />
+        <span
+          className={styles.mark}
+          style={{ insetInlineStart: `${percent(score.threshold)}%` }}
+        />
+      </span>
+      <Typography as="p" variant="text-xs" color="muted">
+        {content.scores.thresholdLabel(formatNumber(score.threshold, locale))}
+      </Typography>
 
       {belowThreshold && (
         <Typography as="p" variant="text-xs" color="muted">

@@ -40,8 +40,11 @@ import { formatDate as formatLocaleDate } from '../../shared/formatting';
  * of the qualitative answers, the form section by section, the attachments, and
  * this application's SLA — with the decision itself taken here (AC-7).
  *
- * Laid out as the approved Option B record screen: the applicant's identity
- * head, the decision directly under it, then the evidence in one tabbed card.
+ * Laid out as SR-App-v2 within the owner's action-first ruling: the brand
+ * record hero (stage eyebrow, status and SLA beside the name, a labelled meta
+ * grid), the decision directly under it, then the evidence in one tabbed card.
+ * The design's side-column split (evidence first) and stage stepper are owner
+ * decisions and are not built: the DOM order stays decision-first, stacked.
  * The score and the AI reading are separate components consuming separate
  * contract fields, so `BR-0201`/`BR-0202` hold structurally rather than by
  * layout convention.
@@ -228,14 +231,28 @@ export default function ScreeningDetailPage() {
           : phase === 'session'
             ? { title: content.errors.sessionTitle, body: content.errors.sessionBody }
             : { title: content.errors.loadTitle, body: content.errors.loadBody };
+    const notFound = phase === 'not-found';
     return (
       <PageLoadError
         title={copy.title}
         body={copy.body}
+        kind={notFound ? 'notFound' : 'error'}
+        breadcrumbs={
+          <Breadcrumbs
+            items={[{ label: content.inboxCrumb, href: expertHubPaths.internalApplications }]}
+            label={content.backToInbox}
+          />
+        }
         onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         action={
-          <Button variant="secondary" size="md" href={expertHubPaths.internalApplications}>
+          // SR-App-NotFound-v2: with nothing to retry, the way back is the
+          // page's one action, so it is the primary.
+          <Button
+            variant={notFound ? 'primary' : 'secondary'}
+            size="md"
+            href={expertHubPaths.internalApplications}
+          >
             {content.backToInbox}
           </Button>
         }
@@ -256,11 +273,19 @@ export default function ScreeningDetailPage() {
   const decisionSummary = recorded ?? detail.decision;
   const showDecisionPanel = decisionSummary == null && detail.decisionPending;
   /** An interview exists only once screening scheduled one (J-05/F5/AC-5). */
+  const onward =
+    nextStage != null ? (
+      <Button variant="primary" size="md" href={nextStage.href}>
+        {nextStage.label}
+      </Button>
+    ) : undefined;
   const hasInterview =
     detail.status === 'interview-scheduled' || detail.status === 'interview-completed';
 
   return (
-    <WorkspacePage labelledBy="eh-screening-title">
+    // The brand record hero is itself a region named by the <h1>; the page
+    // region takes the stage name so the two landmarks stay distinct.
+    <WorkspacePage label={content.eyebrow}>
       <Breadcrumbs
         items={[
           { label: content.inboxCrumb, href: expertHubPaths.internalApplications },
@@ -271,30 +296,39 @@ export default function ScreeningDetailPage() {
 
       {/* Identity — applicant, reference, submission, services, source, SLA (F2/AC-1, AC-6). */}
       <RecordHead
+        tone="brand"
         titleId="eh-screening-title"
+        eyebrow={content.eyebrow}
         title={detail.applicantName}
         person={detail.applicantName}
         meta={[
-          <bdi>{detail.reference}</bdi>,
-          content.submittedOn(formatDate(detail.submittedAt, locale)),
-          detail.services
-            .map((service) => content.services[service])
-            .join(locale === 'ar' ? '، ' : ', '),
-          content.sources[detail.source],
           detail.sla == null || slaCopy == null
             ? content.sla.notConfigured
             : `${slaCopy} · ${content.sla.dueOn(formatDate(detail.sla.dueAt, locale))}`,
         ]}
+        facts={[
+          { id: 'reference', label: content.referenceLabel, value: <bdi>{detail.reference}</bdi> },
+          {
+            id: 'services',
+            label: content.servicesLabel,
+            value: detail.services
+              .map((service) => content.services[service])
+              .join(locale === 'ar' ? '، ' : ', '),
+          },
+          {
+            id: 'submitted',
+            label: content.submittedLabel,
+            value: formatDate(detail.submittedAt, locale),
+          },
+          { id: 'source', label: content.sourceLabel, value: content.sources[detail.source] },
+        ]}
         tags={
-          <>
-            <ApplicationStatusBadge
-              status={detail.status}
-              label={content.statuses[detail.status]}
-            />
-            {detail.sla != null && (
-              <SlaBadge state={detail.sla.state} label={content.sla.labels[detail.sla.state]} />
-            )}
-          </>
+          <ApplicationStatusBadge status={detail.status} label={content.statuses[detail.status]} />
+        }
+        end={
+          detail.sla != null && (
+            <SlaBadge state={detail.sla.state} label={content.sla.labels[detail.sla.state]} />
+          )
         }
         actions={
           /* Once screening has produced an interview, EH-INT-04 is the next
@@ -303,6 +337,7 @@ export default function ScreeningDetailPage() {
           hasInterview ? (
             <Button
               variant="secondary"
+              onColor
               size="md"
               href={expertHubPaths.internalApplicationInterview(detail.id)}
             >
@@ -333,26 +368,20 @@ export default function ScreeningDetailPage() {
 
         {decisionSummary != null ? (
           <>
-            <RecordedDecision decision={decisionSummary} content={content} locale={locale} />
-            {nextStage != null && (
-              /*
-               * The inbox opens THIS page for an application at any stage, so
-               * once screening is behind it the reader has to be handed on —
-               * otherwise the chain dead ends here and the next step is
-               * reachable only by typing a URL. Reported from the testing
-               * server: bank data was complete and nothing led to J-10.
-               */
-              <Panel>
-                <div className={styles.nextStage}>
-                  <Typography as="p" variant="text-sm" color="muted">
-                    {content.currentStageNote}
-                  </Typography>
-                  <Button variant="primary" size="md" href={nextStage.href}>
-                    {nextStage.label}
-                  </Button>
-                </div>
-              </Panel>
-            )}
+            {/*
+             * The inbox opens THIS page for an application at any stage, so
+             * once screening is behind it the reader has to be handed on —
+             * otherwise the chain dead ends here and the next step is
+             * reachable only by typing a URL. Reported from the testing
+             * server: bank data was complete and nothing led to J-10.
+             * SR-App-Recorded-v2: the onward step sits in the outcome banner.
+             */}
+            <RecordedDecision
+              decision={decisionSummary}
+              content={content}
+              locale={locale}
+              action={onward}
+            />
           </>
         ) : showDecisionPanel ? (
           <ScreeningDecisionPanel
@@ -364,11 +393,16 @@ export default function ScreeningDetailPage() {
             onSubmit={handleSubmit}
           />
         ) : (
-          <Panel shape="inline" title={content.decision.heading} titleId="eh-screening-decision">
-            <Alert tone="info" surface="tinted" role="status">
+          /* SR-App-Later-v2 — the notice and the onward step as one banner. */
+          <section aria-labelledby="eh-screening-decision">
+            <Typography as="h2" id="eh-screening-decision" className="fads-visually-hidden">
+              {content.decision.heading}
+            </Typography>
+            <Alert tone="info" surface="tinted" role="status" action={onward}>
               {content.recorded.alreadyScreened}
+              {nextStage != null && <> {content.currentStageNote}</>}
             </Alert>
-          </Panel>
+          </section>
         )}
       </div>
 
