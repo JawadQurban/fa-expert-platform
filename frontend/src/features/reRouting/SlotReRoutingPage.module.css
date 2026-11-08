@@ -1,15 +1,64 @@
 /* EH-INT-09d slot re-routing — layout-only, token-only (DC-04/DC-23). */
 
-.rowBetween {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.help {
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.footNote {
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.tieBreak {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
+  gap: var(--fads-sys-space-inline-sm);
 }
 
-.plainList,
-.candidates {
+.sub {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.rowText {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* AS-Slot — the three context cards side by side. */
+.context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--fads-sys-space-stack-md);
+  align-items: start;
+}
+
+/* Ruled icon rows in a context card. */
+.rows,
+.candidates,
+.members,
+.timeline {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -17,34 +66,278 @@
   list-style: none;
 }
 
-/* Ruled rows (Option B `.rows`). */
-.plainList > li,
-.candidate {
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-sm);
   padding-block: var(--fads-ref-space-3);
   border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
-.plainList > li:last-child,
-.candidate:last-child {
+.row:last-child {
   border-block-end: 0;
   padding-block-end: 0;
 }
 
-.candidate {
+.rowLead {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  min-inline-size: 0;
 }
 
-.candidateMeta {
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+/* The cycles as a timeline: a done or current dot per pass. */
+.step {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+  padding-block: var(--fads-ref-space-2);
 }
 
-.actions {
+.dot {
+  flex: none;
+  inline-size: var(--fads-ref-space-3);
+  block-size: var(--fads-ref-space-3);
+  border-radius: var(--fads-sys-radius-pill);
+  border: var(--fads-sys-border-width-thick) solid var(--fads-ref-primary-600);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.step[data-state='done'] .dot {
+  background-color: var(--fads-ref-primary-600);
+}
+
+.stepText {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+/* The run, highlighted (`.v2-amrun`). */
+.runCard {
+  border-color: var(--fads-ref-primary-100);
+}
+
+/* One ranked candidate per ruled row — the AS-Match-Ranked anatomy. */
+.candidate {
+  display: grid;
+  grid-template-columns: auto minmax(12rem, 1.2fr) minmax(0, 2fr) auto minmax(10rem, 1fr);
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.candidate[data-selected] {
+  background-color: var(--fads-ref-primary-25);
+}
+
+@media (max-width: 72rem) {
+  .candidate {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .candidate > .criteria,
+  .candidate > .total,
+  .candidate > .price {
+    grid-column: 2;
+  }
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.rank {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.whoRow {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  min-inline-size: 0;
+}
+
+/* F1/AC-3 — the weighted breakdown as a 3×2 grid of value + bar. */
+.criteria {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fads-ref-space-2) var(--fads-ref-space-4);
+  margin: 0;
+}
+
+.criterion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.criterion dt {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.criterion dd {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+}
+
+.criterionValue {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* Decorative meter (G6 interim): the figure beside it says it. */
+.track {
+  flex: 1;
+  block-size: var(--fads-ref-space-1);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-neutral-100);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-600);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+}
+
+.totalValue {
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-lg);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+/* The sticky bar (`.v2-ambarx`). Elevation waits for G17. */
+.bar {
+  position: sticky;
+  inset-block-end: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-sm);
+  align-items: center;
+  gap: var(--fads-ref-space-3) var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+  box-shadow: var(--fads-sys-menu-shadow);
+}
+
+.barStatus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+}
+
+.barCount {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.pips {
+  display: flex;
+  gap: var(--fads-ref-space-1);
+}
+
+.pip {
+  inline-size: var(--fads-ref-space-4);
+  block-size: var(--fads-ref-space-1);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-neutral-100);
+}
+
+.pip[data-on] {
+  background-color: var(--fads-ref-primary-600);
+}
+
+.barEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  margin-inline-start: auto;
+}
+
+/* F3/AC-1 — one decision row per pool member, as AS-Pool. */
+.member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3) var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.member[data-decision='approved'] {
+  background-color: var(--fads-ref-primary-25);
+}
+
+.member[data-missing] {
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-error-border-light);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.memberEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--fads-ref-space-3);
+  margin-inline-start: auto;
+}
+
+.segment {
+  display: inline-flex;
+  gap: var(--fads-ref-space-1);
+}
+
+.issueList {
+  margin: 0;
+  padding-inline-start: var(--fads-ref-space-5);
 }

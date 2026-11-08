@@ -189,10 +189,12 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
     await renderPage();
 
     expect(cycleReads(calls)).toHaveLength(1);
-    expect(
-      screen.getByText(`${cycleFixture.reference} — ${content.slotLabel(SLOT)}`)
-    ).toBeInTheDocument();
-    expect(screen.getByText(content.cycleLabel(1))).toBeInTheDocument();
+    // The record hero names the request, the slot and the cycle, each in its
+    // own cell (AS-Slot-v2).
+    const hero = screen.getByRole('region', { name: content.heading });
+    expect(within(hero).getByText(cycleFixture.reference)).toBeInTheDocument();
+    expect(within(hero).getByText(content.slotLabel(SLOT))).toBeInTheDocument();
+    expect(within(hero).getByText(content.cycleLabel(1))).toBeInTheDocument();
     expect(screen.getAllByText(content.statuses.awaiting_approval).length).toBeGreaterThan(0);
 
     // Cycle history.
@@ -205,11 +207,12 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
 
     // Previously offered, with their outcomes.
     const history = screen.getByRole('region', { name: content.historyHeading });
+    // Each row: the name, then when the offer went out on its own line.
     for (const offer of cycleFixture.previouslyOffered) {
+      const name = within(history).getByText(offer.trainerName);
+      const row = name.closest('li') as HTMLElement;
       expect(
-        within(history).getByText(
-          content.historyRow(offer.trainerName, formatDate(offer.sentAt, 'ar'))
-        )
+        within(row).getByText(content.historySentOn(formatDate(offer.sentAt, 'ar')))
       ).toBeInTheDocument();
     }
     expect(within(history).getAllByText(content.historyOutcomes.rejected)).toHaveLength(2);
