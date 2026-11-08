@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { Alert, Card, ItemIcon, Loading, Modal } from '@ds/composite';
+import { Alert, Loading, Modal } from '@ds/composite';
 import { Button, Icon, Tag, Typography } from '@ds/primitives';
-import type { IconName, TagVariant } from '@ds/primitives';
+import type { TagVariant } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -30,6 +29,9 @@ import { StatusTimeline } from './components/StatusTimeline';
 import { SyncBanner } from './components/SyncBanner';
 import styles from './ApplicationDetailPage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import { apiUrl } from '../../shared/services/apiClient';
 import { formatDate as formatLocaleDate } from '../../shared/formatting';
 
@@ -110,26 +112,6 @@ function submittedForm(detail: ApplicationDetailDto): ApplicationDetailDto | nul
   // detail carried one may not send it — so this stays a guard rather than an
   // assumption, and the section simply does not render.
   return detail.formSchema == null ? null : detail;
-}
-
-/** Icon-badge + heading — a consistent visual lead-in for each section. */
-function SectionHead({
-  icon,
-  id,
-  children,
-}: {
-  readonly icon: IconName;
-  readonly id?: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className={styles.sectionHead}>
-      <ItemIcon contained icon={<Icon name={icon} size="md" tone="primary" decorative />} />
-      <Typography as="h2" id={id} variant="text-lg" weight="bold">
-        {children}
-      </Typography>
-    </div>
-  );
 }
 
 export default function ApplicationDetailPage() {
@@ -290,6 +272,7 @@ export default function ApplicationDetailPage() {
           : phase === 'session'
             ? { title: content.errors.sessionTitle, body: content.errors.sessionBody }
             : { title: content.errors.loadTitle, body: content.errors.loadBody };
+    // TR-App-NotFound-v2 — the trail back, then the missing-record card; no hero.
     return (
       <PageLoadError
         title={copy.title}
@@ -297,6 +280,16 @@ export default function ApplicationDetailPage() {
         onRetry={phase === 'error' ? retry : undefined}
         retryLabel={content.errors.retry}
         size="prose"
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
+        breadcrumbs={
+          <Breadcrumbs
+            items={[
+              { label: content.breadcrumbApplications, href: expertHubPaths.applications },
+              { label: content.summary.heading },
+            ]}
+            label={content.breadcrumbLabel}
+          />
+        }
         action={
           <Button variant="secondary" size="md" href={expertHubPaths.applications}>
             {content.errors.homeLabel}
@@ -319,284 +312,345 @@ export default function ApplicationDetailPage() {
   const submittedEntries =
     submitted == null ? {} : normalizeEntries(submitted.formSchema, submitted);
 
+  const servicesText = detail.services
+    .map((service_) => content.services[service_])
+    .join(locale === 'ar' ? '، ' : ', ');
+
+  /*
+   * The action card. The interview, the agreement decision and the bank data
+   * are decisions, drawn as the emphasised action card; every other stage is a
+   * banner saying where the application rests — no action due, a draft to
+   * finish, not accepted (with the reviewer's reason), closed, or a
+   * modification asked for.
+   */
+  const actionCard = () => {
+    if (detail.action === 'decide-agreement') {
+      return (
+        <div className={styles.actionCard}>
+          <AgreementDecisionPanel content={content} busy={busy} onDecide={decideOnAgreement} />
+        </div>
+      );
+    }
+    if (detail.action === 'provide-bank-data' && detail.bankData != null) {
+      /*
+       * `J-09/F6/AC-2` — «new fields open in their profile». The applicant has
+       * no profile page yet (it exists only once they are an accredited
+       * trainer), so the section opens HERE, on the application they are being
+       * approved for. Same component, same eight mandatory fields, same
+       * endpoint.
+       */
+      return (
+        <section className={styles.actionCard} aria-labelledby="eh-action-heading">
+          <div className={styles.actionHead}>
+            <span className={styles.actionLabel}>
+              <span className={styles.actionDot} aria-hidden="true" />
+              {content.action.heading}
+            </span>
+            <Typography
+              as="h2"
+              id="eh-action-heading"
+              variant="text-lg"
+              weight="bold"
+              tabIndex={-1}
+            >
+              {profileContent.bankData.heading}
+            </Typography>
+          </div>
+          <div className={styles.actionBody}>
+            <BankDataSection
+              bankData={detail.bankData}
+              content={profileContent}
+              locale={locale}
+              saving={busy}
+              onSave={saveBankData}
+            />
+          </div>
+        </section>
+      );
+    }
+    if (detail.action === 'manage-interview' && detail.interview != null) {
+      return (
+        <div className={styles.actionCard}>
+          <InterviewPanel
+            interview={detail.interview}
+            content={content}
+            busy={busy}
+            formatSlot={content.formatSlot}
+            onSelectSlot={(slotId) => setPending({ kind: 'slot', slotId })}
+            onRequestReschedule={requestReschedule}
+          />
+        </div>
+      );
+    }
+    /* Rejection reason — a decision is never a bare status. `role="note"`
+       (not an assertive alert): persistent state, not a load-time event. The
+       reason is reviewer-authored Arabic content, marked with lang/dir and
+       bidi-isolated so it reads correctly even in the English UI. */
+    if (detail.rejectionReason != null) {
+      return (
+        <ApplicationActionPanel
+          content={content}
+          role="note"
+          tone="error"
+          icon="cancel-circle"
+          title={content.rejection.heading}
+          body={
+            <Typography as="p" variant="text-md">
+              <bdi lang="ar" dir="rtl">
+                {detail.rejectionReason}
+              </bdi>
+            </Typography>
+          }
+        />
+      );
+    }
+    /* The resting states after a J-11 decision. */
+    if (detail.agreementState === 'declined') {
+      return (
+        <ApplicationActionPanel
+          content={content}
+          role="note"
+          tone="neutral"
+          icon="cancel-circle"
+          title={content.agreementDecision.declinedNotice}
+        />
+      );
+    }
+    if (detail.agreementState === 'modification-requested') {
+      return (
+        <ApplicationActionPanel
+          content={content}
+          role="note"
+          tone="info"
+          icon="task-edit-01"
+          title={content.agreementDecision.modificationNotice}
+          body={
+            detail.agreement?.decision?.note != null ? (
+              <div className={styles.noteBox}>
+                <Typography as="p" variant="text-sm" weight="bold">
+                  {content.agreementDecision.yourNoteLabel}
+                </Typography>
+                <Typography as="p" variant="text-md">
+                  <bdi>{detail.agreement.decision.note}</bdi>
+                </Typography>
+              </div>
+            ) : undefined
+          }
+        />
+      );
+    }
+    /* TR-App-Draft-v2 — reachable only if the list ever links a draft here
+       (owner decision); the draft's one action is to finish it. */
+    if (detail.status === 'draft') {
+      return (
+        <ApplicationActionPanel
+          content={content}
+          tone="primary"
+          icon="note-edit"
+          title={content.action.draftTitle}
+          actions={
+            <Button variant="primary" size="md" href={expertHubPaths.applicationsNew}>
+              {content.action.draftCta}
+            </Button>
+          }
+        />
+      );
+    }
+    return <ApplicationActionPanel content={content} />;
+  };
+
   return (
     <Section aria-labelledby="eh-detail-title">
       <Container>
-        <Breadcrumbs
-          items={[
-            { label: content.breadcrumbApplications, href: expertHubPaths.applications },
-            { label: referenceText },
-          ]}
-          label={content.breadcrumbLabel}
-        />
-
-        {/* Summary — soft branded focal header with the business Status Badge (P-02). */}
-        <Card effect="shadow" className={styles.summary}>
-          <div className={styles.summaryHead}>
-            <span className={styles.summaryBadge}>
-              <Icon name="note-01" size="featured" tone="inherit" decorative />
-            </span>
-            <div className={styles.summaryHeadings}>
-              <Typography as="h1" id="eh-detail-title" variant="display-md" tabIndex={-1}>
-                {content.summary.heading}
-              </Typography>
-              {detail.reference != null ? (
-                <span className={styles.referenceChip}>
-                  <bdi>{detail.reference}</bdi>
-                </span>
-              ) : (
-                <span className={styles.draftReference}>{content.summary.draftReference}</span>
-              )}
-            </div>
-            <ApplicationStatusBadge
-              status={detail.status}
-              label={content.statuses[detail.status]}
-            />
-          </div>
-          <dl className={styles.meta}>
-            <div className={styles.metaItem}>
-              <dt className={styles.metaTerm}>
-                <Icon name="co-present" size="sm" tone="primary" decorative />
-                {content.summary.servicesLabel}
-              </dt>
-              <dd className={styles.metaValue}>
-                {detail.services
-                  .map((service_) => content.services[service_])
-                  .join(locale === 'ar' ? '، ' : ', ')}
-              </dd>
-            </div>
-            <div className={styles.metaItem}>
-              <dt className={styles.metaTerm}>
-                <Icon name="note-add" size="sm" tone="primary" decorative />
-                {content.summary.submittedLabel}
-              </dt>
-              <dd className={styles.metaValue}>
-                {formatDate(detail.submittedAt, locale, content.summary.notSubmitted)}
-              </dd>
-            </div>
-            <div className={styles.metaItem}>
-              <dt className={styles.metaTerm}>
-                <Icon name="dashboard-circle" size="sm" tone="primary" decorative />
-                {content.summary.updatedLabel}
-              </dt>
-              <dd className={styles.metaValue}>{formatDate(detail.updatedAt, locale, '—')}</dd>
-            </div>
-          </dl>
-
-          {/* EH-TP-06 entry — widen scope on an accredited application (BR-0110).
-              «معتمد» is shown from final committee approval (RUN-014), but a
-              service can only be added under a signed agreement. */}
-          {(detail.status === 'approved' || detail.status === 'active') &&
-            detail.agreementState === 'signed' && (
-              <div className={styles.summaryActions}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  href={expertHubPaths.applicationAddService(detail.id)}
-                  iconStart={<Icon name="add-circle" size="sm" decorative />}
-                >
-                  {content.summary.addService}
-                </Button>
-              </div>
-            )}
-        </Card>
-
-        {/* Rejection reason — a decision is never a bare status. Rendered as a
-            tinted error Alert; `role="note"` (not the tone-default assertive
-            "alert") since this is persistent state, not a load-time event. The
-            reason is reviewer-authored Arabic content, marked with lang/dir and
-            bidi-isolated so it reads correctly even in the English UI. */}
-        {detail.rejectionReason != null && (
-          <Alert
-            tone="error"
-            surface="tinted"
-            title={content.rejection.heading}
-            role="note"
-            className={styles.rejectionNotice}
-          >
-            <bdi lang="ar" dir="rtl">
-              {detail.rejectionReason}
-            </bdi>
-          </Alert>
-        )}
-
-        {/* Post-sign sync — SEPARATE from the business status (§0.9). */}
-        <SyncBanner sync={detail.sync} content={content} />
-
-        {successMessage !== '' && (
-          <Alert tone="success" role="status">
-            {successMessage}
-          </Alert>
-        )}
-        {actionFailed && (
-          <Alert tone="error" role="alert">
-            {content.errors.actionFailed}
-          </Alert>
-        )}
-
-        <div className={styles.grid}>
-          <div className={styles.mainColumn}>
-            <StatusTimeline timeline={detail.timeline} content={content} />
-
-            {/* J-11/F1/AC-2 — the full agreement, readable before any decision. */}
-            {detail.agreement != null && (
-              <AgreementPreviewCard
-                agreement={detail.agreement}
-                content={content}
-                formatDate={(iso) => formatDate(iso, locale, '—')}
+        <div className={styles.page}>
+          {/* Brand hero: the title and the business Status Badge (P-02), then
+              the four labelled facts. */}
+          <PageHead
+            tone="brand"
+            titleId="eh-detail-title"
+            title={content.summary.heading}
+            breadcrumbs={
+              <Breadcrumbs
+                items={[
+                  { label: content.breadcrumbApplications, href: expertHubPaths.applications },
+                  { label: referenceText },
+                ]}
+                label={content.breadcrumbLabel}
               />
-            )}
+            }
+            actions={
+              <>
+                <ApplicationStatusBadge
+                  status={detail.status}
+                  label={content.statuses[detail.status]}
+                />
+                {/* EH-TP-06 entry — widen scope on an accredited application
+                    (BR-0110). «معتمد» is shown from final committee approval
+                    (RUN-014), but a service can only be added under a signed
+                    agreement. Kept, though the design drops it (owner decision). */}
+                {(detail.status === 'approved' || detail.status === 'active') &&
+                  detail.agreementState === 'signed' && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onColor
+                      href={expertHubPaths.applicationAddService(detail.id)}
+                      iconStart={<Icon name="add-circle" size="sm" decorative />}
+                    >
+                      {content.summary.addService}
+                    </Button>
+                  )}
+              </>
+            }
+            strip={
+              <dl className={styles.meta}>
+                <div className={styles.metaItem}>
+                  <dt className={styles.metaTerm}>{content.summary.referenceLabel}</dt>
+                  <dd className={styles.metaValue}>
+                    {detail.reference != null ? (
+                      <bdi>{detail.reference}</bdi>
+                    ) : (
+                      content.summary.draftReference
+                    )}
+                  </dd>
+                </div>
+                <div className={styles.metaItem}>
+                  <dt className={styles.metaTerm}>{content.summary.servicesLabel}</dt>
+                  <dd className={styles.metaValue}>{servicesText}</dd>
+                </div>
+                <div className={styles.metaItem}>
+                  <dt className={styles.metaTerm}>{content.summary.submittedLabel}</dt>
+                  <dd className={styles.metaValue}>
+                    {formatDate(detail.submittedAt, locale, content.summary.notSubmitted)}
+                  </dd>
+                </div>
+                <div className={styles.metaItem}>
+                  <dt className={styles.metaTerm}>{content.summary.updatedLabel}</dt>
+                  <dd className={styles.metaValue}>{formatDate(detail.updatedAt, locale, '—')}</dd>
+                </div>
+              </dl>
+            }
+          />
 
+          {successMessage !== '' && (
+            <Alert tone="success" role="status">
+              {successMessage}
+            </Alert>
+          )}
+          {actionFailed && (
+            <Alert tone="error" role="alert">
+              {content.errors.actionFailed}
+            </Alert>
+          )}
+
+          <StatusTimeline timeline={detail.timeline} content={content} />
+
+          {actionCard()}
+
+          {/* Post-sign sync — SEPARATE from the business status (§0.9), so it
+              stays its own element under the action card (owner decision). */}
+          <SyncBanner sync={detail.sync} content={content} />
+
+          {/* J-11/F1/AC-2 — the full agreement, readable before any decision. */}
+          {detail.agreement != null && (
+            <AgreementPreviewCard
+              agreement={detail.agreement}
+              content={content}
+              formatDate={(iso) => formatDate(iso, locale, '—')}
+            />
+          )}
+
+          <div className={styles.grid}>
             {detail.perServiceOutcomes.length > 0 && (
-              <section className={styles.perService} aria-labelledby="eh-perservice-heading">
-                <SectionHead icon="task-done-01" id="eh-perservice-heading">
-                  {content.perService.heading}
-                </SectionHead>
-                <ul className={styles.outcomeGrid}>
+              <Panel
+                title={content.perService.heading}
+                titleId="eh-perservice-heading"
+                headingLevel={2}
+                flush
+              >
+                <ul className={styles.sideList}>
                   {detail.perServiceOutcomes.map((row) => (
-                    <li key={row.service}>
-                      <Card effect="stroke" className={styles.outcomeCard}>
-                        <ItemIcon
-                          contained
-                          icon={<Icon name="co-present" size="md" tone="primary" decorative />}
-                        />
-                        <Typography as="p" variant="text-md" weight="bold">
-                          {content.services[row.service]}
-                        </Typography>
-                        <Tag variant={OUTCOME_VARIANT[row.outcome]} size="sm">
-                          {content.perService.outcomes[row.outcome]}
-                        </Tag>
-                      </Card>
+                    <li key={row.service} className={styles.sideRow}>
+                      <Typography as="span" variant="text-md" weight="semibold">
+                        {content.services[row.service]}
+                      </Typography>
+                      <Tag variant={OUTCOME_VARIANT[row.outcome]} size="sm">
+                        {content.perService.outcomes[row.outcome]}
+                      </Tag>
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
-
-            {/*
-              What the applicant actually submitted, for the repeatable
-              sections — their qualifications, certificates and past roles, one
-              Card each, in the order they were entered. Driven by the served
-              schema's own `repeatable` marker and titled with its own words,
-              so a new repeatable section appears here with no change.
-            */}
-            {submitted != null &&
-              orderedSections(submitted.formSchema)
-                .filter((section) => section.repeatable != null)
-                .map((section) => (
-                  <section
-                    key={section.id}
-                    className={styles.perService}
-                    aria-labelledby={`eh-entries-${section.id}`}
-                  >
-                    <SectionHead icon="note-01" id={`eh-entries-${section.id}`}>
-                      {sectionTitle(section, locale)}
-                    </SectionHead>
-                    <ReadOnlyEntries
-                      schema={submitted.formSchema}
-                      section={section}
-                      services={detail.services}
-                      entries={submittedEntries[section.id] ?? []}
-                      locale={locale}
-                    />
-                  </section>
-                ))}
-          </div>
-
-          <div className={styles.sideColumn}>
-            <Card effect="shadow" className={styles.actionCard}>
-              {detail.action === 'decide-agreement' ? (
-                <AgreementDecisionPanel
-                  content={content}
-                  busy={busy}
-                  onDecide={decideOnAgreement}
-                />
-              ) : detail.action === 'provide-bank-data' && detail.bankData != null ? (
-                /*
-                 * `J-09/F6/AC-2` — «new fields open in their profile». The
-                 * applicant has no profile page yet (it exists only once they
-                 * are an accredited trainer), so the section opens HERE, on
-                 * the application they are being approved for. Same component,
-                 * same eight mandatory fields, same endpoint.
-                 */
-                <BankDataSection
-                  bankData={detail.bankData}
-                  content={profileContent}
-                  locale={locale}
-                  saving={busy}
-                  onSave={saveBankData}
-                />
-              ) : detail.action === 'manage-interview' && detail.interview != null ? (
-                <InterviewPanel
-                  interview={detail.interview}
-                  content={content}
-                  busy={busy}
-                  formatSlot={content.formatSlot}
-                  onSelectSlot={(slotId) => setPending({ kind: 'slot', slotId })}
-                  onRequestReschedule={requestReschedule}
-                />
-              ) : (
-                <ApplicationActionPanel content={content} />
-              )}
-            </Card>
-
-            {/* The resting states after a J-11 decision. `role="note"` — settled
-                state the applicant returns to, not a load-time announcement. */}
-            {detail.agreementState === 'declined' && (
-              <Alert tone="error" surface="tinted" role="note">
-                {content.agreementDecision.declinedNotice}
-              </Alert>
-            )}
-            {detail.agreementState === 'modification-requested' && (
-              <Alert tone="info" surface="tinted" role="note">
-                {content.agreementDecision.modificationNotice}
-                {detail.agreement?.decision?.note != null && (
-                  <>
-                    <Typography as="p" variant="text-sm" weight="bold">
-                      {content.agreementDecision.yourNoteLabel}
-                    </Typography>
-                    <bdi>{detail.agreement.decision.note}</bdi>
-                  </>
-                )}
-              </Alert>
+              </Panel>
             )}
 
             {/* Attachments (P-15). View-only list — download wires up with real
                 file storage (`G26`); no fabricated download of a mock file. */}
-            <Card effect="stroke" className={styles.attachments}>
-              <SectionHead icon="note-01">{content.attachments.heading}</SectionHead>
+            <Panel
+              title={content.attachments.heading}
+              titleId="eh-attachments-heading"
+              flush={detail.attachments.length > 0}
+            >
               {detail.attachments.length === 0 ? (
                 <Typography as="p" variant="text-md" color="muted">
                   {content.attachments.empty}
                 </Typography>
               ) : (
-                <ul className={styles.attachmentList}>
+                <ul className={styles.sideList}>
                   {detail.attachments.map((attachment) => (
-                    <li key={attachment.id} className={styles.attachmentRow}>
+                    <li key={attachment.id} className={styles.sideRow}>
                       <span className={styles.attachmentName}>
-                        <Icon name="note-01" size="sm" tone="primary" decorative />
-                        {/* Openable, and labelled by WHICH document it is —
-                            several uploads can share a filename, which left
-                            three indistinguishable rows on this page. */}
-                        {attachment.url == null ? (
-                          <bdi>{attachment.name}</bdi>
-                        ) : (
-                          <a href={apiUrl(attachment.url)} target="_blank" rel="noreferrer">
+                        <IconTile icon="note-01" />
+                        <span className={styles.attachmentText}>
+                          {/* Openable, and labelled by WHICH document it is —
+                              several uploads can share a filename, which left
+                              three indistinguishable rows on this page. */}
+                          {attachment.url == null ? (
                             <bdi>{attachment.name}</bdi>
-                          </a>
-                        )}
+                          ) : (
+                            <a href={apiUrl(attachment.url)} target="_blank" rel="noreferrer">
+                              <bdi>{attachment.name}</bdi>
+                            </a>
+                          )}
+                          <Typography as="span" variant="text-xs" color="muted">
+                            {attachment.label != null
+                              ? (attachment.label[locale] ?? attachment.label.ar)
+                              : content.attachments.kinds[attachment.kind]}
+                          </Typography>
+                        </span>
                       </span>
-                      <Tag variant="neutral" size="xs">
-                        {attachment.label != null
-                          ? (attachment.label[locale] ?? attachment.label.ar)
-                          : content.attachments.kinds[attachment.kind]}
-                      </Tag>
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
+            </Panel>
           </div>
+
+          {/*
+            What the applicant actually submitted, for the repeatable
+            sections — their qualifications, certificates and past roles, one
+            Card each, in the order they were entered. Driven by the served
+            schema's own `repeatable` marker and titled with its own words,
+            so a new repeatable section appears here with no change.
+          */}
+          {submitted != null &&
+            orderedSections(submitted.formSchema)
+              .filter((section) => section.repeatable != null)
+              .map((section) => (
+                <Panel
+                  key={section.id}
+                  title={sectionTitle(section, locale)}
+                  titleId={`eh-entries-${section.id}`}
+                  icon="note-01"
+                >
+                  <ReadOnlyEntries
+                    schema={submitted.formSchema}
+                    section={section}
+                    services={detail.services}
+                    entries={submittedEntries[section.id] ?? []}
+                    locale={locale}
+                  />
+                </Panel>
+              ))}
         </div>
 
         {/* Confirmation dialog (§0.5) — the slot pick. The J-11 decisions carry
@@ -606,6 +660,7 @@ export default function ApplicationDetailPage() {
           onClose={() => setPending(null)}
           title={content.confirmSlot.title}
           dismissLabel={content.confirmSlot.dismiss}
+          icon={<Icon name="task-daily-01" size="sm" decorative />}
           footer={
             <div className={styles.modalActions}>
               <Button variant="secondary" size="md" onClick={() => setPending(null)}>

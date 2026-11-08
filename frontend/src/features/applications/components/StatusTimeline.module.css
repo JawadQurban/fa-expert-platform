@@ -1,13 +1,7 @@
-/* P-04 Status Timeline — layout-only, token-only (DC-04/DC-23). */
+/* P-04 Status Timeline — layout-only, token-only (DC-04/DC-23). The steps
+   scroll sideways in their own box on a narrow screen rather than widen the
+   page. */
 
-.timeline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+.steps {
+  overflow-x: auto;
 }

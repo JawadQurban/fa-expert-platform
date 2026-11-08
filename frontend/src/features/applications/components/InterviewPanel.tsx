@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, ItemIcon, Modal } from '@ds/composite';
+import { Alert, Modal } from '@ds/composite';
 import { Button, Icon, Radio, RadioGroup, Textarea, Typography } from '@ds/primitives';
 import { SlaBadge } from '../../../shared/components/SlaBadge';
 import type { ApplicantInterviewDto } from '../applicationDetail.types';
@@ -63,64 +63,164 @@ export function InterviewPanel({
     !ended && interview.selectedSlotId == null && interview.proposedSlots.length > 0;
   const sla = interview.selectionSla;
 
+  const pendingReschedule = interview.pendingReschedule;
+  const heading =
+    pendingReschedule != null
+      ? copy.reschedule.pendingTitle
+      : interview.selectedSlotId != null
+        ? copy.confirmedHeading
+        : awaitingSelection
+          ? copy.slotLegend
+          : copy.heading;
+
+  /*
+   * Redesign (`TR-App-Interview*`): the action card — a tinted header with
+   * «الإجراء المطلوب» and the step as the `<h2>`, the body, then a footer band
+   * holding the F4 alternative and, while choosing, the confirm button.
+   */
   return (
     <section className={styles.panel} aria-labelledby="eh-action-heading">
       <div className={styles.head}>
-        <ItemIcon contained icon={<Icon name="co-present" size="md" tone="primary" decorative />} />
+        <span className={styles.label}>
+          <span className={styles.dot} aria-hidden="true" />
+          {content.action.heading}
+        </span>
         <Typography as="h2" id="eh-action-heading" variant="text-lg" weight="bold" tabIndex={-1}>
-          {interview.selectedSlotId != null ? copy.confirmedHeading : copy.heading}
+          {heading}
         </Typography>
       </div>
 
-      {ended && (
-        <Alert tone="info" surface="tinted" role="note" title={copy.ended.title}>
-          {confirmedSlot != null ? copy.ended.afterConfirmed : copy.ended.lapsed}
-        </Alert>
-      )}
+      <div className={styles.body}>
+        {ended && (
+          <Alert tone="info" surface="tinted" role="note" title={copy.ended.title}>
+            {confirmedSlot != null ? copy.ended.afterConfirmed : copy.ended.lapsed}
+          </Alert>
+        )}
 
-      {interview.phase === 'in-progress' && (
-        <Typography as="p" variant="text-md" weight="bold">
-          {copy.inProgress}
-        </Typography>
-      )}
+        {interview.phase === 'in-progress' && (
+          <Typography as="p" variant="text-md" weight="bold">
+            {copy.inProgress}
+          </Typography>
+        )}
 
-      {/* F4/AC-4 — a request is in flight; there is nothing to choose yet. */}
-      {interview.pendingReschedule != null && (
-        <Alert tone="info" surface="tinted" role="note" title={copy.reschedule.pendingTitle}>
-          {copy.reschedule.pendingBody}
-          {interview.pendingReschedule.note != null && (
-            <>
-              <Typography as="p" variant="text-sm" weight="bold">
-                {copy.reschedule.yourNoteLabel}
+        {/* F4/AC-4 — a request is in flight; there is nothing to choose yet. */}
+        {pendingReschedule != null && (
+          <>
+            <Typography as="p" variant="text-md">
+              {copy.reschedule.pendingBody}
+            </Typography>
+            {pendingReschedule.note != null && (
+              <div className={styles.noteBox}>
+                <Typography as="p" variant="text-sm" weight="bold">
+                  {copy.reschedule.yourNoteLabel}
+                </Typography>
+                <Typography as="p" variant="text-md">
+                  <bdi>{pendingReschedule.note}</bdi>
+                </Typography>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* F1 — choose a proposed time, against the AC-4 clock. */}
+        {awaitingSelection && (
+          <>
+            {sla != null && (
+              <div className={styles.slaRow}>
+                <SlaBadge state={sla.state} label={copy.sla.labels[sla.state]} />
+                <Typography as="span" variant="text-sm" color="muted">
+                  {sla.state === 'breached'
+                    ? copy.sla.overdue(Math.abs(sla.daysRemaining))
+                    : copy.sla.remaining(Math.max(sla.daysRemaining, 0))}
+                </Typography>
+              </div>
+            )}
+            <Typography as="p" variant="text-md" color="muted">
+              {copy.slotHint}
+            </Typography>
+            <div className={styles.slots}>
+              <RadioGroup
+                legend={copy.slotLegend}
+                value={selectedSlot}
+                onValueChange={setSelectedSlot}
+              >
+                {interview.proposedSlots.map((slot) => (
+                  <Radio key={slot.id} value={slot.id} label={formatSlot(slot.startsAt)} />
+                ))}
+              </RadioGroup>
+            </div>
+          </>
+        )}
+
+        {/* F1/AC-5 + F2 — the confirmed time, its ticket, and the meeting link. */}
+        {(confirmedSlot != null || interview.ticketNumber != null) && (
+          <div className={styles.facts}>
+            {confirmedSlot != null && (
+              <Typography as="p" variant="text-md" weight="semibold">
+                {copy.confirmedAt(formatSlot(confirmedSlot.startsAt))}
               </Typography>
-              <bdi>{interview.pendingReschedule.note}</bdi>
-            </>
-          )}
-        </Alert>
-      )}
+            )}
+            {/* F2/AC-3 — survives reschedules (F4/AC-6), so it is shown
+                independently of whether a slot is currently confirmed. */}
+            {interview.ticketNumber != null && (
+              <div className={styles.ticketRow}>
+                <Typography as="span" variant="text-sm" color="muted">
+                  {copy.ticketLabel}
+                </Typography>
+                <span className={styles.ticket}>
+                  <bdi>{interview.ticketNumber}</bdi>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
 
-      {/* F1 — choose a proposed time, against the AC-4 clock. */}
-      {awaitingSelection && (
-        <>
-          {sla != null && (
-            <div className={styles.slaRow}>
-              <SlaBadge state={sla.state} label={copy.sla.labels[sla.state]} />
-              <Typography as="span" variant="text-sm" color="muted">
-                {sla.state === 'breached'
-                  ? copy.sla.overdue(Math.abs(sla.daysRemaining))
-                  : copy.sla.remaining(Math.max(sla.daysRemaining, 0))}
+        {confirmedSlot != null &&
+          !ended &&
+          (interview.meetingUrl != null ? (
+            <div>
+              <Button
+                variant="secondary"
+                size="md"
+                href={interview.meetingUrl}
+                iconStart={<Icon name="co-present" size="sm" decorative />}
+              >
+                {copy.joinMeeting}
+              </Button>
+            </div>
+          ) : (
+            /* Teams is absent from the `CAP-12` integration table — no fake link. */
+            <div className={styles.info}>
+              <Icon name="information-circle" size="sm" tone="information" decorative />
+              <Typography as="p" variant="text-sm">
+                {copy.meetingPending}
               </Typography>
             </div>
+          ))}
+      </div>
+
+      {/* F4/AC-1 (instead of selecting) and F4/AC-2 (after confirming), beside
+          the confirm button — an alternative to selecting, not a fallback. */}
+      {(interview.canRequestReschedule || awaitingSelection) && (
+        <div className={styles.footer}>
+          {interview.canRequestReschedule && (
+            <div className={styles.rescheduleBlock}>
+              <Typography as="span" variant="text-sm" color="muted">
+                {confirmedSlot != null
+                  ? copy.reschedule.afterConfirming
+                  : copy.reschedule.beforeSelecting}
+              </Typography>
+              <Button
+                variant="tertiary"
+                size="sm"
+                disabled={busy}
+                onClick={() => setRescheduleOpen(true)}
+              >
+                {copy.reschedule.action}
+              </Button>
+            </div>
           )}
-          <Typography as="p" variant="text-md" color="muted">
-            {copy.slotHint}
-          </Typography>
-          <RadioGroup legend={copy.slotLegend} value={selectedSlot} onValueChange={setSelectedSlot}>
-            {interview.proposedSlots.map((slot) => (
-              <Radio key={slot.id} value={slot.id} label={formatSlot(slot.startsAt)} />
-            ))}
-          </RadioGroup>
-          <div>
+          {awaitingSelection && (
             <Button
               variant="primary"
               size="md"
@@ -129,66 +229,7 @@ export function InterviewPanel({
             >
               {copy.selectSlot}
             </Button>
-          </div>
-        </>
-      )}
-
-      {/* F1/AC-5 + F2 — the confirmed time, its ticket, and the meeting link. */}
-      {confirmedSlot != null && (
-        <Typography as="p" variant="text-md">
-          {copy.confirmedAt(formatSlot(confirmedSlot.startsAt))}
-        </Typography>
-      )}
-
-      {/* F2/AC-3 — survives reschedules (F4/AC-6), so it is shown independently
-          of whether a slot is currently confirmed. */}
-      {interview.ticketNumber != null && (
-        <div className={styles.ticketRow}>
-          <Typography as="span" variant="text-sm" color="muted">
-            {copy.ticketLabel}
-          </Typography>
-          <span className={styles.ticket}>
-            <bdi>{interview.ticketNumber}</bdi>
-          </span>
-        </div>
-      )}
-
-      {confirmedSlot != null &&
-        !ended &&
-        (interview.meetingUrl != null ? (
-          <div>
-            <Button
-              variant="secondary"
-              size="md"
-              href={interview.meetingUrl}
-              iconStart={<Icon name="co-present" size="sm" decorative />}
-            >
-              {copy.joinMeeting}
-            </Button>
-          </div>
-        ) : (
-          /* Teams is absent from the `CAP-12` integration table — no fake link. */
-          <Typography as="p" variant="text-sm" color="muted">
-            {copy.meetingPending}
-          </Typography>
-        ))}
-
-      {/* F4/AC-1 (instead of selecting) and F4/AC-2 (after confirming). */}
-      {interview.canRequestReschedule && (
-        <div className={styles.rescheduleBlock}>
-          <Typography as="p" variant="text-sm" color="muted">
-            {confirmedSlot != null
-              ? copy.reschedule.afterConfirming
-              : copy.reschedule.beforeSelecting}
-          </Typography>
-          <Button
-            variant="tertiary"
-            size="md"
-            disabled={busy}
-            onClick={() => setRescheduleOpen(true)}
-          >
-            {copy.reschedule.action}
-          </Button>
+          )}
         </div>
       )}
 
@@ -197,8 +238,12 @@ export function InterviewPanel({
         onClose={() => setRescheduleOpen(false)}
         title={copy.reschedule.dialogTitle}
         dismissLabel={copy.reschedule.dismiss}
+        icon={<Icon name="task-daily-01" size="sm" decorative />}
         footer={
           <div className={styles.dialogActions}>
+            <Button variant="secondary" size="md" onClick={() => setRescheduleOpen(false)}>
+              {copy.reschedule.cancel}
+            </Button>
             <Button
               variant="primary"
               size="md"
@@ -208,9 +253,6 @@ export function InterviewPanel({
               }}
             >
               {copy.reschedule.confirm}
-            </Button>
-            <Button variant="tertiary" size="md" onClick={() => setRescheduleOpen(false)}>
-              {copy.reschedule.cancel}
             </Button>
           </div>
         }
