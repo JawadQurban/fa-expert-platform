@@ -1,10 +1,12 @@
-/* Staff workspace card (Option B prototype `.cd` / `.ch` / `.cdp`) — token-only.
+/* Staff workspace card (Option B prototype `.cd` / `.ch` / `.cdp`, redesign
+   `.v2-card` / `.v2-ph` / `.v2-card-b` / `.v2-card-f`) — token-only.
    Composes the DS Card (elevated) and adds the prototype's hairline edge; the
    card's own padding and 24px gap give way to the header/body regions below. */
 
 .panel {
   gap: 0;
   padding: 0;
+  border-radius: var(--fads-sys-radius-lg);
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
   min-inline-size: 0;
 }
@@ -18,18 +20,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
-  padding-block: var(--fads-ref-space-3);
-  padding-inline: var(--fads-sys-space-inset-md);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
   border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
 .title {
   margin: 0;
   color: var(--fads-sys-color-text-default);
-  font-size: var(--fads-sys-typography-text-md);
+  font-size: var(--fads-sys-typography-text-lg);
   font-weight: var(--fads-ref-font-weight-bold);
-  line-height: var(--fads-sys-typography-line-height-md);
+  line-height: var(--fads-sys-typography-line-height-lg);
 }
 
 /* Programmatic focus target only — see PageHead.module.css. */
@@ -56,19 +58,27 @@
   margin-inline-start: 0;
 }
 
+/*
+  Redesign: the toolbar and footer are bands on the page ground (`.v2-card-note`).
+  The card does not clip its overflow — a select or menu inside it must open past
+  its edge — so a band at the card's edge rounds its own corners instead.
+*/
 .toolbar {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-3);
-  padding: var(--fads-sys-space-inset-md);
+  padding-block: var(--fads-sys-space-inset-md);
+  padding-inline: var(--fads-ref-space-5);
+  background-color: var(--fads-sys-color-background-subtle);
   border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-ref-space-3);
-  padding: var(--fads-sys-space-inset-md);
+  gap: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-5);
   min-inline-size: 0;
 }
 
@@ -111,7 +121,21 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
-  padding-block: var(--fads-ref-space-2);
-  padding-inline: var(--fads-sys-space-inset-md);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  background-color: var(--fads-sys-color-background-subtle);
   border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-end-start-radius: var(--fads-sys-radius-lg);
+  border-end-end-radius: var(--fads-sys-radius-lg);
+}
+
+.toolbar:first-child {
+  border-start-start-radius: var(--fads-sys-radius-lg);
+  border-start-end-radius: var(--fads-sys-radius-lg);
+}
+
+.toolbar:last-child {
+  border-block-end: 0;
+  border-end-start-radius: var(--fads-sys-radius-lg);
+  border-end-end-radius: var(--fads-sys-radius-lg);
 }
