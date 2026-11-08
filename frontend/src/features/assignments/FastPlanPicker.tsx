@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert } from '@ds/composite';
-import { Button, Select, Typography } from '@ds/primitives';
+import { Button, Icon, Select, Typography } from '@ds/primitives';
 import type { AssignmentsContent } from './assignments.content';
 import {
   getAssignmentService,
@@ -133,16 +133,38 @@ export function FastPlanPicker({
   const label = (ar: string, en: string) => (locale === 'en' ? en : ar);
 
   return (
-    <section className={styles.nominees} aria-labelledby="eh-new-assignment-fast">
-      <Typography as="h3" id="eh-new-assignment-fast" variant="text-md" weight="bold">
-        {planMode ? copy.heading : copy.programmeHeading}
-      </Typography>
+    // AS-New-Program — a tinted box: its header (with «إلغاء الربط…» at the
+    // end), any refusal directly under it (AS-New-FastClosed), then the two
+    // pickers side by side.
+    <section className={styles.fastBox} aria-labelledby="eh-new-assignment-fast">
+      <div className={styles.fastHead}>
+        <Typography
+          as="h3"
+          id="eh-new-assignment-fast"
+          variant="text-md"
+          weight="bold"
+          className={styles.fastTitle}
+        >
+          <Icon name="git-compare" size="sm" tone="primary" decorative />
+          {planMode ? copy.heading : copy.programmeHeading}
+        </Typography>
+        {programmeId !== '' && (
+          <Button variant="tertiary" size="sm" onClick={clear}>
+            {copy.clear}
+          </Button>
+        )}
+      </div>
+      {issue != null && (
+        <Alert tone="error" surface="tinted" role="alert">
+          {issue === 'closed' ? copy.closed : copy.failed}
+        </Alert>
+      )}
       {!available && (
         <Alert tone="error" surface="tinted" role="alert">
           {copy.failed}
         </Alert>
       )}
-      <div className={styles.fieldGrid}>
+      <div className={styles.grid2}>
         {/* The list loads once; typing in the field filters it in place. */}
         <Select
           label={copy.programmeLabel}
@@ -185,18 +207,6 @@ export function FastPlanPicker({
           />
         )}
       </div>
-      {issue != null && (
-        <Alert tone="error" surface="tinted" role="alert">
-          {issue === 'closed' ? copy.closed : copy.failed}
-        </Alert>
-      )}
-      {programmeId !== '' && (
-        <div className={styles.actions}>
-          <Button variant="secondary" size="sm" onClick={clear}>
-            {copy.clear}
-          </Button>
-        </div>
-      )}
     </section>
   );
 }

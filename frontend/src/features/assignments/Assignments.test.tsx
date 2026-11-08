@@ -334,8 +334,16 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     const { user } = await renderForm();
     await pickOption(user, form.requestTypeLabel, form.requestTypes['general-program']);
     await user.click(await screen.findByRole('button', { name: form.submit }));
-    expect(await screen.findByText(form.errors['centre-required'])).toBeInTheDocument();
-    expect(screen.getByText(form.errors['program-name-required'])).toBeInTheDocument();
+    // Each refusal is said on its field AND linked from the summary above the
+    // footer (AS-New-Errors).
+    expect(
+      await screen.findByRole('link', { name: form.errors['centre-required'] })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(form.errors['centre-required'])).toHaveLength(2);
+    expect(
+      screen.getByRole('link', { name: form.errors['program-name-required'] })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(form.errors['program-name-required'])).toHaveLength(2);
     expect(screen.queryByText(form.successTitle)).not.toBeInTheDocument();
   });
 
@@ -397,7 +405,11 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     await fillGeneralProgram(user);
     expect(await screen.findByText(form.upload.refused)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: form.submit }));
-    expect(await screen.findByText(form.errors['attachment-required'])).toBeInTheDocument();
+    // Said at the uploader and linked from the error summary.
+    expect(
+      await screen.findByRole('link', { name: form.errors['attachment-required'] })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(form.errors['attachment-required'])).toHaveLength(2);
     expect(created).toBe(0);
   }, 20000);
 

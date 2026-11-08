@@ -183,7 +183,10 @@ export interface AssignmentsContent {
       readonly forbidden: string;
       readonly failed: string;
     };
-    readonly errors: Readonly<Record<CentreRequestValidationCode, string>>;
+    readonly errors: Readonly<Record<CentreRequestValidationCode, string>> & {
+      /** Heads the error summary above the form footer (AS-New-Errors). */
+      readonly summaryTitle: string;
+    };
     readonly successTitle: string;
     readonly successBody: (reference: string) => string;
     readonly successNext: string;
@@ -384,7 +387,7 @@ const ar: AssignmentsContent = {
       'كل خبير تسمّيه هنا يشغل مقعدًا واحدًا من العدد المطلوب ويُرسل العرض إليه مباشرة بعد التحقق من أهليته، وتمر المقاعد غير المسمّاة بالمطابقة.',
     nomineeNotEligible:
       'الشخص المحدد غير مؤهل لهذا الطلب حاليًا (ملفه غير مفعّل، أو غير معتمد لهذه الخدمة، أو لديه ارتباط مؤكَّد يتعارض مع المواعيد).',
-    addNominee: '+ إضافة خبير',
+    addNominee: 'إضافة خبير',
     nomineeSlot: (position) => `الخبير المحدد ${fmtAr(position)}`,
     nomineeRemove: (position) => `إزالة الخبير المحدد ${fmtAr(position)}`,
     nomineeReference: (id) => `المعرّف: ${id}`,
@@ -422,6 +425,7 @@ const ar: AssignmentsContent = {
       failed: 'تعذّر رفع الملف. يُرجى المحاولة مرة أخرى.',
     },
     errors: {
+      summaryTitle: 'أكمل الحقول المطلوبة',
       'centre-required': 'اختر اسم المركز.',
       'request-type-required': 'اختر نوع الطلب.',
       'responsible-required': 'اختر اسم المسؤول.',
@@ -654,7 +658,7 @@ const en: AssignmentsContent = {
       'Each expert named here takes one of the required slots and receives the offer directly once their eligibility is checked; the slots left unnamed go through matching.',
     nomineeNotEligible:
       'The named person is not currently eligible for this request (their file is not active, they are not accredited for this service, or a confirmed engagement conflicts with the dates).',
-    addNominee: '+ Add expert',
+    addNominee: 'Add expert',
     nomineeSlot: (position) => `Named expert ${position}`,
     nomineeRemove: (position) => `Remove named expert ${position}`,
     nomineeReference: (id) => `Reference: ${id}`,
@@ -692,6 +696,7 @@ const en: AssignmentsContent = {
       failed: 'The file could not be uploaded. Please try again.',
     },
     errors: {
+      summaryTitle: 'Complete the required fields',
       'centre-required': 'Choose the centre.',
       'request-type-required': 'Choose the request type.',
       'responsible-required': 'Choose the responsible employee.',
