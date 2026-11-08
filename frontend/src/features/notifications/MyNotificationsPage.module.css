@@ -1,16 +1,31 @@
-/* J-25 «إشعاراتي» — layout-only, token-only, logical properties (DC-04/DC-23). */
+/* J-25 «إشعاراتي» (redesign `.v2-inbox`) — layout-only, token-only, logical
+   properties (DC-04/DC-23). */
 
-.head {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  margin-block-end: var(--fads-sys-space-stack-lg);
+  gap: var(--fads-sys-space-stack-lg);
+}
+
+.inbox {
+  gap: 0;
+  padding: 0;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+}
+
+/* Loading, empty and error get the card's padding; the list meets its edges. */
+.inboxBody {
+  padding: var(--fads-ref-space-5);
+}
+
+.inboxBody:has(> .list) {
+  padding: 0;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -18,15 +33,43 @@
 
 .item {
   display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-ref-space-1) solid transparent;
+}
+
+.item:first-child {
+  border-block-start: 0;
+  border-start-start-radius: var(--fads-sys-radius-lg);
+  border-start-end-radius: var(--fads-sys-radius-lg);
+}
+
+.item:last-child {
+  border-end-start-radius: var(--fads-sys-radius-lg);
+  border-end-end-radius: var(--fads-sys-radius-lg);
+}
+
+/* New since the last visit: a brand tint and an accent on the start edge. */
+.item[data-new] {
+  border-inline-start-color: var(--fads-ref-primary-600);
+  background-color: var(--fads-ref-primary-25);
+}
+
+.itemText {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
+  min-inline-size: 0;
 }
 
 .itemHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--fads-sys-space-inline-sm);
 }
 
@@ -34,4 +77,11 @@
    push the card wider than the screen. */
 .body {
   overflow-wrap: anywhere;
+  color: var(--fads-sys-color-text-muted);
+}
+
+@media (max-width: 40rem) {
+  .item {
+    padding-inline: var(--fads-ref-space-4);
+  }
 }

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, EmptyState, ErrorState, Loading } from '@ds/composite';
 import { Icon, Tag, Typography } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { IconTile } from '../../shared/workspace/IconTile';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import { describeLoadFailure } from '../../shared/errors/loadFailure';
@@ -19,6 +21,10 @@ import styles from './MyNotificationsPage.module.css';
  * `NOTIFICATION_LOG` row, so the subject and body are exactly what was sent —
  * template wording, placeholders filled. Opening the page marks the list seen
  * for the bell; there is no per-item read state to write (`DM-GAP-08`).
+ *
+ * Redesign (`TR-Notif-*`, used for the staff route too): the brand page hero,
+ * then one inbox card whose rows are ruled off from each other — icon tile,
+ * subject with «جديد», body, time. Loading, empty and error sit inside the card.
  */
 export default function MyNotificationsPage() {
   const { locale } = useLocale();
@@ -87,8 +93,9 @@ export default function MyNotificationsPage() {
     return (
       <ul className={styles.list} aria-label={copy.listLabel}>
         {items.map((item, index) => (
-          <li key={item.logId}>
-            <Card effect="stroke" className={styles.item}>
+          <li key={item.logId} className={styles.item} data-new={index < newCount || undefined}>
+            <IconTile icon="notification-01" />
+            <div className={styles.itemText}>
               <div className={styles.itemHead}>
                 <Typography as="h2" variant="text-md" weight="bold">
                   <bdi>{item.subject ?? item.eventCode}</bdi>
@@ -112,7 +119,7 @@ export default function MyNotificationsPage() {
                   {formatDate(item.sentAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}
                 </time>
               </Typography>
-            </Card>
+            </div>
           </li>
         ))}
       </ul>
@@ -121,16 +128,18 @@ export default function MyNotificationsPage() {
 
   return (
     <Section aria-labelledby="eh-my-notifications-title">
-      <Container size="prose">
-        <div className={styles.head}>
-          <Typography as="h1" id="eh-my-notifications-title" variant="display-md" tabIndex={-1}>
-            {copy.title}
-          </Typography>
-          <Typography as="p" variant="text-md" color="muted">
-            {copy.intro}
-          </Typography>
+      <Container>
+        <div className={styles.page}>
+          <PageHead
+            tone="brand"
+            titleId="eh-my-notifications-title"
+            title={copy.title}
+            lead={copy.intro}
+          />
+          <Card effect="shadow" className={styles.inbox}>
+            <div className={styles.inboxBody}>{body()}</div>
+          </Card>
         </div>
-        {body()}
       </Container>
     </Section>
   );
