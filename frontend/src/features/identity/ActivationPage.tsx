@@ -15,7 +15,7 @@ import { getIdentityService, isIdentityProviderNotConfigured } from './identityS
 import { getActivationContent } from './activation.content';
 import { getIdentityContent } from './identity.content';
 import styles from './ActivationPage.module.css';
-import { PageLoadError } from '../../shared/components/PageLoadError';
+import { SystemMessage } from '../../shared/components/SystemMessage';
 
 /**
  * **J-02/F4 — Nominee Account Activation & Portal Access.**
@@ -182,50 +182,93 @@ export default function ActivationPage() {
   }
 
   if (phase === 'problem' || phase === 'error' || phase === 'unavailable') {
+    // Result cards (`PUB-Activate-Invalid/Expired/Used/Unavailable/Error-v2`).
+    // A dead link (invalid, expired) leads home: there is no account to sign
+    // in to yet. A used link and a closed provider lead to sign-in. A transport
+    // failure retries, with the way home beside it.
     const copy =
       phase === 'problem'
         ? content.problems[problem]
         : phase === 'unavailable'
           ? content.unavailable
           : { title: content.errors.loadTitle, body: content.errors.loadBody };
+    const tone =
+      phase === 'problem' && problem === 'expired'
+        ? 'warning'
+        : phase === 'problem' && problem === 'already-used'
+          ? 'info'
+          : 'error';
+    const leadsToSignIn = phase === 'unavailable' || problem === 'already-used';
+
+    if (phase === 'error') {
+      return (
+        <SystemMessage
+          title={copy.title}
+          titleId="eh-activation-problem-title"
+          body={copy.body}
+          tone="error"
+          actions={
+            <>
+              <Button variant="primary" size="lg" onClick={() => setReloadKey((key) => key + 1)}>
+                {content.errors.retry}
+              </Button>
+              <Button variant="secondary" size="lg" href={expertHubPaths.landing}>
+                {content.errors.home}
+              </Button>
+            </>
+          }
+        />
+      );
+    }
+
     return (
-      <PageLoadError
+      <SystemMessage
         title={copy.title}
+        titleId="eh-activation-problem-title"
         body={copy.body}
-        onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-        action={
-          <Button variant="primary" size="md" href={expertHubPaths.login}>
-            {content.existingAccount.submit}
-          </Button>
-        }
+        tone={tone}
+        actionLabel={leadsToSignIn ? content.existingAccount.submit : content.errors.home}
+        actionHref={leadsToSignIn ? expertHubPaths.login : expertHubPaths.landing}
       />
     );
   }
 
   if (phase === 'activated' && result != null) {
+    // `PUB-Activate-Success-v2`: a centred result card with the success halo.
     return (
       <Section aria-labelledby="eh-activation-title">
         <Container size="prose">
-          <Card effect="stroke" className={styles.card}>
-            <Typography as="h1" id="eh-activation-title" variant="display-md" tabIndex={-1}>
-              {content.success.title}
-            </Typography>
-            <Alert tone="success" role="status">
-              {content.success.body}
-            </Alert>
-            <div className={styles.actions}>
-              <Button
-                variant="primary"
-                size="md"
-                href={expertHubPaths.applicationDetail(result.applicationId)}
+          <Card effect="shadow" className={styles.resultCard}>
+            <div className={styles.result}>
+              <ItemIcon
+                contained
+                className={styles.halo}
+                icon={<Icon name="task-done-01" size="featured" tone="success" decorative />}
+              />
+              <Typography
+                as="h1"
+                id="eh-activation-title"
+                variant="display-md"
+                weight="bold"
+                tabIndex={-1}
               >
-                {content.success.openApplication}
-              </Button>
-              <Button variant="secondary" size="md" href={expertHubPaths.home}>
-                {content.success.openPortal}
-              </Button>
+                {content.success.title}
+              </Typography>
+              <Typography as="p" variant="text-md" color="muted" role="status">
+                {content.success.body}
+              </Typography>
+              <div className={styles.resultActions}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  href={expertHubPaths.applicationDetail(result.applicationId)}
+                >
+                  {content.success.openApplication}
+                </Button>
+                <Button variant="secondary" size="lg" href={expertHubPaths.home}>
+                  {content.success.openPortal}
+                </Button>
+              </div>
             </div>
           </Card>
         </Container>
@@ -237,127 +280,141 @@ export default function ActivationPage() {
     return null;
   }
 
+  // `PUB-Activate-v2` split card: the side panel says who started this and
+  // where it stands; the main panel holds the one step the route needs.
   return (
     <Section aria-labelledby="eh-activation-title">
-      <Container size="prose">
-        <Card effect="stroke" className={styles.card}>
-          <div className={styles.head}>
-            <ItemIcon
-              contained
-              icon={<Icon name="task-done-01" size="md" tone="primary" decorative />}
-            />
+      <Container>
+        <div className={styles.split}>
+          <div className={styles.side}>
+            <span className={styles.brandTile}>
+              <Icon name="task-done-01" size="md" tone="inherit" decorative />
+            </span>
             <Typography as="h1" id="eh-activation-title" variant="display-md" tabIndex={-1}>
               {content.heading}
             </Typography>
+
+            {/* Someone else started this — say so before asking for anything. */}
+            <Typography as="p" variant="text-md" color="muted">
+              {content.intro(context.nomineeName)}
+            </Typography>
+
+            <dl className={styles.meta}>
+              <div className={styles.metaItem}>
+                <dt className={styles.metaTerm}>{content.referenceLabel}</dt>
+                <dd className={styles.metaValue}>
+                  <bdi>{context.applicationReference}</bdi>
+                </dd>
+              </div>
+              <div className={styles.metaItem}>
+                <dt className={styles.metaTerm}>{content.statusLabel}</dt>
+                <dd className={styles.metaValue}>
+                  <Tag variant="information" size="sm">
+                    {content.statuses[context.applicationStatus]}
+                  </Tag>
+                </dd>
+              </div>
+            </dl>
+
+            {/* AC-4 — stated, because a mid-screening application invites the
+                question "am I allowed in yet?". The answer is yes, always. */}
+            <p className={styles.note} role="note">
+              <Icon name="information-circle" size="sm" tone="inherit" decorative />
+              {content.accessNote}
+            </p>
           </div>
 
-          {/* Someone else started this — say so before asking for anything. */}
-          <Typography as="p" variant="text-md">
-            {content.intro(context.nomineeName)}
-          </Typography>
+          <div className={styles.main}>
+            {actionFailed && (
+              <Alert tone="error" role="alert">
+                {content.errors.loadBody}
+              </Alert>
+            )}
 
-          <dl className={styles.meta}>
-            <div className={styles.metaItem}>
-              <dt className={styles.metaTerm}>{content.referenceLabel}</dt>
-              <dd className={styles.metaValue}>
-                <bdi>{context.applicationReference}</bdi>
-              </dd>
-            </div>
-            <div className={styles.metaItem}>
-              <dt className={styles.metaTerm}>{content.statusLabel}</dt>
-              <dd className={styles.metaValue}>
-                <Tag variant="information" size="sm">
-                  {content.statuses[context.applicationStatus]}
-                </Tag>
-              </dd>
-            </div>
-          </dl>
-
-          {/* AC-4 — stated, because a mid-screening application invites the
-              question "am I allowed in yet?". The answer is yes, always. */}
-          <Alert tone="info" role="note">
-            {content.accessNote}
-          </Alert>
-
-          {actionFailed && (
-            <Alert tone="error" role="alert">
-              {content.errors.loadBody}
-            </Alert>
-          )}
-
-          {/* AC-1 — Yaqeen, for a citizen/resident with no matched account. */}
-          {context.verification === 'yaqeen' && (
-            <div className={styles.form}>
-              <Typography as="h2" variant="text-lg" weight="bold">
-                {content.yaqeen.heading}
-              </Typography>
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.yaqeen.description}
-              </Typography>
-              {yaqeenFailed && (
-                <Alert tone="error" role="alert" title={content.yaqeen.failedTitle}>
-                  {content.yaqeen.failedBody}
-                </Alert>
-              )}
-              <TextInput
-                label={content.yaqeen.nationalIdLabel}
-                helperText={content.yaqeen.nationalIdHint}
-                value={nationalId}
-                onChange={(event) => setNationalId(event.target.value)}
-                requiredField
-                inputMode="numeric"
-                errorText={errorFor('national-id-required') ?? errorFor('national-id-format')}
-              />
-              <TextInput
-                label={content.yaqeen.dobLabel}
-                type="date"
-                value={dateOfBirth}
-                onChange={(event) => setDateOfBirth(event.target.value)}
-                requiredField
-                errorText={errorFor('dob-required')}
-              />
-              <div>
-                <Button variant="primary" size="md" disabled={busy} onClick={activate}>
-                  {busy ? content.yaqeen.verifying : content.yaqeen.submit}
-                </Button>
+            {/* AC-1 — Yaqeen, for a citizen/resident with no matched account. */}
+            {context.verification === 'yaqeen' && (
+              <div className={styles.panel}>
+                <div className={styles.panelHead}>
+                  <Typography as="h2" variant="text-lg" weight="bold">
+                    {content.yaqeen.heading}
+                  </Typography>
+                  <Typography as="p" variant="text-md" color="muted">
+                    {content.yaqeen.description}
+                  </Typography>
+                </div>
+                {yaqeenFailed && (
+                  <Alert tone="error" role="alert" title={content.yaqeen.failedTitle}>
+                    {content.yaqeen.failedBody}
+                  </Alert>
+                )}
+                {/* The date stays a native date input (`validateYaqeenInput`
+                    checks its ISO value); the DS DatePicker waits for the owner. */}
+                <div className={styles.form}>
+                  <TextInput
+                    label={content.yaqeen.nationalIdLabel}
+                    helperText={content.yaqeen.nationalIdHint}
+                    value={nationalId}
+                    onChange={(event) => setNationalId(event.target.value)}
+                    requiredField
+                    inputMode="numeric"
+                    errorText={errorFor('national-id-required') ?? errorFor('national-id-format')}
+                  />
+                  <TextInput
+                    label={content.yaqeen.dobLabel}
+                    type="date"
+                    value={dateOfBirth}
+                    onChange={(event) => setDateOfBirth(event.target.value)}
+                    requiredField
+                    errorText={errorFor('dob-required')}
+                  />
+                </div>
+                <div className={styles.panelActions}>
+                  <Button variant="primary" size="lg" loading={busy} onClick={activate}>
+                    {busy ? content.yaqeen.verifying : content.yaqeen.submit}
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* AC-1 — foreigner/GCC: the link itself was the verification. */}
-          {context.verification === 'email' && (
-            <div className={styles.form}>
-              <Typography as="h2" variant="text-lg" weight="bold">
-                {content.email.heading}
-              </Typography>
-              <Typography as="p" variant="text-md" color="muted">
-                {content.email.description}
-              </Typography>
-              <div>
-                <Button variant="primary" size="md" disabled={busy} onClick={activate}>
-                  {content.email.submit}
-                </Button>
+            {/* AC-1 — foreigner/GCC: the link itself was the verification. */}
+            {context.verification === 'email' && (
+              <div className={styles.panel}>
+                <div className={styles.panelHead}>
+                  <Typography as="h2" variant="text-lg" weight="bold">
+                    {content.email.heading}
+                  </Typography>
+                  <Typography as="p" variant="text-md" color="muted">
+                    {content.email.description}
+                  </Typography>
+                </div>
+                <div className={styles.panelActions}>
+                  <Button variant="primary" size="lg" loading={busy} onClick={activate}>
+                    {content.email.submit}
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* AC-3 — a matched account exists; nothing is verified twice. */}
-          {context.verification === 'existing-account' && (
-            <div className={styles.form}>
-              <Typography as="h2" variant="text-lg" weight="bold">
-                {content.existingAccount.heading}
-              </Typography>
-              <Typography as="p" variant="text-md" color="muted">
-                {content.existingAccount.description}
-              </Typography>
-              <div>
-                <Button variant="primary" size="md" disabled={busy} onClick={activate}>
-                  {content.existingAccount.submit}
-                </Button>
+            {/* AC-3 — a matched account exists; nothing is verified twice. */}
+            {context.verification === 'existing-account' && (
+              <div className={styles.panel}>
+                <div className={styles.panelHead}>
+                  <Typography as="h2" variant="text-lg" weight="bold">
+                    {content.existingAccount.heading}
+                  </Typography>
+                  <Typography as="p" variant="text-md" color="muted">
+                    {content.existingAccount.description}
+                  </Typography>
+                </div>
+                <div className={styles.panelActions}>
+                  <Button variant="primary" size="lg" loading={busy} onClick={activate}>
+                    {content.existingAccount.submit}
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
-        </Card>
+            )}
+          </div>
+        </div>
       </Container>
     </Section>
   );

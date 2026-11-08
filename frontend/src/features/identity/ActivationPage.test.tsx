@@ -154,7 +154,13 @@ describe('J-02/F4 — Nominee Account Activation & Portal Access', () => {
     setIdentityServiceForTesting(null);
     injectIdentity();
     renderActivation(TOKEN_INVALID);
-    expect(await screen.findByText(content.problems.invalid.title)).toBeInTheDocument();
+    const invalidTitle = await screen.findByText(content.problems.invalid.title);
+    // PUB-Activate-Invalid/Expired-v2: a dead link leads home, not to sign-in.
+    const main = invalidTitle.closest('section') as HTMLElement;
+    expect(within(main).getByRole('link', { name: content.errors.home })).toHaveAttribute(
+      'href',
+      expertHubPaths.landing
+    );
   });
 
   it('an already-used link offers the obvious next step: sign in', async () => {
