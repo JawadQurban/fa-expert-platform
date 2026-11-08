@@ -336,10 +336,15 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
     renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
     // Personal data · record with the Academy · evaluation · agreement · status.
-    expect(screen.getByText(content.profile.personalHeading)).toBeInTheDocument();
-    expect(screen.getByText(content.profile.recordHeading)).toBeInTheDocument();
-    expect(screen.getByText(content.profile.evaluationHeading)).toBeInTheDocument();
-    expect(screen.getByText(content.profile.agreementHeading)).toBeInTheDocument();
+    // As section headings — the hero also labels its score «التقييم».
+    for (const heading of [
+      content.profile.personalHeading,
+      content.profile.recordHeading,
+      content.profile.evaluationHeading,
+      content.profile.agreementHeading,
+    ]) {
+      expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
+    }
     expect(screen.getByText(content.fileStatuses.active)).toBeInTheDocument();
     // "One screen" — not tabbed away.
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();

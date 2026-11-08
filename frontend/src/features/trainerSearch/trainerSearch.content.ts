@@ -107,6 +107,10 @@ export interface TrainerSearchContent {
     readonly agreementHeading: string;
     readonly agreementNone: string;
     readonly agreementTerm: (start: string, end: string) => string;
+    /** The agreement card's three tiles. */
+    readonly agreementReferenceLabel: string;
+    readonly agreementStatusLabel: string;
+    readonly agreementTermLabel: string;
     /** RUN-025 / `F-0411` — the manual file-status control. */
     readonly fileStatusControl: {
       readonly heading: string;
@@ -247,6 +251,9 @@ const ar: TrainerSearchContent = {
     agreementHeading: 'الاتفاقية',
     agreementNone: 'لا توجد اتفاقية مرتبطة.',
     agreementTerm: (start, end) => `من ${start} إلى ${end}`,
+    agreementReferenceLabel: 'رقم الاتفاقية',
+    agreementStatusLabel: 'الحالة',
+    agreementTermLabel: 'المدة',
     fileStatusControl: {
       heading: 'ضبط حالة الملف',
       description:
@@ -383,6 +390,9 @@ const en: TrainerSearchContent = {
     agreementHeading: 'Agreement',
     agreementNone: 'No linked agreement.',
     agreementTerm: (start, end) => `${start} to ${end}`,
+    agreementReferenceLabel: 'Agreement number',
+    agreementStatusLabel: 'Status',
+    agreementTermLabel: 'Term',
     fileStatusControl: {
       heading: 'Set the file status',
       description:
