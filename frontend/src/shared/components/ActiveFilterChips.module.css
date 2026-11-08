@@ -8,9 +8,20 @@
   flex-wrap: wrap;
 }
 
+/* Redesign: a full-width band under a card's toolbar. */
+.row[data-layout='band'] {
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
 .label {
   color: var(--fads-sys-color-text-muted);
   font-size: var(--fads-sys-typography-text-xs);
+}
+
+.clear {
+  margin-inline-start: auto;
 }
 
 .chip {
@@ -22,10 +33,11 @@
   padding-inline: var(--fads-sys-space-inset-sm) var(--fads-ref-space-1);
   padding-block: var(--fads-ref-space-1);
   border-radius: var(--fads-sys-radius-pill);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  background-color: var(--fads-sys-color-background-subtle);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  background-color: var(--fads-ref-primary-50);
   font-size: var(--fads-sys-typography-text-xs);
-  color: var(--fads-sys-color-text-default);
+  font-weight: var(--fads-ref-font-weight-medium);
+  color: var(--fads-ref-primary-700);
 }
 
 .chipLabel {
@@ -33,7 +45,7 @@
 }
 
 .chipKey {
-  color: var(--fads-sys-color-text-muted);
+  color: inherit;
 }
 
 /* The remove control. A real button: it is an action, and a keyboard user has
@@ -47,15 +59,14 @@
   border: 0;
   border-radius: var(--fads-sys-radius-pill);
   background-color: transparent;
-  color: var(--fads-sys-color-text-muted);
+  color: inherit;
   cursor: pointer;
   transition: background-color var(--fads-sys-motion-duration-fast)
     var(--fads-sys-motion-easing-standard);
 }
 
 .remove:hover {
-  background-color: var(--fads-ref-neutral-200);
-  color: var(--fads-sys-color-text-default);
+  background-color: var(--fads-sys-color-background-raised);
 }
 
 .remove:focus-visible {

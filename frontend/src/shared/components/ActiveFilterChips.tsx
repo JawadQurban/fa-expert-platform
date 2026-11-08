@@ -1,3 +1,4 @@
+import { Button } from '@ds/primitives';
 import styles from './ActiveFilterChips.module.css';
 
 /**
@@ -12,6 +13,10 @@ import styles from './ActiveFilterChips.module.css';
  *
  * Presentation only — it renders the filter state the page already owns and
  * calls back to remove one. It fetches nothing and decides nothing.
+ *
+ * Redesign (`.v2-active`): brand-tinted pills, and `layout="band"` makes the
+ * row a full-width band ruled off under a card's toolbar. `onClearAll` adds
+ * the end-aligned «مسح التصفية».
  */
 export interface ActiveFilterChip {
   /** Stable key for React and for the remove callback. */
@@ -27,6 +32,9 @@ export function ActiveFilterChips({
   heading,
   removeLabel,
   onRemove,
+  clearLabel,
+  onClearAll,
+  layout = 'inline',
 }: {
   readonly chips: readonly ActiveFilterChip[];
   /** Introduces the row, e.g. «التصفية النشطة». */
@@ -34,13 +42,17 @@ export function ActiveFilterChips({
   /** Builds the remove button's accessible name from the chip's own words. */
   readonly removeLabel: (chip: ActiveFilterChip) => string;
   readonly onRemove: (id: string) => void;
+  /** The clear-all button's text; shown only with `onClearAll`. */
+  readonly clearLabel?: string;
+  readonly onClearAll?: () => void;
+  readonly layout?: 'inline' | 'band';
 }) {
   if (chips.length === 0) {
     return null;
   }
 
   return (
-    <div className={styles.row}>
+    <div className={styles.row} data-layout={layout}>
       <span className={styles.label}>{heading}</span>
       {chips.map((chip) => (
         <span key={chip.id} className={styles.chip}>
@@ -70,6 +82,13 @@ export function ActiveFilterChips({
           </button>
         </span>
       ))}
+      {onClearAll != null && clearLabel != null && (
+        <span className={styles.clear}>
+          <Button variant="tertiary" size="sm" onClick={onClearAll}>
+            {clearLabel}
+          </Button>
+        </span>
+      )}
     </div>
   );
 }
