@@ -109,7 +109,8 @@ describe('EH-PUB-03 — Public Trainer Profile', () => {
     expect(await screen.findByText(content.errors.loadTitle)).toBeInTheDocument();
     // PUB-Profile-Error-v2: retry is the only action; the breadcrumb leads back.
     expect(screen.queryByRole('link', { name: content.backToDirectory })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: content.breadcrumbDirectory })).toHaveAttribute(
+    const crumbs = screen.getByRole('navigation', { name: content.breadcrumbLabel });
+    expect(within(crumbs).getByRole('link', { name: content.breadcrumbDirectory })).toHaveAttribute(
       'href',
       expertHubPaths.directory
     );
