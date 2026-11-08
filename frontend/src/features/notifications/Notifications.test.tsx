@@ -258,7 +258,9 @@ describe('CAP-07 — communication & notifications', () => {
     await user.click(
       within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
     );
-    await user.click(await screen.findByRole('option', { name: 'TPL-TEST' }));
+    await user.click(
+      await screen.findByRole('option', { name: content.matrix.templateOption('TPL-TEST') })
+    );
     await user.click(within(row).getByRole('checkbox', { name: content.audiences.record_subject }));
     await user.click(within(row).getByRole('button', { name: content.matrix.save }));
 
@@ -279,7 +281,9 @@ describe('CAP-07 — communication & notifications', () => {
     await user.click(
       within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
     );
-    await user.click(await screen.findByRole('option', { name: 'TPL-TEST' }));
+    await user.click(
+      await screen.findByRole('option', { name: content.matrix.templateOption('TPL-TEST') })
+    );
     await user.click(within(row).getByRole('button', { name: content.matrix.save }));
 
     expect(await within(row).findByText(content.errors.audienceRequired)).toBeInTheDocument();

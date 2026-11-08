@@ -55,6 +55,12 @@ export interface NotificationsContent {
     readonly activeLabel: (event: string) => string;
     readonly save: string;
     readonly routedCount: (routed: number, total: number) => string;
+    /** Names the list of explanatory notes above the matrix. */
+    readonly notesLabel: string;
+    /** The visible word over each event's audience checkboxes. */
+    readonly audienceHeading: string;
+    /** A template option — only approved ones are offered (`BR-0701`). */
+    readonly templateOption: (code: string) => string;
   };
 
   readonly templates: {
@@ -214,6 +220,9 @@ const ar: NotificationsContent = {
     activeLabel: (event) => `تفعيل توجيه الحدث ${event}`,
     save: 'حفظ التوجيه',
     routedCount: (routed, total) => `وُجِّه ${arNumber(routed)} من ${arNumber(total)} حدث`,
+    notesLabel: 'ملاحظات عن المصفوفة',
+    audienceHeading: 'الجمهور المستهدف',
+    templateOption: (code) => `${code} — معتمد`,
   },
 
   templates: {
@@ -387,6 +396,9 @@ const en: NotificationsContent = {
     activeLabel: (event) => `Activate routing for ${event}`,
     save: 'Save routing',
     routedCount: (routed, total) => `${routed} of ${total} events routed`,
+    notesLabel: 'Notes on the matrix',
+    audienceHeading: 'Target audience',
+    templateOption: (code) => `${code} — approved`,
   },
 
   templates: {

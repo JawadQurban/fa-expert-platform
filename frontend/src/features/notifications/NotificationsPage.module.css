@@ -1,33 +1,166 @@
 /* CAP-07 notification administration — layout-only, token-only (DC-04/DC-23). */
 
-/* The area's screens as a tab strip (Option B prototype `.tabs`): the current
-   one underlined in the brand colour, named by `aria-current`, not colour. */
-.areaNav {
+/* ── Notification matrix (ADM-NMatrix) ─────────────────────────────────── */
+
+/* The capability picker in its own card, with the routed count beside it. */
+.capabilityBar {
   display: flex;
   flex-wrap: wrap;
-  padding-inline: var(--fads-sys-space-inset-sm);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-neutral-300);
-  border-start-start-radius: var(--fads-sys-radius-lg);
-  border-start-end-radius: var(--fads-sys-radius-lg);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-md);
+}
+
+.capabilityField {
+  flex: 0 1 28rem;
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One card per event. A live route is marked by a brand edge on the
+   inline-start side; the status Tag in the head says it in words. */
+.eventCard {
+  overflow: hidden;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-sys-border-width-thick) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
   background-color: var(--fads-sys-card-bg);
+  box-shadow: var(--fads-sys-card-shadow);
 }
 
-.areaNav > a {
-  padding-block: var(--fads-ref-space-2);
-  padding-inline: var(--fads-ref-space-3);
-  border-block-end: 2px solid transparent;
-  color: var(--fads-ref-neutral-700);
+.eventCard[data-live] {
+  border-color: var(--fads-ref-primary-200);
+  border-inline-start-color: var(--fads-ref-primary-600);
+}
+
+.eventHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-sys-space-inset-md);
+  padding-inline: var(--fads-sys-space-inset-md);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.eventName {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.rowStatus {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--fads-sys-space-inline-sm);
+  margin-inline-start: auto;
+}
+
+/* Evidence beside the decision: the journey's own words on the ground tint,
+   the routing controls on the card. They stack on a narrow screen. */
+.eventBody {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+}
+
+@media (max-width: 48rem) {
+  .eventBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.eventEvidence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-2);
+  padding: var(--fads-sys-space-inset-md);
+  border-inline-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.eventEvidence p {
+  margin: 0;
+}
+
+.source {
+  margin-block-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.eventConfig {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  padding: var(--fads-sys-space-inset-md);
+}
+
+.templateField {
+  max-inline-size: 28rem;
+}
+
+/* The audience as a visible group. A missing audience marks the whole group,
+   not one checkbox, because the rule is about the group. */
+.audience {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.audience[data-invalid] {
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-alert-border-tinted-error);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
+}
+
+.audienceLegend {
+  margin-block-end: var(--fads-ref-space-2);
+  padding: 0;
+  color: var(--fads-sys-color-text-default);
   font-size: var(--fads-sys-typography-text-sm);
-  text-decoration: none;
+  font-weight: var(--fads-ref-font-weight-semibold);
 }
 
-.areaNav > a[aria-current='page'] {
-  border-block-end-color: var(--fads-ref-primary-600);
-  color: var(--fads-ref-primary-700);
-  font-weight: var(--fads-ref-font-weight-bold);
+.audienceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--fads-sys-space-inline-sm);
 }
 
-/* Workspace console rows — one ruled row per event or deadline, inside the
+/* A checkbox group needs a group-level error, and `Field` cannot supply one:
+   it renders a `<label for>`, which may not point at a group. So the group is a
+   real `<fieldset>` and its error is a `<p role="alert">` wired by
+   `aria-describedby`, styled from the DS's own status token. */
+.groupError {
+  margin: 0;
+  font-size: var(--fads-sys-typography-text-sm);
+  color: var(--fads-sys-color-status-error);
+}
+
+/* The pause switch first, the save action at the end. */
+.eventFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block-start: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.footEnd {
+  margin-inline-start: auto;
+}
+
+/* ── Shared by the console screens ─────────────────────────────────────── */
+
+/* Workspace console rows — one ruled row per template or deadline, inside the
    console's card (Option B `.rows` / `.mt2`). */
 .consoleRows {
   display: flex;
@@ -50,45 +183,6 @@
   border-block-end: 0;
 }
 
-.rowStatus {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-sm);
-  margin-inline-start: auto;
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-2);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
-}
-
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding: var(--fads-sys-space-inset-md);
-  border: 1px solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
-}
-
 .rowHead {
   display: flex;
   flex-wrap: wrap;
@@ -96,40 +190,14 @@
   gap: var(--fads-sys-space-inline-sm);
 }
 
-/* The journey's own words sit apart from the routing controls, because one is
-   evidence and the other is a decision. */
+/* The journey's own words sit apart from the controls, because one is evidence
+   and the other is a decision. */
 .evidence {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   padding-inline-start: var(--fads-sys-space-inset-sm);
   border-inline-start: 2px solid var(--fads-sys-color-border-default);
-}
-
-.routing {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding-block-start: var(--fads-sys-space-stack-sm);
-  border-block-start: 1px solid var(--fads-sys-color-border-default);
-}
-
-.audienceGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: var(--fads-sys-space-inline-sm);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-/* A checkbox group needs a group-level error, and `Field` cannot supply one:
-   it renders a `<label for>`, which may not point at a group. So the group is a
-   real `<fieldset>` and its error is a `<p role="alert">` wired by
-   `aria-describedby`, styled from the DS's own status token. */
-.groupError {
-  font-size: var(--fads-sys-typography-text-sm);
-  color: var(--fads-sys-color-status-error);
 }
 
 .actions {
@@ -165,11 +233,6 @@
    here, and `grid-column` would do nothing. */
 .activeChips {
   flex-basis: 100%;
-}
-
-.tableScroll {
-  overflow-x: auto;
-  margin-block-end: var(--fads-sys-space-stack-lg);
 }
 
 .failureRow {
