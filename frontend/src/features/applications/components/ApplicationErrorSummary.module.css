@@ -1,14 +1,25 @@
-/* EH-TP-05 validation summary — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-05 validation summary — layout-only, token-only (DC-04/DC-23).
+   Redesign (`.v2-alert-box.is-err` + `.v2-errlinks`): the title over a list of
+   error-toned links, each one a way straight to its field. */
 
 .list {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
   margin: 0;
-  padding-inline-start: var(--fads-sys-space-inline-lg);
+  margin-block-start: var(--fads-ref-space-1);
+  padding-inline-start: var(--fads-ref-space-5);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
 }
 
 .link {
-  color: inherit;
+  color: var(--fads-sys-tag-error-text);
+  font-weight: var(--fads-ref-font-weight-medium);
   text-decoration: underline;
+  text-underline-offset: var(--fads-ref-space-1);
+}
+
+.link:hover {
+  text-decoration-thickness: var(--fads-sys-border-width-thin);
 }

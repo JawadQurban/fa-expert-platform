@@ -1,6 +1,8 @@
 /* A multi-select as a searchable dropdown with the chosen values beneath it —
    layout-only, token-only (DC-04/DC-23). Every visual is the DS Select, Tag
-   and ButtonClose; this file only spaces them. */
+   and ButtonClose; this file only spaces them. Redesign: the chosen values
+   wrap under the field as one row of pills (`.v2-chips`), each with its own
+   remove control. */
 
 .root {
   display: flex;
@@ -11,7 +13,7 @@
 .chosen {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--fads-sys-space-stack-xs) var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -20,5 +22,8 @@
 .item {
   display: inline-flex;
   align-items: center;
-  gap: var(--fads-sys-space-stack-xs);
+  gap: var(--fads-ref-space-1);
+  padding-inline-end: var(--fads-ref-space-1);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-information-border-light);
+  border-radius: var(--fads-sys-radius-pill);
 }

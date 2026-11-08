@@ -1,4 +1,12 @@
-import { Checkbox, NumberInput, Select, TextInput, Textarea, Typography } from '@ds/primitives';
+import {
+  Checkbox,
+  NumberInput,
+  Select,
+  Tag,
+  TextInput,
+  Textarea,
+  Typography,
+} from '@ds/primitives';
 import { DatePicker } from '@ds/composite';
 import type { Locale } from '@/types';
 import type { ApplicationService } from '../application.types';
@@ -33,7 +41,8 @@ function toIsoDate(date: Date): string {
  * Everything — label, help, required state (`BR-0104` union), options,
  * read-only/ownership behavior — comes from the schema; the renderer holds no
  * business copy. When a field is required by only *some* of the selected
- * services, the helper text explains which (`BR-0104` "why required").
+ * services, an information `Tag` above the field says which (`BR-0104` "why
+ * required"; redesign `J-Training` — it is no longer folded into the helper).
  *
  * Each field is wrapped in a stable `eh-field-{id}` container the error
  * summary targets for focus.
@@ -83,7 +92,7 @@ export function DynamicFieldRenderer({
           requiredBy.map((service) => content.services[service]).join(locale === 'ar' ? '، ' : ', ')
         )
       : undefined;
-  const helperText = [help, becauseHint].filter(Boolean).join(' — ') || undefined;
+  const helperText = help || undefined;
 
   const label = fieldLabel(field, locale);
   const textValue = typeof value === 'string' ? value : '';
@@ -223,9 +232,12 @@ export function DynamicFieldRenderer({
               </Typography>
             )}
             <div className={styles.options}>
+              {/* A wrapping grid of bordered options; toggle chips wait for a
+                  design-system variant (redesign gap G5). */}
               {(field.options ?? []).map((option) => (
                 <Checkbox
                   key={option.value}
+                  className={styles.option}
                   label={locale === 'en' ? option.labelEn : option.labelAr}
                   checked={selected.includes(option.value)}
                   onChange={() => toggle(option.value)}
@@ -252,5 +264,16 @@ export function DynamicFieldRenderer({
     }
   };
 
-  return <div id={wrapperId}>{inner()}</div>;
+  return (
+    <div id={wrapperId} className={styles.field}>
+      {becauseHint != null && (
+        <span className={styles.need}>
+          <Tag variant="information" size="sm">
+            {becauseHint}
+          </Tag>
+        </span>
+      )}
+      {inner()}
+    </div>
+  );
 }

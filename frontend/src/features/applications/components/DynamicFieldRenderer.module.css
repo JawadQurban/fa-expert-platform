@@ -16,9 +16,34 @@
   font-weight: var(--fads-ref-font-weight-bold);
 }
 
+/* Redesign: the options wrap as a grid of bordered tiles (`.v2-chips2`). */
 .options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--fads-ref-space-2);
+  padding-block: var(--fads-sys-space-stack-xs);
+}
+
+.option {
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.option:has(input:checked) {
+  border-color: var(--fads-ref-primary-600);
+  background-color: var(--fads-ref-primary-50);
+}
+
+.field {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  padding-block: var(--fads-sys-space-stack-xs);
+  gap: var(--fads-ref-space-2);
+}
+
+/* «مطلوب لخدمة: …» sits above the field it explains. */
+.need {
+  display: flex;
 }

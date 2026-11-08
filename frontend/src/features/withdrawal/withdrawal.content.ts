@@ -69,6 +69,8 @@ export interface WithdrawalContent {
   /** The end-states, as the trainer reads them. */
   readonly outcomes: {
     readonly withdrawnByTrainer: string;
+    /** The trainer's withdrawal as one sentence, with its reason (TR-Eng-Withdrawn). */
+    readonly withdrawnByTrainerDetail: (reason: string) => string;
     /** ⚠️ The API does not name the staff member (F2/AC-4). */
     readonly withdrawnByStaff: string;
     readonly cancelledByAcademy: string;
@@ -137,6 +139,8 @@ const ar: WithdrawalContent = {
 
   outcomes: {
     withdrawnByTrainer: 'اعتذرتَ عن هذا الارتباط.',
+    withdrawnByTrainerDetail: (reason) =>
+      `أُنهي ارتباطك على هذا المقعد، وأُبلغ المنسّق المسؤول. السبب: ${reason}.`,
     withdrawnByStaff: 'فكّ فريق الأكاديمية ارتباطك بهذا المقعد.',
     cancelledByAcademy: 'أُلغي هذا الارتباط لإلغاء الخطة بالكامل من قِبل الأكاديمية.',
     reasonLabel: 'السبب',
@@ -205,6 +209,8 @@ const en: WithdrawalContent = {
 
   outcomes: {
     withdrawnByTrainer: 'You withdrew from this engagement.',
+    withdrawnByTrainerDetail: (reason) =>
+      `Your engagement on this slot has ended, and the responsible coordinator was notified. Reason: ${reason}.`,
     withdrawnByStaff: 'Academy staff de-linked you from this slot.',
     cancelledByAcademy:
       'This engagement was cancelled because the Academy cancelled the plan in full.',

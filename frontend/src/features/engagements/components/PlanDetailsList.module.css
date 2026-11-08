@@ -1,10 +1,31 @@
-/* J-18 pulled plan details — layout-only, token-only (DC-04/DC-23). */
+/* J-18 pulled plan details — layout-only, token-only (DC-04/DC-23).
+   Redesign: `.v2-sdl.is-N` (fixed columns) and `.v2-facts` (icon-led tiles). */
 
 .list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: var(--fads-sys-space-stack-md);
   margin: 0;
+}
+
+.list[data-columns='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.list[data-columns='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.list[data-columns='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.list[data-columns='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.list[data-facts] {
+  gap: var(--fads-ref-space-3);
 }
 
 .item {
@@ -14,12 +35,57 @@
   min-inline-size: 0;
 }
 
+/* Icon in the first column across both rows; term over value in the second. */
+.list[data-facts] .item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--fads-ref-space-3);
+  row-gap: 0;
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.list[data-facts] .term {
+  display: contents;
+}
+
+.list[data-facts] .term > :first-child:not(.termText) {
+  grid-row: 1 / span 2;
+}
+
+.list[data-facts] .termText,
+.list[data-facts] .value {
+  grid-column: 2;
+}
+
 .term {
   color: var(--fads-sys-color-text-muted);
   font-size: var(--fads-sys-typography-text-sm);
 }
 
+.list[data-facts] .termText {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
 .value {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 64rem) {
+  .list[data-columns='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .list[data-columns] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

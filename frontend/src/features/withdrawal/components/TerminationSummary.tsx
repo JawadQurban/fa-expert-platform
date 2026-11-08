@@ -54,17 +54,27 @@ export function TerminationSummary({
 
   return (
     <Card effect="stroke" className={styles.panel}>
-      <Alert
-        // A cancellation is not the trainer's doing; a withdrawal is a fact.
-        tone={termination.actor === 'fast' ? 'warning' : 'info'}
-        role="status"
-      >
-        {headline}
-      </Alert>
+      {termination.actor === 'trainer' ? (
+        /* Redesign (`TR-Eng-Withdrawn`): the trainer's own withdrawal is one
+           alert — what happened, who was told, and why. */
+        <Alert tone="info" role="status" title={headline}>
+          <bdi>{copy.withdrawnByTrainerDetail(reason)}</bdi>
+        </Alert>
+      ) : (
+        <>
+          <Alert
+            // A cancellation is not the trainer's doing; a withdrawal is a fact.
+            tone={termination.actor === 'fast' ? 'warning' : 'info'}
+            role="status"
+          >
+            {headline}
+          </Alert>
 
-      <Typography as="p" variant="text-sm">
-        <bdi>{`${copy.reasonLabel}: ${reason}`}</bdi>
-      </Typography>
+          <Typography as="p" variant="text-sm">
+            <bdi>{`${copy.reasonLabel}: ${reason}`}</bdi>
+          </Typography>
+        </>
+      )}
       {/* Present when the reason was "Other", or FAST sent free text. */}
       {termination.note != null && (
         <Typography as="p" variant="text-sm">

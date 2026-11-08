@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Alert, Card } from '@ds/composite';
 import { Button, Radio, RadioGroup, Textarea, Typography } from '@ds/primitives';
 import { validateTermination, type TerminationValidationCode } from '../withdrawal.types';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './TerminationPanel.module.css';
 
 /**
@@ -18,6 +19,11 @@ import styles from './TerminationPanel.module.css';
  * "Other" is the only branch that reveals the note field, and the note is
  * **required** when it does — an "Other" with nothing after it explains nothing,
  * and both ACs describe the option as *Other (free text)*.
+ *
+ * Redesign (`TR-Eng-Withdraw`): an icon-led head, each reason a bordered
+ * option tile (`.v2-radio-opt`), the warning as a tinted box. The design draws
+ * this as a dialog; it stays inline here (owner decision), and the danger
+ * confirm button waits for a design-system variant (redesign gap G3).
  */
 export function TerminationPanel({
   heading,
@@ -77,15 +83,21 @@ export function TerminationPanel({
 
   return (
     <Card effect="stroke" className={styles.panel}>
-      <Typography as="h2" variant="text-lg" weight="bold">
-        {heading}
-      </Typography>
-      <Typography as="p" variant="text-sm" color="muted">
-        {intro}
-      </Typography>
+      <div className={styles.head}>
+        <IconTile icon="logout-03" tone="error" />
+        <div className={styles.headText}>
+          <Typography as="h2" variant="text-lg" weight="bold">
+            {heading}
+          </Typography>
+          <Typography as="p" variant="text-sm" color="muted">
+            {intro}
+          </Typography>
+        </div>
+      </div>
       {before}
 
       <RadioGroup
+        className={styles.reasons}
         legend={reasonLegend}
         value={reason}
         onValueChange={(value) => {
@@ -95,7 +107,12 @@ export function TerminationPanel({
         errorText={issues.includes('reason-required') ? errors['reason-required'] : undefined}
       >
         {reasons.map((option) => (
-          <Radio key={option.value} value={option.value} label={option.label} />
+          <Radio
+            key={option.value}
+            value={option.value}
+            label={option.label}
+            className={styles.option}
+          />
         ))}
       </RadioGroup>
 
@@ -122,7 +139,7 @@ export function TerminationPanel({
         <Button variant="primary" size="md" disabled={busy} onClick={confirm}>
           {confirmLabel}
         </Button>
-        <Button variant="tertiary" size="md" onClick={onCancel}>
+        <Button variant="secondary" size="md" onClick={onCancel}>
           {cancelLabel}
         </Button>
       </div>
