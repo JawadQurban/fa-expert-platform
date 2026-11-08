@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Loading } from '@ds/composite';
-import { Checkbox, Select, Tag, TextInput, Typography } from '@ds/primitives';
+import { Alert, EmptyState, Loading } from '@ds/composite';
+import { Checkbox, Icon, Select, Tag, TextInput, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { getAccessService } from './accessService';
 import { getAccessContent } from './access.content';
@@ -19,6 +19,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { NoteList } from '../../shared/workspace/NoteList';
 import styles from './AccessPage.module.css';
 import { dateFormatter } from '../../shared/formatting';
 
@@ -144,15 +145,28 @@ export default function PermissionMatrixPage() {
     body: content.errors.loadBody,
   });
 
+  // The page keeps its hero and its area tabs when the grid cannot load
+  // (ADM-Perm-Error): the administrator still knows where they are, and the
+  // other screen of the area is one step away.
+  const head = (
+    <>
+      <PageHead tone="brand" titleId="eh-permissions-title" title={copy.title} lead={copy.intro} />
+      <AccessAreaNav content={content} current="permissions" />
+    </>
+  );
+
   if (phase === 'error' || matrix == null) {
     return (
-      <PageLoadError
-        title={failure.title}
-        body={failure.body}
-        onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
+      <WorkspacePage labelledBy="eh-permissions-title">
+        {head}
+        <PageLoadError
+          inPage
+          title={failure.title}
+          body={failure.body}
+          onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+          retryLabel={content.errors.retry}
+        />
+      </WorkspacePage>
     );
   }
 
@@ -190,14 +204,7 @@ export default function PermissionMatrixPage() {
 
   return (
     <WorkspacePage labelledBy="eh-permissions-title">
-      <AccessAreaNav content={content} current="permissions" />
-
-      <PageHead
-        titleId="eh-permissions-title"
-        title={copy.title}
-        lead={copy.intro}
-        summary={copy.grantedCount(grantMap.size, matrix.permissions.length * matrix.roles.length)}
-      />
+      {head}
 
       {/* `DM-GAP-07` — say it is a draft, at the top, before anything else. */}
       {matrix.modelStatus === 'unapproved' && (
@@ -211,53 +218,82 @@ export default function PermissionMatrixPage() {
         </Alert>
       )}
 
+      {/* `BR-0801` and §8.8.5 — why two controls a reader might look for are
+          absent — and the labels still awaiting the requirements' wording. */}
+      <NoteList
+        label={copy.notesLabel}
+        notes={[
+          ...(matrix.unverifiedLabelCount > 0
+            ? [
+                {
+                  id: 'labels',
+                  icon: 'alert-02' as const,
+                  text: copy.labelsNote(matrix.unverifiedLabelCount),
+                  warn: true,
+                },
+              ]
+            : []),
+          { id: 'roles-fixed', icon: 'information-circle', text: copy.rolesFixedNote },
+          { id: 'no-direct-grant', icon: 'information-circle', text: copy.noDirectGrantNote },
+        ]}
+      />
+
       <Panel
-        flush={visible.length > 0}
+        label={content.nav.permissions}
+        flush
         toolbar={
-          <>
-            {/* `BR-0801` and §8.8.5 — why two controls a reader might look for
-                are absent. */}
-            <Typography as="p" variant="text-xs" color="muted">
-              {copy.noDirectGrantNote}
-            </Typography>
-            <Typography as="p" variant="text-xs" color="muted">
-              {copy.rolesFixedNote}
-            </Typography>
-            {matrix.unverifiedLabelCount > 0 && (
-              <Typography as="p" variant="text-xs" color="muted">
-                {copy.labelsNote(matrix.unverifiedLabelCount)}
-              </Typography>
-            )}
-            <div className={styles.matrixControls}>
-              <Select
-                label={copy.capabilityLabel}
-                helperText={searching ? copy.searchScopeNote : copy.capabilityHint}
-                value={activeCapability}
-                disabled={searching}
-                onValueChange={setCapability}
-                options={capabilities.map((code) => ({
-                  value: code,
-                  label: copy.capabilityOption(
-                    code,
-                    matrix.permissions.filter((p) => p.capabilityCode === code).length
-                  ),
-                }))}
-              />
-              <TextInput
-                label={copy.searchLabel}
-                type="search"
-                placeholder={copy.searchPlaceholder}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </div>
-          </>
+          <div className={styles.matrixControls}>
+            <Select
+              label={copy.capabilityLabel}
+              helperText={searching ? copy.searchScopeNote : copy.capabilityHint}
+              value={activeCapability}
+              disabled={searching}
+              onValueChange={setCapability}
+              options={capabilities.map((code) => ({
+                value: code,
+                label: copy.capabilityOption(
+                  code,
+                  matrix.permissions.filter((p) => p.capabilityCode === code).length
+                ),
+              }))}
+            />
+            <TextInput
+              label={copy.searchLabel}
+              type="search"
+              placeholder={copy.searchPlaceholder}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+        }
+        footer={
+          <div className={styles.legend}>
+            {/* The live count — announced politely, it changes with each grant. */}
+            <span role="status">
+              <Tag
+                variant="success"
+                size="sm"
+                iconStart={<Icon name="task-done-01" size="sm" tone="inherit" decorative />}
+              >
+                {copy.grantedCount(grantMap.size, matrix.permissions.length * matrix.roles.length)}
+              </Tag>
+            </span>
+            <dl className={styles.legendScopes}>
+              {DATA_SCOPES.map((scope) => (
+                <div key={scope} className={styles.legendScope}>
+                  <dt>{content.scopes[scope]}:</dt>
+                  <dd>{content.scopeDescriptions[scope]}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         }
       >
         {visible.length === 0 ? (
-          <Typography as="p" variant="text-sm" color="muted">
-            {copy.empty}
-          </Typography>
+          <EmptyState
+            icon={<Icon name="search-remove" size="featured" tone="neutral" />}
+            title={copy.empty}
+          />
         ) : (
           <div className={styles.matrixFlush}>
             <table className={styles.matrix}>
@@ -266,7 +302,7 @@ export default function PermissionMatrixPage() {
                 <tr>
                   <th scope="col">{copy.featureLabel}</th>
                   {matrix.roles.map((role) => (
-                    <th key={role.roleCode} scope="col">
+                    <th key={role.roleCode} scope="col" className={styles.roleHead}>
                       {content.roles[role.roleCode]}
                     </th>
                   ))}
@@ -275,57 +311,86 @@ export default function PermissionMatrixPage() {
               <tbody>
                 {visible.map((permission) => (
                   <tr key={permission.permissionId}>
-                    <th scope="row" className={styles.featureCell}>
-                      {/* Named by what the feature does. The requirements
-                          document's codes identify it there, not here. */}
-                      <Typography as="span" variant="text-sm" weight="bold">
-                        <bdi>
-                          {locale === 'ar' ? permission.nameAr : permission.nameEn}
-                          {permission.labelNeedsVerification && ' ⚠️'}
-                        </bdi>
-                      </Typography>
-                      <Tag variant="neutral" size="xs">
-                        {copy.capabilityNames[permission.capabilityCode] ??
-                          permission.capabilityCode}
-                      </Tag>
+                    <th scope="row">
+                      <span className={styles.featureCell}>
+                        {/* Named by what the feature does. The requirements
+                            document's codes identify it there, not here. */}
+                        <Typography as="span" variant="text-sm" weight="bold">
+                          <bdi>{locale === 'ar' ? permission.nameAr : permission.nameEn}</bdi>
+                        </Typography>
+                        {(permission.labelNeedsVerification || searching) && (
+                          <span className={styles.featureMeta}>
+                            {/* A search spans capabilities, so each row then
+                                says which one it belongs to. */}
+                            {searching && (
+                              <Tag variant="neutral" size="xs">
+                                {copy.capabilityNames[permission.capabilityCode] ??
+                                  permission.capabilityCode}
+                              </Tag>
+                            )}
+                            {permission.labelNeedsVerification && (
+                              <Tag
+                                variant="warning"
+                                size="xs"
+                                iconStart={
+                                  <Icon name="alert-02" size="sm" tone="inherit" decorative />
+                                }
+                              >
+                                {copy.labelNeedsVerification}
+                              </Tag>
+                            )}
+                          </span>
+                        )}
+                      </span>
                     </th>
                     {matrix.roles.map((role) => {
                       const grant = grantMap.get(grantKey(role.roleCode, permission.permissionId));
                       const roleName = content.roles[role.roleCode];
                       return (
-                        <td key={role.roleCode} className={styles.grantCell}>
-                          <Checkbox
-                            // The grid's row and column headers carry the
-                            // meaning visually; the label exists for a screen
-                            // reader, which needs both names in one string.
-                            label={
-                              <span className="fads-visually-hidden">
-                                {copy.grantedLabel(roleName, permission.featureCode)}
-                              </span>
-                            }
-                            checked={grant != null}
-                            onChange={(event) =>
-                              toggle(role.roleCode, permission.permissionId, event.target.checked)
-                            }
-                          />
-                          {/* §8.8.3 — functions *and data*: a grant carries a scope. */}
-                          {grant != null && (
-                            <Select
+                        <td
+                          key={role.roleCode}
+                          className={styles.grantCell}
+                          data-granted={grant != null || undefined}
+                        >
+                          <span className={styles.grantStack}>
+                            <Checkbox
+                              // The grid's row and column headers carry the
+                              // meaning visually; the label exists for a screen
+                              // reader, which needs both names in one string.
                               label={
                                 <span className="fads-visually-hidden">
-                                  {copy.scopeLabel(roleName, permission.featureCode)}
+                                  {copy.grantedLabel(roleName, permission.featureCode)}
                                 </span>
                               }
-                              value={grant.dataScope ?? 'all'}
-                              onValueChange={(value) =>
-                                setScope(role.roleCode, permission.permissionId, value as DataScope)
+                              checked={grant != null}
+                              onChange={(event) =>
+                                toggle(role.roleCode, permission.permissionId, event.target.checked)
                               }
-                              options={DATA_SCOPES.map((scope) => ({
-                                value: scope,
-                                label: content.scopes[scope],
-                              }))}
                             />
-                          )}
+                            {/* §8.8.3 — functions *and data*: a grant carries a scope. */}
+                            {grant != null && (
+                              <Select
+                                size="md"
+                                label={
+                                  <span className="fads-visually-hidden">
+                                    {copy.scopeLabel(roleName, permission.featureCode)}
+                                  </span>
+                                }
+                                value={grant.dataScope ?? 'all'}
+                                onValueChange={(value) =>
+                                  setScope(
+                                    role.roleCode,
+                                    permission.permissionId,
+                                    value as DataScope
+                                  )
+                                }
+                                options={DATA_SCOPES.map((scope) => ({
+                                  value: scope,
+                                  label: content.scopes[scope],
+                                }))}
+                              />
+                            )}
+                          </span>
                         </td>
                       );
                     })}
@@ -338,27 +403,31 @@ export default function PermissionMatrixPage() {
       </Panel>
 
       {/* `BR-0806` — every change lands here, and nothing removes it. */}
-      <Panel title={content.audit.heading} titleId="eh-access-audit">
-        <Typography as="p" variant="text-xs" color="muted">
+      <Panel title={content.audit.heading} titleId="eh-access-audit" icon="task-daily-01">
+        <p className={styles.auditNote}>
+          <Icon name="information-circle" size="sm" tone="inherit" decorative />
           {content.audit.immutableNote}
-        </Typography>
+        </p>
         {audit.length === 0 ? (
           <Typography as="p" variant="text-sm" color="muted">
             {content.audit.empty}
           </Typography>
         ) : (
-          <ul className={styles.trail} aria-labelledby="eh-access-audit">
+          <ol className={styles.trail} aria-labelledby="eh-access-audit">
             {audit.slice(0, 12).map((entry) => (
               <li key={entry.entryId} className={styles.trailRow}>
-                <Typography as="span" variant="text-sm">
-                  <bdi>{locale === 'ar' ? entry.summaryAr : entry.summaryEn}</bdi>
-                </Typography>
-                <Typography as="span" variant="text-xs" color="muted">
-                  {content.audit.entry(entry.actorName, dates.format(new Date(entry.occurredAt)))}
-                </Typography>
+                <span className={styles.trailDot} aria-hidden="true" />
+                <span className={styles.trailText}>
+                  <Typography as="span" variant="text-sm" weight="medium">
+                    <bdi>{locale === 'ar' ? entry.summaryAr : entry.summaryEn}</bdi>
+                  </Typography>
+                  <Typography as="span" variant="text-xs" color="muted">
+                    {content.audit.entry(entry.actorName, dates.format(new Date(entry.occurredAt)))}
+                  </Typography>
+                </span>
               </li>
             ))}
-          </ul>
+          </ol>
         )}
       </Panel>
     </WorkspacePage>

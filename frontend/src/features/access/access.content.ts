@@ -78,6 +78,10 @@ export interface AccessContent {
     readonly scopeLabel: (role: string, feature: string) => string;
     readonly grantedCount: (granted: number, total: number) => string;
     readonly empty: string;
+    /** Beside a feature whose name is not yet the requirements document's own. */
+    readonly labelNeedsVerification: string;
+    /** Names the list of explanatory notes above the grid. */
+    readonly notesLabel: string;
   };
 
   readonly users: {
@@ -146,7 +150,7 @@ const ar: AccessContent = {
     unapprovedBody:
       'لم تصل بعد مصفوفة الأدوار والصلاحيات المعتمدة، فالشبكة تبدأ فارغة عمدًا ولم تُملأ بافتراضات. ما تحدده هنا هو المصدر حتى تُعتمد.',
     labelsNote: (count) =>
-      `⚠️ ${arNumber(count)} من مسميات الخصائص مكتوبة بحسب ما تؤديه الخاصية فعليًا في المنصة، وتحتاج إلى مطابقتها مع صياغة وثيقة المتطلبات.`,
+      `${arNumber(count)} من مسميات الخصائص مكتوبة بحسب ما تؤديه الخاصية فعليًا في المنصة، وتحتاج إلى مطابقتها مع صياغة وثيقة المتطلبات.`,
     rolesFixedNote: 'الأدوار الستة معتمدة في وثيقة المتطلبات، ولا تُضاف أو تُحذف من هنا.',
     noDirectGrantNote:
       'لا تُمنح أي صلاحية لمستخدم بعينه؛ تُمنح حصرًا عبر دور. لذلك لا يوجد استثناء فردي في هذه الشاشة.',
@@ -163,6 +167,8 @@ const ar: AccessContent = {
     scopeLabel: (role, feature) => `نطاق بيانات ${feature} للدور ${role}`,
     grantedCount: (granted, total) => `مُنحت ${arNumber(granted)} من ${arNumber(total)} صلاحية`,
     empty: 'لا توجد صلاحيات مطابقة للبحث.',
+    labelNeedsVerification: 'المسمى يحتاج مطابقة',
+    notesLabel: 'ملاحظات عن المصفوفة',
   },
 
   users: {
@@ -218,7 +224,7 @@ const ar: AccessContent = {
     heading: 'سجل التدقيق',
     immutableNote: 'كل تغيير على الأدوار أو الصلاحيات يُسجَّل هنا، ولا يُعدَّل ولا يُحذف.',
     empty: 'لا توجد تغييرات بعد.',
-    entry: (actor, date) => `${actor} — ${date}`,
+    entry: (actor, date) => `${actor} · ${date}`,
   },
 
   errors: {
@@ -247,7 +253,7 @@ const en: AccessContent = {
     unapprovedBody:
       'The approved role × permission matrix has not arrived, so the grid starts empty on purpose rather than filled with assumptions. What you set here is the source until it is approved.',
     labelsNote: (count) =>
-      `⚠️ ${count} feature names describe what each feature does in the platform, and still need matching against the requirements document’s own wording.`,
+      `${count} feature names describe what each feature does in the platform, and still need matching against the requirements document’s own wording.`,
     rolesFixedNote:
       'The six roles are approved in the requirements document and are not added or removed here.',
     noDirectGrantNote:
@@ -265,6 +271,8 @@ const en: AccessContent = {
     scopeLabel: (role, feature) => `Data scope of ${feature} for ${role}`,
     grantedCount: (granted, total) => `${granted} of ${total} permissions granted`,
     empty: 'No permissions match this search.',
+    labelNeedsVerification: 'Name needs matching',
+    notesLabel: 'Notes on the matrix',
   },
 
   users: {
@@ -324,7 +332,7 @@ const en: AccessContent = {
     immutableNote:
       'Every role or permission change is recorded here, and is never edited or deleted.',
     empty: 'No changes yet.',
-    entry: (actor, date) => `${actor} — ${date}`,
+    entry: (actor, date) => `${actor} · ${date}`,
   },
 
   errors: {
