@@ -1,0 +1,54 @@
+/* Area section navigation (redesign `.v2-tabs`) — token-only. */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: var(--fads-ref-space-1);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.tabs .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  min-block-size: var(--fads-ref-space-7);
+  padding-inline: var(--fads-ref-space-4);
+  border-radius: var(--fads-sys-radius-md);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  text-decoration: none;
+}
+
+.tabs .tab:hover {
+  background-color: var(--fads-sys-color-background-subtle);
+  color: var(--fads-sys-color-text-default);
+}
+
+.tabs .tab[aria-current='page'] {
+  background-color: var(--fads-ref-primary-600);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-1);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-sys-tag-neutral-bg);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.tab[aria-current='page'] .count {
+  background-color: var(--fads-sys-color-background-raised);
+  color: var(--fads-ref-primary-600);
+}
