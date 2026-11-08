@@ -1,15 +1,21 @@
 /* EH-INT-07 trainer database — layout-only, token-only (DC-04/DC-23). */
 
 /* Seven filter dimensions (J-15/F1/AC-3) in the list card's toolbar — a grid
-   keeps them scannable rather than becoming a long column above the results. */
+   keeps them scannable rather than becoming a long column above the results
+   (redesign `.v2-ftool`). */
 .filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   align-items: end;
-  gap: var(--fads-ref-space-3) var(--fads-sys-space-inline-md);
+  gap: var(--fads-ref-space-3);
 }
 
-/* The active-filter row spans the whole bar, under the controls. */
+/* The clear action sits at the end of the control row, not stretched. */
+.clear {
+  justify-self: start;
+}
+
+/* The active-filter band spans the whole bar, under the controls. */
 .activeChips {
   grid-column: 1 / -1;
 }
@@ -18,9 +24,91 @@
   display: none;
 }
 
+/* The head of the results (`.v2-shd`): what is listed, and how many. */
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-ref-space-2) var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.resultsTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.resultsTitle svg {
+  color: var(--fads-ref-primary-600);
+}
+
+.resultsCount {
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-medium);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
 /* Avatar and name on one line, so a scanning eye lands on the person. */
 .nameCell {
   display: inline-flex;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+/* The name, and under it the classification or the speaker's title (`.v2-who`). */
+.who {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.whoName {
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.whoSub {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+/* Services as tags (`.v2-svctags`). */
+.serviceTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+}
+
+/* The score with its star (`.v2-rate`). */
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.score svg {
+  color: var(--fads-sys-color-status-warning);
+}
+
+/* The idle note in the card footer — a quiet line, not a second banner. */
+.footNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
 }

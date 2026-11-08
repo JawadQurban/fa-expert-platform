@@ -7,6 +7,10 @@ import {
 import { getAgreementLifecycleContent } from '../agreementLifecycle/agreementLifecycle.content';
 import type { TrainerFileStatus } from './trainerSearch.types';
 import { arNumber } from '../../shared/formatting';
+import { expertHubPaths } from '../../app/router/paths';
+import type { SectionTab } from '../../shared/workspace/SectionTabs';
+import { getSpeakersContent } from '../speakers/speakers.content';
+import { getBioReviewContent } from './bioReview.content';
 
 /**
  * EH-INT-07 / EH-INT-08 (Trainer Search & Unified Profile) copy — Arabic
@@ -29,6 +33,8 @@ export interface TrainerSearchContent {
   readonly description: string;
   /** J-15 scope — this is oversight, not candidate selection (that is J-17). */
   readonly scopeNote: string;
+  /** Names the area navigation: database, speakers, bios. */
+  readonly sectionNavLabel: string;
   readonly resultsLabel: string;
   readonly resultsCount: (count: number) => string;
   /** J-04 — both counts, when speaker rows follow the trainers. */
@@ -171,6 +177,7 @@ const ar: TrainerSearchContent = {
   description: 'ابحث في قاعدة المدربين المعتمدين واستعرض الملف الشامل لكل مدرب.',
   scopeNote:
     'هذه الشاشة للاستعراض والمتابعة. ترشيح المدربين لارتباط أو فعالية محدّدة يتم في مسار الإسناد، لا من هنا.',
+  sectionNavLabel: 'أقسام قاعدة المدربين',
   resultsLabel: 'نتائج البحث',
   resultsCount: (count) => (count === 1 ? 'مدرب واحد' : `${arNumber(count)} مدربًا`),
   resultsWithSpeakers: (trainers, speakers) => `${trainers}، ${speakers}`,
@@ -306,6 +313,7 @@ const en: TrainerSearchContent = {
   description: 'Search the accredited trainer base and review each trainer’s unified profile.',
   scopeNote:
     'This screen is for browsing and monitoring. Sourcing trainers for a specific assignment or event happens in the assignment flow, not here.',
+  sectionNavLabel: 'Trainer database sections',
   resultsLabel: 'Search results',
   resultsCount: (count) => (count === 1 ? '1 trainer' : `${count} trainers`),
   resultsWithSpeakers: (trainers, speakers) => `${trainers}, ${speakers}`,
@@ -440,4 +448,31 @@ const CONTENT: Record<Locale, TrainerSearchContent> = { ar, en };
 
 export function getTrainerSearchContent(locale: Locale): TrainerSearchContent {
   return CONTENT[locale] ?? CONTENT.ar;
+}
+
+/**
+ * The three screens of the trainer area — the database, the speaker records and
+ * the bio review — as `SectionTabs` entries, so every one of them names its
+ * siblings with the same words. `bioCount` is passed only by the bio review
+ * page, the one screen that has loaded the pending bios.
+ */
+export function getTrainerAreaTabs(locale: Locale, bioCount?: number): readonly SectionTab[] {
+  return [
+    {
+      id: 'trainers',
+      href: expertHubPaths.internalTrainers,
+      label: getTrainerSearchContent(locale).title,
+    },
+    {
+      id: 'speakers',
+      href: expertHubPaths.internalSpeakers,
+      label: getSpeakersContent(locale).openLink,
+    },
+    {
+      id: 'bios',
+      href: expertHubPaths.internalTrainerBios,
+      label: getBioReviewContent(locale).openLink,
+      count: bioCount,
+    },
+  ];
 }

@@ -24,8 +24,7 @@ import {
   type TrainerSearchResultDto,
 } from './trainerSearch.types';
 import { getTrainerSearchService } from './trainerSearchService';
-import { getTrainerSearchContent } from './trainerSearch.content';
-import { getBioReviewContent } from './bioReview.content';
+import { getTrainerAreaTabs, getTrainerSearchContent } from './trainerSearch.content';
 import { getSpeakersContent } from '../speakers/speakers.content';
 import { speakerDisplayName, type SpeakerSummaryDto } from '../speakers/speaker.types';
 import { apiUrl } from '../../shared/services/apiClient';
@@ -33,6 +32,7 @@ import { describeLoadFailure } from '../../shared/errors/loadFailure';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { SectionTabs } from '../../shared/workspace/SectionTabs';
 import styles from './TrainerSearchPage.module.css';
 import { formatNumber } from '../../shared/formatting';
 
@@ -214,16 +214,35 @@ export default function TrainerSearchPage() {
                 size="sm"
                 decorative
               />
-              <Link href={expertHubPaths.internalSpeaker(row.speaker.speakerId)}>{name}</Link>
+              <span className={styles.who}>
+                <Link
+                  href={expertHubPaths.internalSpeaker(row.speaker.speakerId)}
+                  className={styles.whoName}
+                >
+                  {name}
+                </Link>
+                {/* The speaker's title, where a trainer shows a classification. */}
+                {row.speaker.title != null && row.speaker.title !== '' && (
+                  <span className={styles.whoSub}>{row.speaker.title}</span>
+                )}
+              </span>
             </span>
           );
         }
         return (
           <span className={styles.nameCell}>
             <Avatar name={row.trainer.name} size="sm" decorative />
-            <Link href={expertHubPaths.internalTrainer(row.trainer.trainerId)}>
-              {row.trainer.name}
-            </Link>
+            <span className={styles.who}>
+              <Link
+                href={expertHubPaths.internalTrainer(row.trainer.trainerId)}
+                className={styles.whoName}
+              >
+                {row.trainer.name}
+              </Link>
+              <span className={styles.whoSub}>
+                {content.classifications[row.trainer.classification]}
+              </span>
+            </span>
           </span>
         );
       },
@@ -238,9 +257,13 @@ export default function TrainerSearchPage() {
             {content.services.speaker}
           </Tag>
         ) : (
-          row.trainer.services
-            .map((service) => content.services[service])
-            .join(locale === 'ar' ? '، ' : ', ')
+          <span className={styles.serviceTags}>
+            {row.trainer.services.map((service) => (
+              <Tag key={service} variant="neutral" size="sm">
+                {content.services[service]}
+              </Tag>
+            ))}
+          </span>
         ),
     },
     {
@@ -276,7 +299,10 @@ export default function TrainerSearchPage() {
             {content.notEvaluated}
           </Typography>
         ) : (
-          <bdi>{formatScore(row.trainer.evaluationOverall, locale)}</bdi>
+          <span className={styles.score}>
+            <Icon name="give-star" size="sm" tone="inherit" decorative />
+            <bdi>{formatScore(row.trainer.evaluationOverall, locale)}</bdi>
+          </span>
         ),
     },
     {
@@ -311,21 +337,18 @@ export default function TrainerSearchPage() {
   return (
     <WorkspacePage labelledBy="eh-trainers-title">
       <PageHead
+        tone="brand"
         titleId="eh-trainers-title"
         title={content.title}
         lead={content.description}
-        summary={hasRows ? summary : undefined}
-        actions={
-          <>
-            <Button variant="secondary" size="md" href={expertHubPaths.internalTrainerBios}>
-              {getBioReviewContent(locale).openLink}
-            </Button>
-            {/* J-04 — speakers have their own record screen too (owner ruling). */}
-            <Button variant="secondary" size="md" href={expertHubPaths.internalSpeakers}>
-              {speakersContent.openLink}
-            </Button>
-          </>
-        }
+      />
+
+      {/* The trainer base, its speakers and its bios — one area, three screens.
+          J-04: speakers have their own record screen too (owner ruling). */}
+      <SectionTabs
+        label={content.sectionNavLabel}
+        current="trainers"
+        tabs={getTrainerAreaTabs(locale)}
       />
 
       {/* J-15 scope — oversight, not candidate selection. */}
@@ -333,15 +356,17 @@ export default function TrainerSearchPage() {
         {content.scopeNote}
       </Alert>
 
-      {/* J-13 — say what *Idle* does NOT mean, wherever it appears. */}
-      {showIdleNote && (
-        <Alert tone="info" surface="tinted" role="note">
-          {content.idleNote}
-        </Alert>
-      )}
-
       <Panel
         flush={hasRows}
+        footer={
+          // J-13 — say what *Idle* does NOT mean, wherever it appears.
+          showIdleNote && hasRows ? (
+            <p className={styles.footNote} role="note">
+              <Icon name="information-circle" size="sm" tone="inherit" decorative />
+              {content.idleNote}
+            </p>
+          ) : undefined
+        }
         toolbar={
           <div className={styles.filters} role="search" aria-label={content.filters.regionLabel}>
             <TextInput
@@ -418,6 +443,7 @@ export default function TrainerSearchPage() {
             {/* What the database is narrowed BY — each dimension removable alone. */}
             <div className={styles.activeChips}>
               <ActiveFilterChips
+                layout="band"
                 chips={activeChips}
                 heading={content.filters.activeHeading}
                 removeLabel={(chip) => content.filters.removeFilter(chip.label, chip.value)}
@@ -454,17 +480,29 @@ export default function TrainerSearchPage() {
             }
           />
         ) : (
-          <Table
-            columns={columns}
-            rows={rows}
-            getRowId={(row) =>
-              row.kind === 'speaker' ? `speaker-${row.speaker.speakerId}` : row.trainer.trainerId
-            }
-            caption={content.resultsLabel}
-            captionHidden
-            density="compact"
-            alternatingRows
-          />
+          <>
+            {/* The count, moved from the page head to the head of the results. */}
+            <div className={styles.resultsHead}>
+              <p className={styles.resultsTitle}>
+                <Icon name="search-focus" size="sm" tone="inherit" decorative />
+                {content.filters.regionLabel}
+              </p>
+              <p className={styles.resultsCount} role="status">
+                {summary}
+              </p>
+            </div>
+            <Table
+              columns={columns}
+              rows={rows}
+              getRowId={(row) =>
+                row.kind === 'speaker' ? `speaker-${row.speaker.speakerId}` : row.trainer.trainerId
+              }
+              caption={content.resultsLabel}
+              captionHidden
+              density="compact"
+              alternatingRows
+            />
+          </>
         )}
       </Panel>
     </WorkspacePage>
