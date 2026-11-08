@@ -1,0 +1,44 @@
+/* Icon-note tile grid (redesign `.v2-admnotes`) — token-only. */
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fads-ref-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes[data-columns='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.notes[data-columns='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-raised);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.note[data-warn] {
+  border-color: var(--fads-sys-alert-border-tinted-warning);
+  background-color: var(--fads-sys-alert-bg-tinted-warning);
+}
+
+@media (max-width: 48rem) {
+  .notes,
+  .notes[data-columns='2'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
