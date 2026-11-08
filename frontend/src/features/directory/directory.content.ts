@@ -45,6 +45,8 @@ export interface DirectoryContent {
     readonly specialtiesLabel: string;
     readonly classificationLabel: string;
     readonly programsLabel: string;
+    /** The card footer's «البرامج: N» line; `count` is already locale-formatted. */
+    readonly programsCount: (count: string) => string;
     readonly viewProfileShort: string;
   };
   readonly classifications: Readonly<Record<TrainerClassification, string>>;
@@ -164,6 +166,7 @@ const directoryAr: DirectoryContent = {
     viewProfile: (name) => `عرض الملف العام لـ${name}`,
     classificationLabel: 'التصنيف',
     programsLabel: 'البرامج',
+    programsCount: (count) => `البرامج: ${count}`,
     viewProfileShort: 'عرض الملف التعريفي',
     specialtiesLabel: 'مجالات التخصص',
   },
@@ -210,6 +213,7 @@ const directoryEn: DirectoryContent = {
     viewProfile: (name) => `View the public profile of ${name}`,
     classificationLabel: 'Classification',
     programsLabel: 'Programmes',
+    programsCount: (count) => `Programmes: ${count}`,
     viewProfileShort: 'View profile',
     specialtiesLabel: 'Areas of specialty',
   },

@@ -1,58 +1,54 @@
-/* Directory result card — layout-only, token-only (DC-04/DC-23).
+/* Directory result card (`TR-Directory-v2` `.v2-pcard`) — token-only,
+   logical properties (DC-04/DC-23).
 
+   The card owns no padding: the main region and the footer band each pad
+   themselves, so the band meets the card edges without a negative margin.
    The rating and bio rules were deleted on 2026-08-19 with the markup they
    styled — J-24 publishes neither (`DECISIONS.md` P-40/P-41). */
 
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  gap: 0;
+  padding: 0;
   block-size: 100%;
   overflow: hidden;
-  transition: border-color 120ms ease;
 }
 
-/* Interactive affordance — the crest strip deepens rather than the whole card,
-   so the tint stays where the identity is. */
-.card:hover .header,
-.card:focus-within .header {
-  background-color: var(--fads-sys-itemicon-contained-bg);
+/* The DS Card wraps children in a gapped column; the regions own the spacing. */
+.card > * {
+  flex: 1 1 auto;
+  gap: 0;
 }
 
-/*
-  A tinted crest strip across the head of the card (FADS Expert Hub kit,
-  EH-PUB-02), so a result reads as a credential rather than a contact row.
+/* Hover/focus affordance — CSS only; the links stay the interactive parts. */
+.card:hover,
+.card:focus-within {
+  border-color: var(--fads-ref-primary-600);
+}
 
-  The negative inset pulls it out to the card's own edges — the card owns the
-  padding, and the strip has to escape it to bleed. Only the top corners are
-  rounded, matching the card's radius, or the strip's square corners would show
-  through the card's rounded ones.
-*/
-.header {
+.main {
   display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-md);
-  margin: calc(-1 * var(--fads-sys-space-inset-md));
-  margin-block-end: 0;
-  padding: var(--fads-sys-space-inset-md);
-  border-start-start-radius: var(--fads-sys-radius-lg);
-  border-start-end-radius: var(--fads-sys-radius-lg);
-  background-color: var(--fads-ref-primary-25);
-  transition: background-color 120ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .header {
-    transition: none;
-  }
-}
-
-.identity {
-  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-5) var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+}
+
+/* Avatar on the start side, the classification text on the end side. */
+.top {
+  display: flex;
   align-items: flex-start;
-  min-inline-size: 0;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+/* P-335: classification is text, never a badge. */
+.classification {
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+  text-align: end;
 }
 
 .name {
@@ -63,52 +59,44 @@
   overflow-wrap: anywhere;
 }
 
-/* The specialty rail is the card's only body — it takes the slack the removed
-   rating row and bio used to occupy, so cards in a row stay equal height. */
+/* The specialty rail takes the slack, so cards in a row stay equal height. */
 .specialties {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* City and programmes — two labelled facts, set side by side as the kit does. */
-.facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
-  gap: var(--fads-sys-space-stack-sm);
-  margin: 0;
-}
-
-.fact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
-}
-
-.factLabel {
-  color: var(--fads-sys-color-text-muted);
-  font-size: var(--fads-sys-typography-text-xs);
-}
-
-.factValue {
-  margin: 0;
-  font-size: var(--fads-sys-typography-text-sm);
-  font-weight: var(--fads-ref-font-weight-medium);
-}
-
-/* The accreditation and the way through to the full profile, on one line at
-   the card's foot above a hairline. */
+/* Footer band: programmes count and the way through to the profile. */
 .foot {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: var(--fads-sys-space-inline-sm);
-  padding-block-start: var(--fads-sys-space-stack-sm);
-  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-ref-neutral-100);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.programs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  min-inline-size: 0;
+  color: var(--fads-ref-neutral-700);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-medium);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.go {
+  flex: none;
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
 }
