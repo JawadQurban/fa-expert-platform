@@ -26,6 +26,8 @@ export default function ExpertHubNotFoundPage() {
       actionLabel={c.homeLabel}
       actionHref={expertHubPaths.landing}
       code="404"
+      // `PUB-NotFound-v2`: an info halo, and no big numeral.
+      tone="info"
     />
   );
 }
