@@ -95,7 +95,12 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     expect(screen.getByText(content.detail.context.evaluationLabel)).toBeInTheDocument();
     expect(screen.getByText(content.detail.context.agreementLabel)).toBeInTheDocument();
     // …with real values, not just labels.
-    expect(screen.getByText(content.classifications.expert)).toBeInTheDocument();
+    // The classification also heads the card beside the name, so it is read
+    // from its own row.
+    const classificationRow = screen
+      .getByText(content.detail.context.classificationLabel)
+      .closest('div') as HTMLElement;
+    expect(within(classificationRow).getByText(content.classifications.expert)).toBeInTheDocument();
     expect(screen.getByText('AGR-2026-00042')).toBeInTheDocument();
   });
 

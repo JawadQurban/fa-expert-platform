@@ -134,6 +134,10 @@ export interface ServiceRequestsContent {
       readonly approvedBody: (service: string) => string;
       readonly rejectedTitle: string;
       readonly decidedBy: (name: string, date: string) => string;
+      /** Labels the decided-by line in the outcome card. */
+      readonly decidedByLabel: string;
+      /** Labels the internal note recorded with an approval. */
+      readonly noteLabel: string;
       readonly addendumLabel: string;
       readonly reasonLabel: string;
     };
@@ -276,6 +280,8 @@ const ar: ServiceRequestsContent = {
       approvedBody: (service) => `أُضيفت خدمة «${service}» إلى نطاق المدرب المعتمد.`,
       rejectedTitle: 'رُفض الطلب',
       decidedBy: (name, date) => `${name} — ${date}`,
+      decidedByLabel: 'صاحب القرار',
+      noteLabel: 'ملاحظة داخلية',
       addendumLabel: 'الملحق المرفق',
       reasonLabel: 'سبب الرفض (داخلي)',
     },
@@ -422,6 +428,8 @@ const en: ServiceRequestsContent = {
       approvedBody: (service) => `“${service}” was added to the trainer’s approved scope.`,
       rejectedTitle: 'Request rejected',
       decidedBy: (name, date) => `${name} — ${date}`,
+      decidedByLabel: 'Decided by',
+      noteLabel: 'Internal note',
       addendumLabel: 'Attached addendum',
       reasonLabel: 'Rejection reason (internal)',
     },

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert, FileUploader, Modal } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
-import { Button, Select, Textarea, Typography } from '@ds/primitives';
+import { Button, Icon, Select, Textarea, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { localized } from '../../../shared/types/localizedText';
 import { expertHubPaths } from '../../../app/router/paths';
@@ -53,12 +53,15 @@ export function ServiceRequestDecisionPanel({
   content,
   busy,
   onDecide,
+  failure,
 }: {
   readonly viewer: ServiceRequestViewerDto;
   readonly reasons: readonly RejectionReasonOptionDto[];
   readonly content: ServiceRequestsContent;
   readonly busy: boolean;
   readonly onDecide: (input: ServiceRequestDecisionInput) => void;
+  /** The page's last decision attempt failed — said inside the card, above the retry. */
+  readonly failure?: string;
 }) {
   const { locale } = useLocale();
   const copy = content.decision;
@@ -142,51 +145,92 @@ export function ServiceRequestDecisionPanel({
     onDecide(input);
   };
 
-  return (
-    <Panel shape="inline" title={copy.heading} titleId="eh-decision-heading" focusableTitle>
-      {/* AC-1 — the absence of screening/interview is explained, not left blank. */}
-      <Alert tone="info" surface="tinted" role="status">
-        {copy.directRouteNote}
-      </Alert>
+  const blockedOther =
+    !viewer.canDecide &&
+    viewer.blockedReason != null &&
+    viewer.blockedReason !== 'no-active-agreement'
+      ? viewer.blockedReason
+      : null;
 
-      {viewer.canDecide ? (
-        <div className={styles.actions}>
-          <Button variant="primary" size="md" disabled={busy} onClick={() => setApproveOpen(true)}>
-            {copy.approve}
-          </Button>
-          <Button variant="secondary" size="md" disabled={busy} onClick={() => setRejectOpen(true)}>
-            {copy.reject}
-          </Button>
-        </div>
-      ) : viewer.blockedReason === 'no-active-agreement' ? (
-        // RB-03 — nothing to decide: renew first (J-12); the rejection is automatic.
-        <Alert tone="warning" surface="tinted" role="status" title={copy.noAgreementTitle}>
-          <Typography as="p" variant="text-md">
-            {copy.blocked['no-active-agreement']}
-          </Typography>
+  return (
+    <Panel title={copy.heading} titleId="eh-decision-heading" icon="task-edit-01" focusableTitle>
+      <div className={styles.panel}>
+        {/* AC-1 — the absence of screening/interview is explained, not left
+            blank. Only where a decision can follow it (SRQ-NotAuthorized). */}
+        {blockedOther == null && <p className={styles.help}>{copy.directRouteNote}</p>}
+
+        {/* SRQ-ActionFailed — the failure sits where the retry is. */}
+        {failure != null && (
+          <Alert tone="error" surface="tinted" role="alert">
+            {failure}
+          </Alert>
+        )}
+
+        {viewer.canDecide ? (
           <div className={styles.actions}>
             <Button
               variant="primary"
               size="md"
+              fullWidth
+              iconStart={<Icon name="task-done-01" size="sm" tone="inherit" decorative />}
               disabled={busy}
-              onClick={() =>
-                onDecide({ kind: 'reject', reasonId: NO_ACTIVE_AGREEMENT_REASON, reasonText: '' })
-              }
+              onClick={() => setApproveOpen(true)}
             >
-              {copy.recordAutoRejection}
+              {copy.approve}
             </Button>
-            <Button variant="secondary" size="md" href={expertHubPaths.internalAgreements}>
-              {copy.openAgreements}
+            {/* Danger outline waits for a DS variant (G3): secondary for now. */}
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
+              iconStart={<Icon name="cancel-01" size="sm" tone="inherit" decorative />}
+              disabled={busy}
+              onClick={() => setRejectOpen(true)}
+            >
+              {copy.reject}
             </Button>
           </div>
-        </Alert>
-      ) : (
-        viewer.blockedReason != null && (
-          <Typography as="p" variant="text-md" color="muted">
-            {copy.blocked[viewer.blockedReason]}
-          </Typography>
-        )
-      )}
+        ) : viewer.blockedReason === 'no-active-agreement' ? (
+          // RB-03 — nothing to decide: renew first (J-12); the rejection is automatic.
+          <>
+            <Alert tone="error" surface="tinted" role="status" title={copy.noAgreementTitle}>
+              <Typography as="p" variant="text-sm">
+                {copy.blocked['no-active-agreement']}
+              </Typography>
+            </Alert>
+            <div className={styles.actions}>
+              <Button
+                variant="primary"
+                destructive
+                size="md"
+                fullWidth
+                iconStart={<Icon name="cancel-circle" size="sm" tone="inherit" decorative />}
+                disabled={busy}
+                onClick={() =>
+                  onDecide({ kind: 'reject', reasonId: NO_ACTIVE_AGREEMENT_REASON, reasonText: '' })
+                }
+              >
+                {copy.recordAutoRejection}
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                iconStart={<Icon name="note-01" size="sm" tone="inherit" decorative />}
+                href={expertHubPaths.internalAgreements}
+              >
+                {copy.openAgreements}
+              </Button>
+            </div>
+          </>
+        ) : (
+          blockedOther != null && (
+            <Alert tone="neutral" surface="tinted" role="status">
+              {copy.blocked[blockedOther]}
+            </Alert>
+          )
+        )}
+      </div>
 
       {/* AC-4 — the addendum is what finalizes the approval. */}
       <Modal
@@ -242,7 +286,7 @@ export function ServiceRequestDecisionPanel({
           />
         </div>
         {/* `BR-0305` — say what does NOT happen, since it is easy to assume. */}
-        <Alert tone="info" role="note">
+        <Alert tone="neutral" role="note">
           {copy.approveDialog.noSignatureNote}
         </Alert>
       </Modal>

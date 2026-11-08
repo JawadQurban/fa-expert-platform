@@ -1,5 +1,4 @@
-import { Rating } from '@ds/composite';
-import { Button, Icon, Tag, Typography } from '@ds/primitives';
+import { Avatar, Button, Icon, Tag, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { expertHubPaths } from '../../../app/router/paths';
 import type { TrainerContextDto } from '../serviceRequest.types';
@@ -22,6 +21,9 @@ import { formatDate as formatLocaleDate, formatNumber } from '../../../shared/fo
  * appear here legitimately, unlike on the public profile where J-24 removed them
  * (P-40/P-41). The active agreement is shown because it is the document the
  * addendum will attach to (F3/AC-4) — without it there is nothing to amend.
+ *
+ * Redesign (`SRQ-Detail-v2`): the full-profile link sits in the card header, a
+ * mini header names the trainer, and the five facts are ruled label/value rows.
  */
 export function TrainerContextCard({
   trainer,
@@ -35,10 +37,36 @@ export function TrainerContextCard({
   const copy = content.detail.context;
 
   return (
-    <Panel title={copy.heading} titleId="eh-context-heading" meta={trainer.name}>
-      <Typography as="p" variant="text-sm" color="muted">
+    <Panel
+      title={copy.heading}
+      titleId="eh-context-heading"
+      icon="co-present"
+      actions={
+        /* BUG-024 — the decision is made beside the whole record, one click away. */
+        trainer.profileId != null ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            href={expertHubPaths.internalTrainer(trainer.profileId)}
+          >
+            {copy.openProfile}
+          </Button>
+        ) : undefined
+      }
+    >
+      <p className={styles.help}>
+        <Icon name="information-circle" size="sm" tone="inherit" decorative />
         {copy.description}
-      </Typography>
+      </p>
+
+      {/* Who the request is from, before what they already hold. */}
+      <div className={styles.mini}>
+        <Avatar name={trainer.name} size="md" decorative />
+        <span className={styles.miniText}>
+          <span className={styles.miniName}>{trainer.name}</span>
+          <span className={styles.miniSub}>{content.classifications[trainer.classification]}</span>
+        </span>
+      </div>
 
       <dl className={styles.facts}>
         <div className={styles.fact}>
@@ -59,25 +87,15 @@ export function TrainerContextCard({
         <div className={styles.fact}>
           <dt className={styles.term}>{copy.specialtiesLabel}</dt>
           <dd className={styles.value}>
-            <ul className={styles.tags}>
-              {trainer.specialties.map((specialty) => (
-                <li key={specialty}>
-                  <Tag variant="neutral" size="sm">
-                    {content.specialties[specialty] ?? specialty}
-                  </Tag>
-                </li>
-              ))}
-            </ul>
+            {trainer.specialties
+              .map((specialty) => content.specialties[specialty] ?? specialty)
+              .join(' · ')}
           </dd>
         </div>
 
         <div className={styles.fact}>
           <dt className={styles.term}>{copy.classificationLabel}</dt>
-          <dd className={styles.value}>
-            <Tag variant="information" size="sm">
-              {content.classifications[trainer.classification]}
-            </Tag>
-          </dd>
+          <dd className={styles.value}>{content.classifications[trainer.classification]}</dd>
         </div>
 
         <div className={styles.fact}>
@@ -89,7 +107,7 @@ export function TrainerContextCard({
               </Typography>
             ) : (
               <span className={styles.rating}>
-                <Rating value={trainer.evaluationOverall} size="sm" brand />
+                <Icon name="give-star" size="sm" tone="inherit" decorative />
                 <bdi>{formatScore(trainer.evaluationOverall, locale)}</bdi>
               </span>
             )}
@@ -105,34 +123,19 @@ export function TrainerContextCard({
                 {copy.agreementNone}
               </Typography>
             ) : (
-              <>
-                <span className={styles.agreement}>
-                  <Icon name="note-01" size="sm" tone="primary" decorative />
-                  <bdi>{trainer.agreement.reference}</bdi>
-                </span>
+              <span>
+                <bdi>{trainer.agreement.reference}</bdi>
                 {trainer.agreement.endsAt != null && (
-                  <Typography as="span" variant="text-xs" color="muted">
+                  <>
+                    <span aria-hidden="true"> · </span>
                     {copy.agreementEndsAt(formatDate(trainer.agreement.endsAt, locale))}
-                  </Typography>
+                  </>
                 )}
-              </>
+              </span>
             )}
           </dd>
         </div>
       </dl>
-
-      {/* BUG-024 — the decision is made beside the whole record, one click away. */}
-      {trainer.profileId != null && (
-        <div>
-          <Button
-            variant="secondary"
-            size="sm"
-            href={expertHubPaths.internalTrainer(trainer.profileId)}
-          >
-            {copy.openProfile}
-          </Button>
-        </div>
-      )}
     </Panel>
   );
 }
