@@ -107,6 +107,10 @@ export interface HomeContent {
   readonly band: {
     readonly inProgress: string;
     readonly rating: string;
+    /** Redesign hero status strip — the label over the classification. */
+    readonly classification: string;
+    /** The rating cell when there is nothing to average yet. */
+    readonly notRated: string;
   };
 }
 
@@ -202,6 +206,8 @@ const ar: HomeContent = {
   band: {
     inProgress: 'طلبات قيد المعالجة',
     rating: 'التقييم العام',
+    classification: 'التصنيف',
+    notRated: 'لا يوجد تقييم بعد',
   },
 };
 
@@ -298,6 +304,8 @@ const en: HomeContent = {
   band: {
     inProgress: 'Applications in progress',
     rating: 'Overall rating',
+    classification: 'Classification',
+    notRated: 'Not rated yet',
   },
 };
 

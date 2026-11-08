@@ -57,8 +57,11 @@ export function RatingSummary({
         brand
         label={content.rating.ariaLabel(home.overallRating)}
       />
+      <span className={styles.outOf} aria-hidden="true">
+        {content.rating.outOf(home.overallRating)}
+      </span>
       {home.ratingLastRefreshedAt != null && (
-        <Typography as="p" variant="text-xs" color="muted">
+        <Typography as="p" variant="text-xs" color="muted" className={styles.refreshed}>
           {content.rating.lastRefreshed(formatDate(home.ratingLastRefreshedAt, locale))}
         </Typography>
       )}
