@@ -4,12 +4,15 @@
 
 /* One card, two panes: the step and its choice beside the form or outcome. */
 .gate {
-  display: grid;
-  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
   margin-block: var(--fads-sys-space-stack-lg);
   padding: 0;
   overflow: hidden;
   border-radius: var(--fads-sys-radius-lg);
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
 }
 
 .side {
@@ -189,7 +192,7 @@
 }
 
 @media (max-width: 60rem) {
-  .gate {
+  .panes {
     grid-template-columns: minmax(0, 1fr);
   }
 

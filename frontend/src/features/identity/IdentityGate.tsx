@@ -162,29 +162,31 @@ export function IdentityGate({
    */
   const shell = (main: ReactNode, side?: ReactNode) => (
     <Card effect="stroke" className={styles.gate}>
-      <div className={styles.side}>
-        <div className={styles.head}>
-          <IconTile icon="task-done-01" size="lg" />
-          <div className={styles.headText}>
-            <span className={styles.eyebrow}>{content.eyebrow}</span>
-            <Typography
-              as="h2"
-              id="eh-identity-heading"
-              variant="display-md"
-              weight="bold"
-              tabIndex={-1}
-              className={styles.heading}
-            >
-              {content.heading}
-            </Typography>
-            <Typography as="p" variant="text-md" color="muted">
-              {content.description}
-            </Typography>
+      <div className={styles.panes}>
+        <div className={styles.side}>
+          <div className={styles.head}>
+            <IconTile icon="task-done-01" size="lg" />
+            <div className={styles.headText}>
+              <span className={styles.eyebrow}>{content.eyebrow}</span>
+              <Typography
+                as="h2"
+                id="eh-identity-heading"
+                variant="display-md"
+                weight="bold"
+                tabIndex={-1}
+                className={styles.heading}
+              >
+                {content.heading}
+              </Typography>
+              <Typography as="p" variant="text-md" color="muted">
+                {content.description}
+              </Typography>
+            </div>
           </div>
+          {side}
         </div>
-        {side}
+        <div className={styles.main}>{main}</div>
       </div>
-      <div className={styles.main}>{main}</div>
     </Card>
   );
 
