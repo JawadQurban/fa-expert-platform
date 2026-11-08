@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { EmptyState, ErrorState, Loading, Table } from '@ds/composite';
+import { Alert, EmptyState, ErrorState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
-import { Button, Icon, Link, Select, Tag, TextInput, Typography } from '@ds/primitives';
+import { Avatar, Button, Icon, Link, Select, Tag, TextInput, Typography } from '@ds/primitives';
 import type { TagVariant } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -26,6 +26,7 @@ import { describeLoadFailure } from '../../shared/errors/loadFailure';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import styles from './AgreementsPage.module.css';
 import { formatDate as formatLocaleDate } from '../../shared/formatting';
 
@@ -165,12 +166,24 @@ export default function AgreementsPage() {
       key: 'reference',
       header: content.columns.reference,
       render: (row) => (
-        <Link href={expertHubPaths.internalAgreement(row.id)}>
-          <bdi>{row.reference}</bdi>
-        </Link>
+        <span className={styles.refCell}>
+          <IconTile icon="note-01" />
+          <Link href={expertHubPaths.internalAgreement(row.id)} className={styles.strong}>
+            <bdi>{row.reference}</bdi>
+          </Link>
+        </span>
       ),
     },
-    { key: 'trainer', header: content.columns.trainer, render: (row) => row.trainerName },
+    {
+      key: 'trainer',
+      header: content.columns.trainer,
+      render: (row) => (
+        <span className={styles.who}>
+          <Avatar name={row.trainerName} size="sm" decorative />
+          <span className={styles.strong}>{row.trainerName}</span>
+        </span>
+      ),
+    },
     {
       key: 'services',
       header: content.columns.services,
@@ -195,18 +208,19 @@ export default function AgreementsPage() {
       // carried by colour alone (WCAG 1.4.1).
       render: (row) => (
         <span className={styles.expiryCell}>
-          <bdi>{formatDate(row.endsAt, locale)}</bdi>
+          <bdi className={styles.strong}>{formatDate(row.endsAt, locale)}</bdi>
+          {/* F1 — the day count only where an expiry milestone applies. */}
           {row.expiryMilestone.kind !== 'none' && (
-            <>
-              <Tag variant={milestoneVariant(row.expiryMilestone, reminderOffsets)} size="xs">
-                {content.milestone(row.expiryMilestone)}
-              </Tag>
+            <span className={styles.expiryLine}>
               <Typography as="span" variant="text-xs" color="muted">
                 {row.daysToExpiry < 0
                   ? content.daysOverdue(Math.abs(row.daysToExpiry))
                   : content.daysRemaining(row.daysToExpiry)}
               </Typography>
-            </>
+              <Tag variant={milestoneVariant(row.expiryMilestone, reminderOffsets)} size="xs">
+                {content.milestone(row.expiryMilestone)}
+              </Tag>
+            </span>
           )}
         </span>
       ),
@@ -224,17 +238,30 @@ export default function AgreementsPage() {
   return (
     <WorkspacePage labelledBy="eh-agreements-title">
       <PageHead
+        tone="brand"
         titleId="eh-agreements-title"
         title={content.listTitle}
         lead={content.listDescription}
-        summary={result != null ? content.expiringCount(result.expiringCount) : undefined}
         actions={
           /* F4 — the central template lives beside the agreements it generates. */
-          <Button variant="secondary" size="md" href={expertHubPaths.internalAgreementTemplate}>
+          <Button
+            variant="primary"
+            size="md"
+            onColor
+            href={expertHubPaths.internalAgreementTemplate}
+            iconStart={<Icon name="note-edit" size="sm" decorative />}
+          >
             {content.templateLink}
           </Button>
         }
       />
+
+      {/* The near-expiry count, as a note under the hero (it changes with the data). */}
+      {result != null && (
+        <Alert tone="info" surface="tinted" role="status">
+          {content.expiringCount(result.expiringCount)}
+        </Alert>
+      )}
 
       <Panel
         flush={hasRows}
@@ -293,6 +320,7 @@ export default function AgreementsPage() {
             {/* What the register is narrowed BY — each piece removable on its own. */}
             <div className={styles.activeChips}>
               <ActiveFilterChips
+                layout="band"
                 chips={activeChips}
                 heading={content.filters.activeHeading}
                 removeLabel={(chip) => content.filters.removeFilter(chip.label, chip.value)}
