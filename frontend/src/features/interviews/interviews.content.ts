@@ -69,6 +69,10 @@ export interface InterviewsContent {
     readonly weightLabel: (weight: string) => string;
     /** One option of a model's named rating scale, e.g. «4 — Good». */
     readonly ratingOption: (score: string, label: string) => string;
+    /** SR-Int-Evaluate-v2 — names the scale legend above the services. */
+    readonly scaleLegend: string;
+    /** SR-Int-Evaluate-v2 — «٣ من ١٠»: criteria rated so far in a service. */
+    readonly ratedCount: (rated: string, total: string) => string;
     readonly recommendationLabel: string;
     readonly recommendationPlaceholder: string;
     readonly recommendationHint: string;
@@ -257,6 +261,8 @@ const ar: InterviewsContent = {
     scorePlaceholder: 'اختر الدرجة',
     weightLabel: (weight) => `الوزن ${weight}%`,
     ratingOption: (score, label) => `${score} — ${label}`,
+    scaleLegend: 'سلّم التقييم',
+    ratedCount: (rated, total) => `${rated} من ${total}`,
     recommendationLabel: 'التوصية',
     recommendationPlaceholder: 'اختر التوصية',
     recommendationHint: 'اختياري.',
@@ -470,6 +476,8 @@ const en: InterviewsContent = {
     scorePlaceholder: 'Select a score',
     weightLabel: (weight) => `Weight ${weight}%`,
     ratingOption: (score, label) => `${score} — ${label}`,
+    scaleLegend: 'Rating scale',
+    ratedCount: (rated, total) => `${rated} of ${total} rated`,
     recommendationLabel: 'Recommendation',
     recommendationPlaceholder: 'Select a recommendation',
     recommendationHint: 'Optional.',
