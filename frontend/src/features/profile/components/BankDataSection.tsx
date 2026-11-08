@@ -232,7 +232,8 @@ export function BankDataSection({
         </div>
       )}
 
-      <div>
+      {/* Redesign: the save sits in the form card's footer row, at the end. */}
+      <div className={styles.footer}>
         <Button variant="primary" size="md" onClick={handleSave} disabled={saving}>
           {copy.save}
         </Button>

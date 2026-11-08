@@ -6,10 +6,11 @@
   gap: var(--fads-sys-space-stack-md);
 }
 
+/* Redesign: the read-only facts sit in the overview's side card, one ruled
+   row each («بيانات غير قابلة للتعديل»). */
 .facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
+  display: flex;
+  flex-direction: column;
   margin: 0;
 }
 
@@ -17,9 +18,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  padding: var(--fads-sys-space-inset-sm);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-ref-primary-25);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.fact:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
 }
 
 .term {

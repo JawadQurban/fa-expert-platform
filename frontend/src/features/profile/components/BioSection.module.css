@@ -1,4 +1,5 @@
-/* Short bio — layout-only, token-only (DC-04/DC-23). */
+/* Short bio (redesign `TR-Profile-Bio-*`) — layout-only, token-only
+   (DC-04/DC-23). */
 
 .stack {
   display: flex;
@@ -6,15 +7,35 @@
   gap: var(--fads-sys-space-stack-md);
 }
 
+.statusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-sm);
+  padding-block-end: var(--fads-ref-space-3);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
 .published {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
-  padding-inline-start: var(--fads-sys-space-inline-md);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
+  padding: var(--fads-ref-space-4);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
 .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-sm);
+  padding-block-start: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.secondary {
   display: flex;
   flex-wrap: wrap;
   gap: var(--fads-sys-space-inline-sm);

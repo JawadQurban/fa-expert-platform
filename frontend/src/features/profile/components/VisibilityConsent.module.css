@@ -1,4 +1,5 @@
-/* Visibility consent — layout-only, token-only (DC-04/DC-23). */
+/* Visibility consent (redesign `TR-Profile-Visibility-v2`) — layout-only,
+   token-only (DC-04/DC-23). */
 
 .stack {
   display: flex;
@@ -6,9 +7,18 @@
   gap: var(--fads-sys-space-stack-md);
 }
 
+/* The switch row: a bordered strip, the state tag at the end. */
 .wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--fads-sys-space-inline-md);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.wrap[data-disabled] {
+  background-color: var(--fads-sys-color-background-subtle);
 }

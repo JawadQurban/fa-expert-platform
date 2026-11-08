@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Card, Loading, Modal, Tabs } from '@ds/composite';
+import { Alert, Loading, Modal, Tabs } from '@ds/composite';
 import type { TabItem } from '@ds/composite';
-import { Button, Tag, TextInput, Typography } from '@ds/primitives';
+import { Button, Icon, Tag, TextInput, Typography } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Result } from '@/types';
@@ -25,6 +25,8 @@ import { VisibilityConsent } from './components/VisibilityConsent';
 import { BioSection } from './components/BioSection';
 import styles from './MyProfilePage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { formatNumber } from '../../shared/formatting';
 
 /**
  * EH-TP-04 — My Profile (`/expert-hub/profile`, trainer). The authoritative
@@ -228,19 +230,35 @@ export default function MyProfilePage() {
       phase === 'session'
         ? { title: content.errors.sessionTitle, body: content.errors.sessionBody }
         : { title: content.errors.loadTitle, body: content.errors.loadBody };
+    /*
+     * TR-Profile-Error-v2 — the hero's title and lead only (there is no
+     * profile to draw an identity strip from), then the error card under it.
+     */
     return (
-      <PageLoadError
-        title={copy.title}
-        body={copy.body}
-        onRetry={phase === 'error' ? retry : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-        action={
-          <Button variant="secondary" size="md" href={expertHubPaths.applications}>
-            {content.errors.homeLabel}
-          </Button>
-        }
-      />
+      <Section aria-labelledby="eh-profile-title">
+        <Container>
+          <div className={styles.page}>
+            <PageHead
+              tone="brand"
+              titleId="eh-profile-title"
+              title={content.title}
+              lead={content.subtitle}
+            />
+            <PageLoadError
+              inPage
+              title={copy.title}
+              body={copy.body}
+              onRetry={phase === 'error' ? retry : undefined}
+              retryLabel={content.errors.retry}
+              action={
+                <Button variant="secondary" size="md" href={expertHubPaths.applications}>
+                  {content.errors.homeLabel}
+                </Button>
+              }
+            />
+          </div>
+        </Container>
+      </Section>
     );
   }
 
@@ -254,183 +272,199 @@ export default function MyProfilePage() {
           return field == null ? pendingRequest.fieldId : fieldLabel(field, locale);
         })();
 
+  /*
+   * TR-Profile-Programs-v2 — the programmes grouped by year, newest group as
+   * the API orders them (insertion order is kept; nothing is re-sorted).
+   */
+  const programYears = profile.programs.reduce<Map<string, (typeof profile.programs)[number][]>>(
+    (groups, program) => {
+      const key = String(program.year);
+      groups.set(key, [...(groups.get(key) ?? []), program]);
+      return groups;
+    },
+    new Map()
+  );
+
   const tabItems: TabItem[] = [
     {
       id: 'overview',
       label: content.tabs.overview,
       content: (
         <div className={styles.stack}>
-          {/* J-09/F6 — appears only once preliminary approval requested it, and
-              leads the tab because it is the one thing blocking the agreement. */}
-          {profile.bankData.state !== 'not-requested' && (
-            <Card effect="stroke" className={styles.card}>
-              <ProfileSection
-                id="eh-bank-data"
-                icon="task-done-01"
-                title={content.bankData.heading}
-              >
-                <BankDataSection
-                  bankData={profile.bankData}
-                  content={content}
-                  locale={locale}
-                  saving={busy}
-                  agreementSigned={profile.lockedFacts.agreementStatus != null}
-                  onSave={(fields) =>
-                    run(service.saveBankData(fields), content.bankData.savedToast)
-                  }
-                />
-              </ProfileSection>
-            </Card>
+          {/*
+           * ⚠️ Somebody with the trainer role but no Expert Hub trainer file.
+           * The page renders either way — the Academy's record fills what it
+           * can and the rest shows empty, which is what «highlight the
+           * information missing» means here. Said once, for the whole tab.
+           */}
+          {!profile.establishedInExpertHub && (
+            <Alert
+              tone="info"
+              surface="tinted"
+              role="note"
+              title={content.header.notAccreditedTitle}
+            >
+              {content.header.notAccreditedPageBody}
+            </Alert>
           )}
 
-          {/* J-14/F2 — the Locked Fields matrix: visible, never editable. */}
-          <Card effect="stroke" className={styles.card}>
-            <ProfileSection
-              id="eh-locked"
-              icon="dashboard-circle"
-              title={content.lockedFacts.heading}
-            >
-              <LockedFactsSection facts={profile.lockedFacts} content={content} locale={locale} />
-
-              {/*
-                The Academy's own trainer contracts, beside «حالة الاتفاقية»
-                because that is where a reader looks for a contract — and
-                labelled as the Academy's, because they are not the Expert Hub
-                agreement (`P-266`).
-              */}
-              {profile.academyRecords != null && (
-                <AcademyContracts
-                  contracts={profile.academyRecords.contracts}
-                  content={content}
-                  locale={locale}
-                />
-              )}
-            </ProfileSection>
-          </Card>
-
-          {/* J-14/F1 — the SAME fields and sections as the application form. */}
-          <Card effect="stroke" className={styles.card}>
-            <ProfileSection
-              id="eh-fields"
-              icon="note-edit"
-              title={content.fields.heading}
-              description={content.fields.description}
-            >
-              {/*
-               * ⚠️ Somebody with the trainer role but no Expert Hub trainer
-               * file. The page renders either way — the Academy's record
-               * fills what it can and the rest shows empty, which is what
-               * «highlight the information missing» means here.
-               */}
-              {!profile.establishedInExpertHub && (
-                <Alert
-                  tone="info"
-                  surface="tinted"
-                  role="note"
-                  title={content.header.notAccreditedTitle}
+          {/* Redesign: the editable sections in the main column, the
+              read-only facts in a sticky side card. Sections stay expanded —
+              the design's accordions are an owner decision. */}
+          <div className={styles.split}>
+            <div className={styles.mainColumn}>
+              {/* J-09/F6 — appears only once preliminary approval requested
+                  it, and leads because it is the one thing blocking the
+                  agreement. */}
+              {profile.bankData.state !== 'not-requested' && (
+                <ProfileSection
+                  id="eh-bank-data"
+                  icon="task-done-01"
+                  title={content.bankData.heading}
                 >
-                  {content.header.notAccreditedBody}
-                </Alert>
+                  <BankDataSection
+                    bankData={profile.bankData}
+                    content={content}
+                    locale={locale}
+                    saving={busy}
+                    agreementSigned={profile.lockedFacts.agreementStatus != null}
+                    onSave={(fields) =>
+                      run(service.saveBankData(fields), content.bankData.savedToast)
+                    }
+                  />
+                </ProfileSection>
               )}
 
-              {!profile.fastAvailable && (
-                <Alert
-                  tone="warning"
-                  surface="tinted"
-                  role="note"
-                  title={content.fields.unavailableTitle}
-                >
-                  {content.fields.unavailableBody}
-                </Alert>
-              )}
-              <ProfileFieldsForm
-                profile={profile}
-                content={content}
-                locale={locale}
-                busy={busy}
-                onSave={(values) => run(service.saveProfileFields(values), content.fields.saved)}
-                onRequestChange={(fieldId) => {
-                  setRequestValue('');
-                  setPendingRequest({ fieldId });
-                }}
-              />
-            </ProfileSection>
-          </Card>
-
-          {profile.bio != null && (
-            <Card effect="stroke" className={styles.card}>
+              {/* J-14/F1 — the SAME fields and sections as the application form. */}
               <ProfileSection
-                id="eh-bio"
+                id="eh-fields"
                 icon="note-edit"
-                title={content.bio.heading}
-                description={content.bio.description}
+                title={content.fields.heading}
+                description={content.fields.description}
               >
-                <BioSection
-                  bio={profile.bio}
+                {!profile.fastAvailable && (
+                  <Alert
+                    tone="warning"
+                    surface="tinted"
+                    role="note"
+                    title={content.fields.unavailableTitle}
+                  >
+                    {content.fields.unavailableBody}
+                  </Alert>
+                )}
+                <ProfileFieldsForm
+                  profile={profile}
                   content={content}
+                  locale={locale}
                   busy={busy}
-                  onDraft={() =>
-                    bioAction(
-                      service.requestBioDraft(profile.bio?.revision ?? 0),
-                      content.bio.draftRequested
-                    )
-                  }
-                  onSubmit={(text) =>
-                    bioAction(
-                      service.submitBio(text, profile.bio?.revision ?? 0),
-                      content.bio.submitted
-                    )
-                  }
-                  onRefresh={retry}
+                  onSave={(values) => run(service.saveProfileFields(values), content.fields.saved)}
+                  onRequestChange={(fieldId) => {
+                    setRequestValue('');
+                    setPendingRequest({ fieldId });
+                  }}
                 />
               </ProfileSection>
-            </Card>
-          )}
 
-          <Card effect="stroke" className={styles.card}>
-            <ProfileSection
-              id="eh-certs"
-              icon="note-01"
-              title={content.certificates.heading}
-              description={content.certificates.description}
-            >
-              <CertificatesSection
-                certificates={profile.certificates}
-                rule={
-                  profile.formSchema.attachments.find(
-                    (rule) => rule.id === 'professional-certificate'
-                  ) ?? null
-                }
-                copy={content.certificates}
-                busy={busy}
-                onUpload={(file) =>
-                  uploadFile(service.uploadCertificate(file), content.certificates)
-                }
-                onRemove={(id) => run(service.removeCertificate(id), content.certificates.removed)}
-              />
-            </ProfileSection>
-          </Card>
+              {profile.bio != null && (
+                <ProfileSection
+                  id="eh-bio"
+                  icon="note-edit"
+                  title={content.bio.heading}
+                  description={content.bio.description}
+                >
+                  <BioSection
+                    bio={profile.bio}
+                    content={content}
+                    busy={busy}
+                    onDraft={() =>
+                      bioAction(
+                        service.requestBioDraft(profile.bio?.revision ?? 0),
+                        content.bio.draftRequested
+                      )
+                    }
+                    onSubmit={(text) =>
+                      bioAction(
+                        service.submitBio(text, profile.bio?.revision ?? 0),
+                        content.bio.submitted
+                      )
+                    }
+                    onRefresh={retry}
+                  />
+                </ProfileSection>
+              )}
 
-          {/* RUN-027 — the CV is its own slot, replaced under J-01's `cv` rule;
-              before this a new CV could only be added as a certificate. */}
-          {profile.establishedInExpertHub && (
-            <Card effect="stroke" className={styles.card}>
               <ProfileSection
-                id="eh-cv"
+                id="eh-certs"
                 icon="note-01"
-                title={content.cv.heading}
-                description={content.cv.description}
+                title={content.certificates.heading}
+                description={content.certificates.description}
               >
                 <CertificatesSection
-                  certificates={profile.cv == null ? [] : [profile.cv]}
-                  rule={profile.formSchema.attachments.find((rule) => rule.id === 'cv') ?? null}
-                  copy={content.cv}
+                  certificates={profile.certificates}
+                  rule={
+                    profile.formSchema.attachments.find(
+                      (rule) => rule.id === 'professional-certificate'
+                    ) ?? null
+                  }
+                  copy={content.certificates}
                   busy={busy}
-                  onUpload={(file) => uploadFile(service.replaceCv(file), content.cv)}
+                  onUpload={(file) =>
+                    uploadFile(service.uploadCertificate(file), content.certificates)
+                  }
+                  onRemove={(id) =>
+                    run(service.removeCertificate(id), content.certificates.removed)
+                  }
                 />
               </ProfileSection>
-            </Card>
-          )}
+
+              {/* RUN-027 — the CV is its own slot, replaced under J-01's `cv`
+                  rule; before this a new CV could only be added as a
+                  certificate. */}
+              {profile.establishedInExpertHub && (
+                <ProfileSection
+                  id="eh-cv"
+                  icon="note-01"
+                  title={content.cv.heading}
+                  description={content.cv.description}
+                >
+                  <CertificatesSection
+                    certificates={profile.cv == null ? [] : [profile.cv]}
+                    rule={profile.formSchema.attachments.find((rule) => rule.id === 'cv') ?? null}
+                    copy={content.cv}
+                    busy={busy}
+                    onUpload={(file) => uploadFile(service.replaceCv(file), content.cv)}
+                  />
+                </ProfileSection>
+              )}
+            </div>
+
+            <aside className={styles.sideColumn} aria-label={content.lockedFacts.heading}>
+              {/* J-14/F2 — the Locked Fields matrix: visible, never editable. */}
+              <ProfileSection
+                id="eh-locked"
+                icon="dashboard-circle"
+                title={content.lockedFacts.heading}
+                className={styles.sticky}
+              >
+                <LockedFactsSection facts={profile.lockedFacts} content={content} locale={locale} />
+
+                {/*
+                  The Academy's own trainer contracts, beside «حالة الاتفاقية»
+                  because that is where a reader looks for a contract — and
+                  labelled as the Academy's, because they are not the Expert Hub
+                  agreement (`P-266`). The design moves them to the programmes
+                  tab; that is an owner decision.
+                */}
+                {profile.academyRecords != null && (
+                  <AcademyContracts
+                    contracts={profile.academyRecords.contracts}
+                    content={content}
+                    locale={locale}
+                  />
+                )}
+              </ProfileSection>
+            </aside>
+          </div>
         </div>
       ),
     },
@@ -438,100 +472,113 @@ export default function MyProfilePage() {
       id: 'services',
       label: content.tabs.services,
       content: (
-        <Card effect="stroke" className={styles.card}>
-          <ProfileSection id="eh-scope" icon="co-present" title={content.scope.heading}>
-            <div className={styles.scope}>
-              <div className={styles.scopeGroup}>
+        <ProfileSection id="eh-scope" icon="co-present" title={content.scope.heading}>
+          {/* TR-Profile-Services-v2 — two sub-blocks, each with its count. */}
+          <div className={styles.scope}>
+            <div className={styles.scopeGroup}>
+              <div className={styles.scopeHead}>
                 <Typography as="h3" variant="text-md" weight="bold">
                   {content.scope.servicesHeading}
                 </Typography>
-                <ul className={styles.tags}>
-                  {profile.services.map((serviceKey) => (
-                    <li key={serviceKey}>
-                      <Tag variant="information" size="sm">
-                        {content.services[serviceKey]}
-                      </Tag>
-                    </li>
-                  ))}
-                </ul>
+                <span className={styles.count}>
+                  {formatNumber(profile.services.length, locale)}
+                </span>
               </div>
-              <div className={styles.scopeGroup}>
+              <ul className={styles.tags}>
+                {profile.services.map((serviceKey) => (
+                  <li key={serviceKey}>
+                    <Tag variant="information" size="sm">
+                      {content.services[serviceKey]}
+                    </Tag>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className={styles.scopeGroup}>
+              <div className={styles.scopeHead}>
                 <Typography as="h3" variant="text-md" weight="bold">
                   {content.scope.specialtiesHeading}
                 </Typography>
-                <ul className={styles.tags}>
-                  {profile.specialties.map((specialty) => (
-                    <li key={specialty}>
-                      <Tag variant="neutral" size="sm">
-                        {content.specialties[specialty] ?? specialty}
-                      </Tag>
-                    </li>
-                  ))}
-                </ul>
+                <span className={styles.count}>
+                  {formatNumber(profile.specialties.length, locale)}
+                </span>
               </div>
+              <ul className={styles.tags}>
+                {profile.specialties.map((specialty) => (
+                  <li key={specialty}>
+                    <Tag variant="neutral" size="sm">
+                      {content.specialties[specialty] ?? specialty}
+                    </Tag>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </ProfileSection>
-        </Card>
+          </div>
+        </ProfileSection>
       ),
     },
     {
       id: 'programs',
       label: content.tabs.programs,
       content: (
-        <Card effect="stroke" className={styles.card}>
-          <ProfileSection id="eh-programs" icon="task-done-01" title={content.programs.heading}>
-            {profile.programs.length === 0 ? (
-              <Typography as="p" variant="text-md" color="muted">
-                {content.programs.empty}
-              </Typography>
-            ) : (
-              <ul className={styles.programs}>
-                {profile.programs.map((program) => (
-                  <li key={program.id} className={styles.programRow}>
-                    <span className={styles.programName}>{program.name}</span>
-                    <span className={styles.programMeta}>
-                      {program.role} · {program.year}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ProfileSection>
-        </Card>
+        <ProfileSection id="eh-programs" icon="task-done-01" title={content.programs.heading}>
+          {profile.programs.length === 0 ? (
+            <Typography as="p" variant="text-md" color="muted">
+              {content.programs.empty}
+            </Typography>
+          ) : (
+            <ol className={styles.timeline}>
+              {[...programYears.entries()].map(([year, programs]) => (
+                <li key={year} className={styles.timelineYear}>
+                  <span className={styles.yearLabel}>{year}</span>
+                  <ul className={styles.programs}>
+                    {programs.map((program) => (
+                      <li key={program.id} className={styles.programRow}>
+                        <span className={styles.programDot} aria-hidden="true" />
+                        <span className={styles.programText}>
+                          <span className={styles.programName}>{program.name}</span>
+                          <span className={styles.programMeta}>
+                            {program.role} · {program.year}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          )}
+        </ProfileSection>
       ),
     },
     {
       id: 'ratings',
       label: content.tabs.ratings,
       content: (
-        <Card effect="stroke" className={styles.card}>
-          <ProfileSection id="eh-ratings" icon="task-done-01" title={content.ratings.heading}>
-            <RatingsSection ratings={profile.ratings} content={content} locale={locale} />
-          </ProfileSection>
-        </Card>
+        <ProfileSection id="eh-ratings" icon="give-star" title={content.ratings.heading}>
+          <RatingsSection ratings={profile.ratings} content={content} locale={locale} />
+        </ProfileSection>
       ),
     },
     {
       id: 'visibility',
       label: content.tabs.visibility,
       content: (
-        <Card effect="stroke" className={styles.card}>
-          <ProfileSection
-            id="eh-visibility"
-            icon="co-present"
-            title={content.visibility.heading}
-            description={content.visibility.description}
-          >
-            <VisibilityConsent
-              consent={profile.visibilityConsent}
-              established={profile.establishedInExpertHub}
-              listed={profile.listedInDirectory}
-              content={content}
-              busy={busy}
-              onRequestToggle={(next) => setPendingConsent({ next })}
-            />
-          </ProfileSection>
-        </Card>
+        <ProfileSection
+          id="eh-visibility"
+          icon="discover-circle"
+          title={content.visibility.heading}
+          description={content.visibility.description}
+        >
+          <VisibilityConsent
+            consent={profile.visibilityConsent}
+            established={profile.establishedInExpertHub}
+            listed={profile.listedInDirectory}
+            content={content}
+            busy={busy}
+            onRequestToggle={(next) => setPendingConsent({ next })}
+          />
+        </ProfileSection>
       ),
     },
   ];
@@ -539,24 +586,22 @@ export default function MyProfilePage() {
   return (
     <Section aria-labelledby="eh-profile-title">
       <Container>
-        <ProfileHeader profile={profile} content={content} locale={locale} />
+        <div className={styles.page}>
+          <ProfileHeader profile={profile} content={content} locale={locale} />
 
-        <Typography as="p" variant="text-md" color="muted" className={styles.subtitle}>
-          {content.subtitle}
-        </Typography>
+          {feedback !== '' && (
+            <Alert tone="success" role="status">
+              {feedback}
+            </Alert>
+          )}
+          {actionFailed && (
+            <Alert tone="error" role="alert">
+              {content.errors.actionFailed}
+            </Alert>
+          )}
 
-        {feedback !== '' && (
-          <Alert tone="success" role="status" className={styles.feedback}>
-            {feedback}
-          </Alert>
-        )}
-        {actionFailed && (
-          <Alert tone="error" role="alert" className={styles.feedback}>
-            {content.errors.actionFailed}
-          </Alert>
-        )}
-
-        <Tabs items={tabItems} defaultActiveId="overview" label={content.title} />
+          <Tabs items={tabItems} defaultActiveId="overview" label={content.title} />
+        </div>
 
         {/* FAST change-request dialog (§0.5) — clarifies it's pending, not official. */}
         <Modal
@@ -564,6 +609,7 @@ export default function MyProfilePage() {
           onClose={() => setPendingRequest(null)}
           title={content.requestModal.title(requestFieldLabel)}
           dismissLabel={content.requestModal.dismiss}
+          icon={<Icon name="task-edit-01" size="sm" decorative />}
           footer={
             <div className={styles.modalActions}>
               <Button variant="secondary" size="md" onClick={() => setPendingRequest(null)}>
@@ -598,6 +644,7 @@ export default function MyProfilePage() {
           onClose={() => setPendingConsent(null)}
           title={content.consentModal.title}
           dismissLabel={content.consentModal.dismiss}
+          icon={<Icon name="discover-circle" size="sm" decorative />}
           footer={
             <div className={styles.modalActions}>
               <Button variant="secondary" size="md" onClick={() => setPendingConsent(null)}>

@@ -1,44 +1,77 @@
-/* EH-TP-04 My Profile — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-04 My Profile (redesign `TR-Profile-*`) — layout-only, token-only
+   (DC-04/DC-23). The hero is the shared brand `PageHead` (via ProfileHeader),
+   the section cards the shared `Panel` (via ProfileSection). */
 
-.subtitle {
-  margin-block: 0 var(--fads-sys-space-stack-md);
-  max-inline-size: 46rem;
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-lg);
 }
 
-.feedback {
-  margin-block-end: var(--fads-sys-space-stack-md);
-}
-
-/* Tab-panel content stacks a set of section cards. */
 .stack {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-lg);
-  margin-block-start: var(--fads-sys-space-stack-md);
+  padding-block-start: var(--fads-sys-space-stack-md);
 }
 
-.card {
+/* ── Overview: main stack | sticky side card ─────────────────────────────── */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--fads-sys-space-stack-lg);
+  align-items: start;
+}
+
+.mainColumn,
+.sideColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-start: var(--fads-sys-space-stack-md);
+  gap: var(--fads-sys-space-stack-lg);
+  min-inline-size: 0;
 }
 
-.stack .card {
-  margin-block-start: 0;
+.sticky {
+  position: sticky;
+  inset-block-start: var(--fads-ref-space-5);
 }
 
-/* Services & specialties. */
+/* ── Services tab (`.v2-scope2`) ─────────────────────────────────────────── */
+
 .scope {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--fads-sys-space-stack-lg);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-sys-space-stack-md);
 }
 
 .scopeGroup {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-sm);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.scopeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--fads-ref-space-6);
+  padding-inline: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
 }
 
 .tags {
@@ -50,28 +83,70 @@
   list-style: none;
 }
 
-/* Programs. */
-.programs {
+/* ── Programmes tab: a year-grouped timeline (`.v2-tl`) ──────────────────── */
+
+.timeline {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  gap: var(--fads-sys-space-stack-md);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.timelineYear {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+}
+
+.yearLabel {
+  align-self: flex-start;
+  padding-block: var(--fads-ref-space-1);
+  padding-inline: var(--fads-ref-space-3);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.programs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  margin-inline-start: var(--fads-ref-space-4);
+  padding: 0;
+  padding-inline-start: var(--fads-ref-space-4);
+  border-inline-start: var(--fads-sys-border-width-thick) solid var(--fads-ref-primary-100);
+  list-style: none;
+}
+
 .programRow {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
-  padding-block-end: var(--fads-sys-space-stack-sm);
-  border-block-end: 1px solid var(--fads-sys-color-border-default);
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-2);
+}
+
+.programDot {
+  flex: none;
+  inline-size: var(--fads-ref-space-2);
+  block-size: var(--fads-ref-space-2);
+  margin-block-start: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-sys-color-primary);
+}
+
+.programText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
 }
 
 .programName {
-  font-weight: var(--fads-ref-font-weight-medium);
+  font-weight: var(--fads-ref-font-weight-semibold);
 }
 
 .programMeta {
@@ -79,11 +154,12 @@
   font-size: var(--fads-sys-typography-text-sm);
 }
 
-/* Dialogs. */
+/* ── Dialogs ─────────────────────────────────────────────────────────────── */
+
 .modalBody {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  gap: var(--fads-sys-space-stack-sm);
 }
 
 .modalActions {
@@ -93,8 +169,18 @@
   gap: var(--fads-sys-space-inline-sm);
 }
 
-.errorHome {
-  display: flex;
-  justify-content: center;
-  margin-block-start: var(--fads-sys-space-stack-lg);
+@media (max-width: 64rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky {
+    position: static;
+  }
+}
+
+@media (max-width: 40rem) {
+  .scope {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
