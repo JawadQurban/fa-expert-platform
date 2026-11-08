@@ -75,6 +75,10 @@ export interface PublicProfileContent {
   readonly documentTitle: (name: string) => string;
   readonly breadcrumbLabel: string;
   readonly breadcrumbDirectory: string;
+  /** The breadcrumb's last crumb when no profile could be shown. */
+  readonly breadcrumbUnavailable: string;
+  /** Label of the hero's programmes-delivered figure. */
+  readonly programsStatLabel: string;
   readonly specialtiesLabel: string;
   readonly backToDirectory: string;
   /** `P-331` — the trainer's approved short bio. */
@@ -241,6 +245,8 @@ const profileAr: PublicProfileContent = {
   documentTitle: (name) => `${name} — دليل الخبراء والمدربين`,
   breadcrumbLabel: 'مسار التنقل',
   breadcrumbDirectory: 'دليل الخبراء والمدربين',
+  breadcrumbUnavailable: '—',
+  programsStatLabel: 'البرامج',
   specialtiesLabel: 'مجالات التخصص',
   backToDirectory: 'العودة إلى الدليل',
   bioHeading: 'نبذة مختصرة',
@@ -265,6 +271,8 @@ const profileEn: PublicProfileContent = {
   documentTitle: (name) => `${name} — Expert & Trainer Directory`,
   breadcrumbLabel: 'Breadcrumb',
   breadcrumbDirectory: 'Expert & Trainer Directory',
+  breadcrumbUnavailable: '—',
+  programsStatLabel: 'Programmes',
   specialtiesLabel: 'Areas of specialty',
   backToDirectory: 'Back to the directory',
   bioHeading: 'Short bio',
