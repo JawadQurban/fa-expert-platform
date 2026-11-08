@@ -139,43 +139,66 @@
   gap: var(--fads-sys-space-inline-sm);
 }
 
-.blocked {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+/* ── Result card: submitted / blocked (`.v2-result`) ─────────────────────── */
+
+.result {
+  margin-block: var(--fads-ref-space-6);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
-.blockedActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-md);
-  margin-block-start: var(--fads-sys-space-stack-sm);
-}
-
-.success {
+.resultStack {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--fads-sys-space-stack-md);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-8);
+  padding-inline: var(--fads-ref-space-6);
   text-align: center;
 }
 
-.reference {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--fads-sys-space-stack-xs);
-  padding: var(--fads-sys-space-inset-lg);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-lg);
-  background-color: var(--fads-ref-primary-25);
+.resultMark {
+  margin-block-end: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-sys-alert-icon-bg-success);
 }
 
-.successActions {
+.resultStack[data-tone='info'] .resultMark {
+  background-color: var(--fads-sys-alert-icon-bg-info);
+}
+
+.resultStack[data-tone='warning'] .resultMark {
+  background-color: var(--fads-sys-alert-icon-bg-warning);
+}
+
+.resultBody {
+  max-inline-size: var(--fads-sys-container-form);
+}
+
+/* The reference as a pill: icon, label, the number. */
+.reference {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-sys-color-background-subtle);
+  color: var(--fads-sys-color-text-muted);
+}
+
+.referenceValue {
+  color: var(--fads-sys-color-text-default);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.resultActions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--fads-sys-space-inline-md);
+  margin-block-start: var(--fads-ref-space-3);
 }
 
 /* Standard clip-pattern visually-hidden utility (assistive-tech only). */

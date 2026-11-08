@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { Alert, Card, Loading, Modal, Steps } from '@ds/composite';
+import { Alert, Card, ItemIcon, Loading, Modal, Steps } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
 import { Button, Icon, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { Container, Section } from '@ds/layout';
 import { useMediaQuery } from '@hooks/useMediaQuery';
@@ -122,6 +123,67 @@ function loadErrorCopy(error: ExpertHubApiError, locale: Locale, content: NewApp
     return { title: shared.unauthorizedTitle, body: shared.unauthorizedBody };
   }
   return { title: content.errors.loadFailedTitle, body: content.errors.loadFailedBody };
+}
+
+type ResultTone = 'success' | 'info' | 'warning';
+
+const RESULT_ICON: Record<ResultTone, IconName> = {
+  success: 'task-done-01',
+  info: 'information-circle',
+  warning: 'alert-02',
+};
+
+/**
+ * The page's outcome as a centred result card (redesign `.v2-result`): a
+ * tinted icon in the outcome's tone, the `<h1>`, the body as text, optional
+ * extra content (the reference) and the actions. Composed from DS Card,
+ * ItemIcon, Typography; the halo ring waits for a DS variant (gap G8).
+ */
+function ResultCard({
+  tone,
+  titleId,
+  title,
+  body,
+  children,
+  actions,
+}: {
+  readonly tone: ResultTone;
+  readonly titleId: string;
+  readonly title: string;
+  readonly body: string;
+  readonly children?: ReactNode;
+  readonly actions: ReactNode;
+}) {
+  return (
+    <Section aria-labelledby={titleId}>
+      <Container size="prose">
+        <Card effect="shadow" className={styles.result}>
+          <div className={styles.resultStack} data-tone={tone}>
+            <ItemIcon
+              contained
+              className={styles.resultMark}
+              icon={
+                <Icon
+                  name={RESULT_ICON[tone]}
+                  size="featured"
+                  tone={tone === 'info' ? 'information' : tone}
+                  decorative
+                />
+              }
+            />
+            <Typography as="h1" id={titleId} variant="display-md" weight="bold">
+              {title}
+            </Typography>
+            <Typography as="p" variant="text-md" color="muted" className={styles.resultBody}>
+              {body}
+            </Typography>
+            {children}
+            <div className={styles.resultActions}>{actions}</div>
+          </div>
+        </Card>
+      </Container>
+    </Section>
+  );
 }
 
 /** J-02 — the existing user a staff member is filling the form for. */
@@ -440,6 +502,17 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
         body={content.schemaUnavailable.body}
         onRetry={() => setReloadKey((key) => key + 1)}
         retryLabel={content.actions.retry}
+        action={
+          nominee == null ? (
+            <Button variant="secondary" href={expertHubPaths.applications}>
+              {content.actions.goToApplications}
+            </Button>
+          ) : (
+            <Button variant="secondary" href={expertHubPaths.internalNominations}>
+              {content.nomination.backToSearch}
+            </Button>
+          )
+        }
         size="prose"
       />
     );
@@ -461,34 +534,32 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   if (phase === 'blocked' && nominee != null) {
     const nomination = content.nomination;
     return (
-      <Section aria-labelledby="eh-new-application-blocked-title">
-        <Container size="prose">
-          <div className={styles.blocked}>
-            <Typography as="h1" id="eh-new-application-blocked-title" variant="display-md">
-              {nomination.blockedTitle}
-            </Typography>
-            <Alert tone="info" role="note">
-              {blockReason === 'approved-trainer'
-                ? nomination.blockedTrainer(nominee.name)
-                : nomination.blockedOpen(nominee.name)}
-            </Alert>
-            <div className={styles.blockedActions}>
-              {blockReason === 'open-application' && blockedBy != null && (
-                <Button
-                  variant="primary"
-                  size="md"
-                  href={expertHubPaths.internalApplicationDetail(blockedBy)}
-                >
-                  {content.blocked.viewCurrent}
-                </Button>
-              )}
-              <Button variant="secondary" size="md" href={expertHubPaths.internalNominations}>
-                {nomination.backToSearch}
+      <ResultCard
+        tone="warning"
+        titleId="eh-new-application-blocked-title"
+        title={nomination.blockedTitle}
+        body={
+          blockReason === 'approved-trainer'
+            ? nomination.blockedTrainer(nominee.name)
+            : nomination.blockedOpen(nominee.name)
+        }
+        actions={
+          <>
+            {blockReason === 'open-application' && blockedBy != null && (
+              <Button
+                variant="primary"
+                size="lg"
+                href={expertHubPaths.internalApplicationDetail(blockedBy)}
+              >
+                {content.blocked.viewCurrent}
               </Button>
-            </div>
-          </div>
-        </Container>
-      </Section>
+            )}
+            <Button variant="secondary" size="lg" href={expertHubPaths.internalNominations}>
+              {nomination.backToSearch}
+            </Button>
+          </>
+        }
+      />
     );
   }
 
@@ -506,82 +577,71 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       ? { href: expertHubPaths.applicationAddService, label: content.blockedTrainer.addService }
       : { href: expertHubPaths.applicationDetail, label: content.blocked.viewCurrent };
     return (
-      <Section aria-labelledby="eh-new-application-blocked-title">
-        <Container size="prose">
-          <div className={styles.blocked}>
-            <Typography as="h1" id="eh-new-application-blocked-title" variant="display-md">
-              {copy.title}
-            </Typography>
-            <Alert tone="info" role="note">
-              {copy.body}
-            </Alert>
-            <div className={styles.blockedActions}>
-              {blockedBy != null && (
-                <Button variant="primary" size="md" href={blockedExit.href(blockedBy)}>
-                  {blockedExit.label}
-                </Button>
-              )}
-              <Button variant="secondary" size="md" href={expertHubPaths.applications}>
-                {content.actions.goToApplications}
+      <ResultCard
+        tone={approvedTrainer ? 'info' : 'warning'}
+        titleId="eh-new-application-blocked-title"
+        title={copy.title}
+        body={copy.body}
+        actions={
+          <>
+            {blockedBy != null && (
+              <Button variant="primary" size="lg" href={blockedExit.href(blockedBy)}>
+                {blockedExit.label}
               </Button>
-            </div>
-          </div>
-        </Container>
-      </Section>
+            )}
+            <Button variant="secondary" size="lg" href={expertHubPaths.applications}>
+              {content.actions.goToApplications}
+            </Button>
+          </>
+        }
+      />
     );
   }
 
   if (phase === 'submitted' && submitResult != null) {
     return (
-      <Section aria-labelledby="eh-new-application-success-title">
-        <Container size="prose">
-          <div className={styles.success}>
-            <Typography as="h1" id="eh-new-application-success-title" variant="display-md">
-              {nominee == null ? content.success.title : content.nomination.successTitle}
-            </Typography>
-            <Typography as="p" variant="text-lg" color="muted">
-              {nominee == null
-                ? content.success.body
-                : content.nomination.successBody(nominee.name)}
-            </Typography>
-            <div className={styles.reference}>
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.success.referenceLabel}
-              </Typography>
-              <Typography as="p" variant="display-md" weight="bold" color="primary">
-                <bdi>{submitResult.reference}</bdi>
-              </Typography>
-            </div>
-            {nominee == null ? (
-              <div className={styles.successActions}>
-                <Button variant="primary" size="md" href={expertHubPaths.applications}>
-                  {content.actions.goToApplications}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  href={expertHubPaths.applicationDetail(submitResult.applicationId)}
-                >
-                  {content.actions.viewDetails}
-                </Button>
-              </div>
-            ) : (
-              <div className={styles.successActions}>
-                <Button
-                  variant="primary"
-                  size="md"
-                  href={expertHubPaths.internalApplicationDetail(submitResult.applicationId)}
-                >
-                  {content.actions.viewDetails}
-                </Button>
-                <Button variant="secondary" size="md" href={expertHubPaths.internalNominations}>
-                  {content.nomination.backToSearch}
-                </Button>
-              </div>
-            )}
-          </div>
-        </Container>
-      </Section>
+      <ResultCard
+        tone="success"
+        titleId="eh-new-application-success-title"
+        title={nominee == null ? content.success.title : content.nomination.successTitle}
+        body={nominee == null ? content.success.body : content.nomination.successBody(nominee.name)}
+        actions={
+          nominee == null ? (
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                href={expertHubPaths.applicationDetail(submitResult.applicationId)}
+              >
+                {content.actions.viewDetails}
+              </Button>
+              <Button variant="secondary" size="lg" href={expertHubPaths.applications}>
+                {content.actions.goToApplications}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                href={expertHubPaths.internalApplicationDetail(submitResult.applicationId)}
+              >
+                {content.actions.viewDetails}
+              </Button>
+              <Button variant="secondary" size="lg" href={expertHubPaths.internalNominations}>
+                {content.nomination.backToSearch}
+              </Button>
+            </>
+          )
+        }
+      >
+        {/* The reference row: icon, label, the number itself. */}
+        <p className={styles.reference}>
+          <Icon name="note-01" size="sm" tone="inherit" decorative />
+          <span>{content.success.referenceLabel}</span>
+          <bdi className={styles.referenceValue}>{submitResult.reference}</bdi>
+        </p>
+      </ResultCard>
     );
   }
 
