@@ -1,5 +1,5 @@
-/* J-10/F3 signing timeline (same P-05 structure as the J-09 approval timeline) —
-   layout-only, token-only (DC-04/DC-23). */
+/* J-10/F3 signing timeline (redesign `.v2-srvseq`; same P-05 structure as the
+   J-09 approval timeline) — layout-only, token-only (DC-04/DC-23). */
 
 .wrapper {
   display: flex;
@@ -13,24 +13,43 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
+  gap: var(--fads-ref-space-3);
 }
 
 .item {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--fads-sys-space-inline-md);
-  padding: var(--fads-sys-space-inset-sm);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
   border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-sys-color-background-default);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+/* The connector to the next row, under the position circle. */
+.item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block-end: calc(-1 * var(--fads-ref-space-3) - var(--fads-sys-border-width-thin));
+  inset-inline-start: calc(var(--fads-ref-space-4) + var(--fads-ref-space-3) - 1px);
+  inline-size: 2px;
+  block-size: var(--fads-ref-space-3);
+  background-color: var(--fads-sys-color-border-default);
 }
 
 /* The current turn is emphasised by a thicker border, not by colour alone. */
 .item[data-state='current'] {
   border-width: var(--fads-sys-border-width-thick);
-  border-color: var(--fads-sys-color-primary);
+  border-color: var(--fads-sys-tag-information-border-light);
+  background-color: var(--fads-sys-tag-information-bg);
+}
+
+.item[data-state='modification-requested'] {
+  border-color: var(--fads-sys-alert-border-tinted-warning);
+  background-color: var(--fads-sys-alert-bg-tinted-warning);
 }
 
 .position {
@@ -38,13 +57,32 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  inline-size: var(--fads-ref-space-7);
-  block-size: var(--fads-ref-space-7);
+  inline-size: var(--fads-ref-space-6);
+  block-size: var(--fads-ref-space-6);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
   border-radius: var(--fads-sys-radius-full);
-  background-color: var(--fads-ref-primary-25);
-  color: var(--fads-sys-color-primary);
-  font: var(--fads-sys-typography-text-sm);
+  background-color: var(--fads-sys-color-background-subtle);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
   font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.item:is([data-state='approved'], [data-state='signed']) .position {
+  border-color: var(--fads-ref-primary-600);
+  background-color: var(--fads-ref-primary-600);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.item[data-state='current'] .position {
+  border-color: var(--fads-sys-tag-information-text);
+  background-color: var(--fads-sys-color-background-raised);
+  color: var(--fads-sys-tag-information-text);
+}
+
+.item[data-state='modification-requested'] .position {
+  border-color: var(--fads-sys-tag-warning-text);
+  background-color: var(--fads-sys-color-background-raised);
+  color: var(--fads-sys-tag-warning-text);
 }
 
 .body {
@@ -57,12 +95,18 @@
 
 .identity {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
 }
 
 .note {
-  padding-block-start: var(--fads-ref-space-1);
+  margin-block-start: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-alert-border-tinted-warning);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-raised);
 }
 
 .state {

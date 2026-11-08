@@ -8,6 +8,7 @@ import type { AgreementDocumentDto, ApplicantAgreementDocumentDto } from '../agr
 import { apiUrl } from '../../../shared/services/apiClient';
 import styles from './AgreementDocumentView.module.css';
 import { formatDate } from '../../../shared/formatting';
+import { IconTile } from '../../../shared/workspace/IconTile';
 
 /**
  * The complete agreement, read-only — J-10/F3/AC-2 for every internal reader
@@ -22,6 +23,10 @@ import { formatDate } from '../../../shared/formatting';
  * `P-333` — the document is the uploaded file, offered first. `P-334` — the
  * template version and the content hash render only when the wire carries them,
  * which is the staff wire alone.
+ *
+ * Redesign (`.v2-srdoc-f`, `.v2-tiles2`, `.v2-srhash`): the file is one row —
+ * a file tile, its name and the template/version line, and the open button;
+ * each data entry is a tile; the hash is a quiet mono line.
  */
 export function AgreementDocumentView({
   document,
@@ -41,20 +46,25 @@ export function AgreementDocumentView({
       timeStyle: 'short',
     });
 
+  const showFileRow = fileLink && document.documentUrl != null;
+  const metaLines = (
+    <>
+      {'templateVersion' in document && document.documentUrl == null && (
+        <Typography as="p" variant="text-sm" color="muted">
+          {copy.template(document.templateName, document.templateVersion)}
+        </Typography>
+      )}
+      {document.snapshot && document.createdAt != null && (
+        <Typography as="p" variant="text-sm" color="muted">
+          {copy.version(document.versionNumber, date(document.createdAt))}
+        </Typography>
+      )}
+    </>
+  );
+
   return (
     <div className={styles.document}>
-      <div className={styles.meta}>
-        {'templateVersion' in document && document.documentUrl == null && (
-          <Typography as="p" variant="text-sm" color="muted">
-            {copy.template(document.templateName, document.templateVersion)}
-          </Typography>
-        )}
-        {document.snapshot && document.createdAt != null && (
-          <Typography as="p" variant="text-sm" color="muted">
-            {copy.version(document.versionNumber, date(document.createdAt))}
-          </Typography>
-        )}
-      </div>
+      {!showFileRow && <div className={styles.meta}>{metaLines}</div>}
 
       {/* A legacy agreement is rendered live — never passed off as a frozen record. */}
       {!document.snapshot && (
@@ -63,21 +73,28 @@ export function AgreementDocumentView({
         </Alert>
       )}
 
-      {fileLink && document.documentUrl != null && (
-        <section className={styles.section} aria-labelledby={`${id}-file`}>
-          <Typography as="h3" id={`${id}-file`} variant="text-md" weight="bold">
-            {copy.fileHeading}
-          </Typography>
-          <div>
-            <Button
-              variant="secondary"
-              size="md"
-              href={apiUrl(document.documentUrl)}
-              iconStart={<Icon name="download-01" size="md" decorative />}
-            >
-              {copy.openFile(document.documentFileName ?? copy.fileHeading)}
-            </Button>
+      {showFileRow && document.documentUrl != null && (
+        <section className={styles.file} aria-labelledby={`${id}-file`}>
+          <IconTile icon="note-01" tone="error" size="lg" />
+          <div className={styles.fileText}>
+            <Typography as="h3" id={`${id}-file`} variant="text-md" weight="bold">
+              {copy.fileHeading}
+            </Typography>
+            {document.documentFileName != null && (
+              <Typography as="p" variant="text-sm" color="muted">
+                <bdi>{document.documentFileName}</bdi>
+              </Typography>
+            )}
+            <div className={styles.fileMeta}>{metaLines}</div>
           </div>
+          <Button
+            variant="secondary"
+            size="md"
+            href={apiUrl(document.documentUrl)}
+            iconStart={<Icon name="download-01" size="md" decorative />}
+          >
+            {copy.openFile(document.documentFileName ?? copy.fileHeading)}
+          </Button>
         </section>
       )}
 
@@ -131,7 +148,10 @@ export function AgreementDocumentView({
 
       {'contentHash' in document && document.contentHash != null && (
         <Typography as="p" variant="text-xs" color="muted" className={styles.hash}>
-          {copy.hashLabel}: <bdi>{document.contentHash}</bdi>
+          <Icon name="search-focus" size="sm" decorative />
+          <span>
+            {copy.hashLabel}: <bdi className={styles.mono}>{document.contentHash}</bdi>
+          </span>
         </Typography>
       )}
     </div>

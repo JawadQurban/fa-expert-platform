@@ -1,4 +1,5 @@
-/* The frozen agreement document — layout-only, token-only (DC-04/DC-23). */
+/* The frozen agreement document (redesign `.v2-srdoc-f`, `.v2-tiles2`,
+   `.v2-srhash`) — layout-only, token-only (DC-04/DC-23). */
 
 .document {
   display: flex;
@@ -10,6 +11,42 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
+}
+
+/* The file row: a file tile, the name and version line, and the open button. */
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.fileText {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.fileText > * {
+  margin: 0;
+}
+
+.fileMeta {
+  display: flex;
+  flex-direction: column;
+}
+
+.fileMeta > * {
+  margin: 0;
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
 }
 
 .section {
@@ -26,8 +63,8 @@
 
 .entries {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--fads-sys-space-stack-xs);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--fads-ref-space-3);
   margin: 0;
 }
 
@@ -35,10 +72,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  padding: var(--fads-sys-space-inset-sm);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
   border-radius: var(--fads-sys-radius-md);
   background-color: var(--fads-sys-color-background-subtle);
   overflow-wrap: anywhere;
+}
+
+.entry dd :where(span) {
+  font-weight: var(--fads-ref-font-weight-semibold);
 }
 
 .entry dt,
@@ -47,6 +90,14 @@
 }
 
 .hash {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }

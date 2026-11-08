@@ -15,6 +15,9 @@ import styles from './ApplicationSectionsReview.module.css';
  * Fields inside the AI analysis scope carry a visible marker so the manager can
  * see which answers the advisory panel read (J-05/F4/AC-1) — the marker is
  * informational and never changes the field's own weight in the score.
+ *
+ * Redesign (`.v2-sdl is-2`): the answers sit two to a row, label over a
+ * semibold value; a qualitative answer takes the full row.
  */
 /**
  * A section's answers — and, for a repeatable section holding more than one
@@ -60,7 +63,11 @@ function FieldList({
   return (
     <dl className={styles.fields}>
       {fields.map((field) => (
-        <div key={field.id} className={styles.field}>
+        <div
+          key={field.id}
+          className={styles.field}
+          data-wide={field.qualitative === true || undefined}
+        >
           <dt className={styles.term}>
             <Typography as="span" variant="text-sm" color="muted">
               {field.label[locale] ?? field.label.ar}
@@ -77,7 +84,7 @@ function FieldList({
                 {content.form.emptyValue}
               </Typography>
             ) : (
-              <Typography as="span" variant="text-md">
+              <Typography as="span" variant="text-md" weight="semibold">
                 {field.value}
               </Typography>
             )}

@@ -1,29 +1,76 @@
-/* J-20 review history — layout-only, token-only (DC-04/DC-23). */
+/* J-20 review history (redesign `.v2-rounds`) — layout-only, token-only
+   (DC-04/DC-23). */
+
+.log {
+  display: flex;
+  flex-direction: column;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.heading {
+  margin: 0;
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border-start-start-radius: var(--fads-sys-radius-md);
+  border-start-end-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
 
 .rounds {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
   margin: 0;
-  padding: 0;
+  padding-block: var(--fads-ref-space-1);
+  padding-inline: var(--fads-ref-space-4);
   list-style: none;
 }
 
 .round {
+  display: grid;
+  grid-template-columns: var(--fads-ref-space-3) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-4);
+}
+
+.round + .round {
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* The timeline dot, ringed in the brand tint. */
+.dot {
+  inline-size: var(--fads-ref-space-3);
+  block-size: var(--fads-ref-space-3);
+  margin-block-start: var(--fads-ref-space-1);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-ref-primary-600);
+  box-shadow: 0 0 0 var(--fads-ref-space-1) var(--fads-ref-primary-50);
+}
+
+.roundBody {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  padding: var(--fads-sys-space-inset-sm);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-ref-primary-25);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.roundBody > p {
+  margin: 0;
 }
 
 .roundHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+.file {
+  max-inline-size: 16rem;
+  overflow-wrap: anywhere;
 }
 
 /* The note is the whole reason a new round exists, so it is set apart. */
@@ -31,6 +78,31 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  padding-inline-start: var(--fads-sys-space-inset-sm);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
+  margin-block-start: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border-inline-start: 3px solid var(--fads-sys-alert-border-tinted-warning);
+  border-radius: var(--fads-sys-radius-sm);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.note > p {
+  margin: 0;
+}
+
+.footnote {
+  margin: 0;
+  padding-block: 0 var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+}
+
+@media (max-width: 40rem) {
+  .round {
+    grid-template-columns: var(--fads-ref-space-3) minmax(0, 1fr);
+  }
+
+  .file {
+    grid-column: 2;
+    max-inline-size: none;
+  }
 }

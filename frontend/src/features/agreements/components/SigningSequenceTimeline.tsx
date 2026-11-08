@@ -16,6 +16,10 @@ import { formatDate, formatNumber } from '../../../shared/formatting';
  *
  * There is no rejected state here — J-10/F3/AC-6 removed rejection from this
  * stage entirely, and the contract has no value to render for it.
+ *
+ * Redesign (`.v2-srvseq`): ruled rows joined by a connector, the position in a
+ * circle that fills once the person has acted, the signer/reviewer chip beside
+ * the name and the state chip on the end side.
  */
 const STATE_VARIANT: Readonly<Record<SigningMemberState, TagVariant>> = {
   waiting: 'neutral',
@@ -52,15 +56,21 @@ export function SigningSequenceTimeline({
             </span>
 
             <span className={styles.body}>
-              <Typography as="span" variant="text-md" weight="medium">
-                {member.name}
-                {member.approverId === viewerApproverId && (
-                  <Typography as="span" variant="text-sm" color="muted">
-                    {' '}
-                    ({copy.you})
-                  </Typography>
-                )}
-              </Typography>
+              <span className={styles.identity}>
+                <Typography as="span" variant="text-md" weight="semibold">
+                  {member.name}
+                  {member.approverId === viewerApproverId && (
+                    <Typography as="span" variant="text-sm" color="muted">
+                      {' '}
+                      ({copy.you})
+                    </Typography>
+                  )}
+                </Typography>
+                {/* Signer vs reviewer decides what this person can do on their turn. */}
+                <Tag variant={member.isSigner ? 'information' : 'neutral'} size="sm" outline>
+                  {member.isSigner ? copy.signerTag : copy.reviewerTag}
+                </Tag>
+              </span>
               <Typography as="span" variant="text-sm" color="muted">
                 {localized(member.roleTitle, locale)}
               </Typography>
@@ -72,10 +82,6 @@ export function SigningSequenceTimeline({
             </span>
 
             <span className={styles.state}>
-              {/* Signer vs reviewer decides what this person can do on their turn. */}
-              <Tag variant={member.isSigner ? 'information' : 'neutral'} size="sm" outline>
-                {member.isSigner ? copy.signerTag : copy.reviewerTag}
-              </Tag>
               <Tag variant={STATE_VARIANT[member.state]} size="sm">
                 {copy.states[member.state]}
               </Tag>

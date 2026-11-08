@@ -1,9 +1,9 @@
 import { Button, Icon, Typography } from '@ds/primitives';
-import { ItemIcon } from '@ds/composite';
 import type { Locale } from '@/types';
 import type { ScreeningContent } from '../screening.content';
 import type { ScreeningAttachmentDto } from '../screening.types';
 import { apiUrl } from '../../../shared/services/apiClient';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './ScreeningAttachments.module.css';
 import { formatNumber } from '../../../shared/formatting';
 
@@ -14,6 +14,9 @@ import { formatNumber } from '../../../shared/formatting';
  * `previewUrl === null` is an honest, explicit state, not a broken link:
  * document storage is unresolved (`G26`), so the control is disabled with a
  * visible explanation rather than pointing at a URL that does not exist.
+ *
+ * Redesign (`.v2-sfiles`): ruled file rows, each led by a document tile, with
+ * «معاينة» as a small secondary button on the end side.
  */
 function formatSize(kb: number, locale: Locale): string {
   return formatNumber(kb, locale);
@@ -40,11 +43,10 @@ export function ScreeningAttachments({
     <ul className={styles.list} aria-label={content.attachments.heading}>
       {attachments.map((attachment) => (
         <li key={attachment.id} className={styles.item}>
-          {/* The same tinted badge every other file row in the product uses
-              — a document should look like a document wherever staff meet it. */}
-          <ItemIcon contained icon={<Icon name="note-01" size="md" tone="primary" decorative />} />
+          {/* A document should look like a document wherever staff meet it. */}
+          <IconTile icon="note-01" tone="error" />
           <span className={styles.body}>
-            <Typography as="span" variant="text-md" weight="medium">
+            <Typography as="span" variant="text-md" weight="semibold">
               {attachment.type[locale] ?? attachment.type.ar}
             </Typography>
             <Typography as="span" variant="text-sm" color="muted">
@@ -58,7 +60,12 @@ export function ScreeningAttachments({
                 {content.attachments.unavailable}
               </Typography>
             ) : (
-              <Button variant="tertiary" size="sm" href={apiUrl(attachment.previewUrl)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                href={apiUrl(attachment.previewUrl)}
+                iconStart={<Icon name="search-01" size="sm" decorative />}
+              >
                 {content.attachments.preview}
               </Button>
             )}
