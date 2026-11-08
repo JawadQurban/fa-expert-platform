@@ -1,17 +1,40 @@
-/* EH-TP-07 My Engagements — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-07 My Engagements (redesign `TR-Eng-*`) — layout-only, token-only
+   (DC-04/DC-23). The hero is the shared brand `PageHead`. */
 
-.header {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-ref-space-2);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
+  gap: var(--fads-sys-space-stack-lg);
 }
 
 .block {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
+}
+
+/* The section's intro line, led by an icon tile (`.v2-intro`). */
+.blockHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+}
+
+.blockText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+/* Programmatic focus target after an answer — see PageHead.module.css. */
+.focusTarget:focus {
+  outline: none;
+}
+
+.emptyCard {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
 }
 
 .list {

@@ -1,23 +1,18 @@
-/* J-18 offer card — layout-only, token-only (DC-04/DC-23). */
+/* J-18 offer card and confirmed engagement card (redesign `.v2-offer`,
+   `.v2-eng2`, `.v2-mat`) — layout-only, token-only (DC-04/DC-23). The DS Card
+   wraps its children, so each card's layout lives on the inner wrapper. */
 
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-md);
+  padding: 0;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
 }
 
 .headings {
   display: flex;
+  flex: 1 1 14rem;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  flex: 1 1 14rem;
   min-inline-size: 0;
 }
 
@@ -25,10 +20,110 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--fads-sys-space-inline-sm);
+  margin-block-start: var(--fads-ref-space-1);
 }
 
-.actions {
+/* ── Offer: main | side ──────────────────────────────────────────────────── */
+
+.offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+}
+
+.offerMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding: var(--fads-ref-space-5);
+  min-inline-size: 0;
+}
+
+.top {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+.number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--fads-ref-space-6);
+  block-size: var(--fads-ref-space-6);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.offerSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  padding: var(--fads-ref-space-5);
+  border-inline-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-start-end-radius: var(--fads-sys-radius-lg);
+  border-end-end-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+}
+
+/* ── Confirmed engagement ────────────────────────────────────────────────── */
+
+.engagement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  padding: var(--fads-ref-space-5);
+}
+
+.engagementHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--fads-sys-space-inline-md);
+}
+
+.material {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.materialHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.materialUpload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+}
+
+@media (max-width: 64rem) {
+  .offer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .offerSide {
+    border-inline-start: 0;
+    border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+    border-start-end-radius: 0;
+    border-end-start-radius: var(--fads-sys-radius-lg);
+  }
 }
