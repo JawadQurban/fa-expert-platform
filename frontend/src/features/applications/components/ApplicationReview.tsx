@@ -1,5 +1,6 @@
 import { Alert, Card } from '@ds/composite';
 import { Button, Tag, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ApplicationService } from '../application.types';
 import type {
@@ -26,7 +27,11 @@ import {
 } from '../applicationValidation';
 import { choiceLabel, choiceList } from '../fieldChoices';
 import type { NewApplicationContent } from '../newApplication.content';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './ApplicationReview.module.css';
+
+/** A flat section with more answers than this reads better across the row. */
+const WIDE_SECTION_FIELDS = 6;
 
 function displayValue(
   field: ApplicationFieldSchema,
@@ -126,24 +131,6 @@ export function ApplicationReview({
     return '';
   };
 
-  const missingLabels = [
-    ...Object.keys(completeness.fieldErrors).map((key) => {
-      const { entryId, fieldId } = splitEntryKey(key);
-      const field = schema.fields.find((candidate) => candidate.id === fieldId);
-      return field == null ? fieldId : `${entryPrefix(entryId)}${fieldLabel(field, locale)}`;
-    }),
-    // A per-entry attachment keys `ruleId::entryId` — rule first, entry second.
-    ...completeness.missingAttachmentRuleIds.map((key) => {
-      const { entryId: head, fieldId: tail } = splitEntryKey(key);
-      const rule = schema.attachments.find((candidate) => candidate.id === (head ?? tail));
-      return rule == null
-        ? key
-        : `${entryPrefix(head == null ? null : tail)}${content.validation.missingAttachment(
-            ruleLabel(rule, locale)
-          )}`;
-    }),
-  ];
-
   const editButton = (step: string, describes: string) => (
     <Button
       variant="tertiary"
@@ -155,6 +142,56 @@ export function ApplicationReview({
     </Button>
   );
 
+  /*
+   * Each missing item names the step that fixes it, so the list can take the
+   * applicant there and the section's card can be marked (J-Review-Missing).
+   */
+  const missingItems: readonly { label: string; step: string | null }[] = [
+    ...Object.keys(completeness.fieldErrors).map((key) => {
+      const { entryId, fieldId } = splitEntryKey(key);
+      const field = schema.fields.find((candidate) => candidate.id === fieldId);
+      return field == null
+        ? { label: fieldId, step: null }
+        : {
+            label: `${entryPrefix(entryId)}${fieldLabel(field, locale)}`,
+            step: `section:${field.sectionId}`,
+          };
+    }),
+    // A per-entry attachment keys `ruleId::entryId` — rule first, entry second.
+    ...completeness.missingAttachmentRuleIds.map((key) => {
+      const { entryId: head, fieldId: tail } = splitEntryKey(key);
+      const rule = schema.attachments.find((candidate) => candidate.id === (head ?? tail));
+      return rule == null
+        ? { label: key, step: null }
+        : {
+            label: `${entryPrefix(head == null ? null : tail)}${content.validation.missingAttachment(
+              ruleLabel(rule, locale)
+            )}`,
+            step: rule.perEntryOf == null ? 'attachments' : `section:${rule.perEntryOf}`,
+          };
+    }),
+  ];
+  const stepsMissing = new Set(missingItems.map((item) => item.step));
+
+  /** A review card's header: icon tile, title, a missing mark, Edit. */
+  const cardHeader = (step: string, title: string, icon: IconName) => (
+    <div className={styles.groupHeader}>
+      <IconTile
+        icon={stepsMissing.has(step) ? 'alert-circle' : icon}
+        tone={stepsMissing.has(step) ? 'error' : 'primary'}
+      />
+      <Typography as="h3" variant="text-lg" weight="bold" className={styles.groupTitle}>
+        {title}
+      </Typography>
+      {stepsMissing.has(step) && (
+        <Tag variant="error" size="xs">
+          {content.fieldGroup.needsFix}
+        </Tag>
+      )}
+      {editButton(step, title)}
+    </div>
+  );
+
   return (
     <div className={styles.review}>
       <Typography as="p" variant="text-md" color="muted">
@@ -162,151 +199,183 @@ export function ApplicationReview({
       </Typography>
 
       {!completeness.valid && (
-        <Alert tone="warning" title={content.review.missingTitle}>
+        <Alert tone="error" title={content.review.missingTitle}>
           <ul className={styles.missingList}>
-            {missingLabels.map((label) => (
-              <li key={label}>{label}</li>
+            {missingItems.map((item) => (
+              <li key={item.label}>
+                {item.step == null ? (
+                  item.label
+                ) : (
+                  <Button
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => onEditStep(item.step as string)}
+                  >
+                    {item.label}
+                  </Button>
+                )}
+              </li>
             ))}
           </ul>
         </Alert>
       )}
 
-      <Card effect="stroke" className={styles.group}>
-        <div className={styles.groupHeader}>
-          <Typography as="h3" variant="text-lg" weight="bold">
-            {content.review.servicesTitle}
-          </Typography>
-          {editButton('services', content.review.servicesTitle)}
-        </div>
-        <div className={styles.serviceTags}>
-          {services.map((service) => (
-            <Tag key={service} variant="information" size="sm">
-              {content.services[service]}
-            </Tag>
-          ))}
-        </div>
-      </Card>
-
-      {orderedSections(schema).map((section) => {
-        const title = sectionTitle(section, locale);
-        const header = (
-          <div className={styles.groupHeader}>
-            <Typography as="h3" variant="text-lg" weight="bold">
-              {title}
-            </Typography>
-            {editButton(`section:${section.id}`, title)}
+      <div className={styles.grid}>
+        <Card effect="stroke" className={styles.group} data-wide>
+          <div className={styles.frame}>
+            {cardHeader('services', content.review.servicesTitle, 'task-done-01')}
+            <div className={styles.groupBody}>
+              <div className={styles.serviceTags}>
+                {services.map((service) => (
+                  <Tag key={service} variant="information" size="sm">
+                    {content.services[service]}
+                  </Tag>
+                ))}
+              </div>
+            </div>
           </div>
-        );
+        </Card>
 
-        // A repeatable section lists EVERY entry in full. A summary that
-        // showed only the first would hide exactly what the applicant added.
-        if (section.repeatable != null) {
-          const sectionEntries = entries[section.id] ?? [];
-          const rules = entryAttachmentRules(schema, section.id, services);
-          return (
-            <Card key={section.id} effect="stroke" className={styles.group}>
-              {header}
-              {sectionEntries.length === 0 ? (
-                <Typography as="p" variant="text-md" color="muted">
-                  {content.repeatable.empty}
-                </Typography>
-              ) : (
-                sectionEntries.map((entry, index) => (
-                  <div key={entry.entryId} className={styles.entry}>
-                    <Typography as="h4" variant="text-md" weight="bold">
-                      {entryTitle(section, locale, index)}
-                    </Typography>
-                    <dl className={styles.rows}>
-                      {readFields(section.id, entry.values).map((field) => (
-                        <div key={field.id} className={styles.row}>
-                          <dt>{fieldLabel(field, locale)}</dt>
-                          <dd>{answer(field, entry.values)}</dd>
+        {orderedSections(schema).map((section) => {
+          const title = sectionTitle(section, locale);
+          const step = `section:${section.id}`;
+          const header = cardHeader(step, title, 'note-01');
+
+          // A repeatable section lists EVERY entry in full. A summary that
+          // showed only the first would hide exactly what the applicant added.
+          if (section.repeatable != null) {
+            const sectionEntries = entries[section.id] ?? [];
+            const rules = entryAttachmentRules(schema, section.id, services);
+            return (
+              <Card
+                key={section.id}
+                effect="stroke"
+                className={styles.group}
+                data-missing={stepsMissing.has(step) || undefined}
+              >
+                <div className={styles.frame}>
+                  {header}
+                  <div className={styles.groupBody}>
+                    {sectionEntries.length === 0 ? (
+                      <Typography as="p" variant="text-md" color="muted">
+                        {content.repeatable.empty}
+                      </Typography>
+                    ) : (
+                      sectionEntries.map((entry, index) => (
+                        <div key={entry.entryId} className={styles.entry}>
+                          <Typography as="h4" variant="text-md" weight="bold">
+                            {entryTitle(section, locale, index)}
+                          </Typography>
+                          <dl className={styles.rows}>
+                            {readFields(section.id, entry.values).map((field) => (
+                              <div key={field.id} className={styles.row}>
+                                <dt>{fieldLabel(field, locale)}</dt>
+                                <dd>{answer(field, entry.values)}</dd>
+                              </div>
+                            ))}
+                            {rules.map((rule) => {
+                              const ruleFiles = entryAttachments(
+                                attachments,
+                                rule.id,
+                                entry.entryId,
+                                index
+                              );
+                              return (
+                                <div key={rule.id} className={styles.row}>
+                                  <dt>{ruleLabel(rule, locale)}</dt>
+                                  <dd>
+                                    {ruleFiles.length === 0 ? (
+                                      content.review.notProvided
+                                    ) : (
+                                      <ul className={styles.fileList}>
+                                        {ruleFiles.map((file) => (
+                                          <li key={file.id}>
+                                            <bdi>{file.fileName}</bdi>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </dd>
+                                </div>
+                              );
+                            })}
+                          </dl>
                         </div>
-                      ))}
-                      {rules.map((rule) => {
-                        const ruleFiles = entryAttachments(
-                          attachments,
-                          rule.id,
-                          entry.entryId,
-                          index
-                        );
-                        return (
-                          <div key={rule.id} className={styles.row}>
-                            <dt>{ruleLabel(rule, locale)}</dt>
-                            <dd>
-                              {ruleFiles.length === 0 ? (
-                                content.review.notProvided
-                              ) : (
-                                <ul className={styles.fileList}>
-                                  {ruleFiles.map((file) => (
-                                    <li key={file.id}>
-                                      <bdi>{file.fileName}</bdi>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </dd>
-                          </div>
-                        );
-                      })}
-                    </dl>
+                      ))
+                    )}
                   </div>
-                ))
-              )}
+                </div>
+              </Card>
+            );
+          }
+
+          const fields = readFields(section.id, values);
+          if (fields.length === 0) {
+            return null;
+          }
+          return (
+            <Card
+              key={section.id}
+              effect="stroke"
+              className={styles.group}
+              data-wide={fields.length > WIDE_SECTION_FIELDS || undefined}
+              data-missing={stepsMissing.has(step) || undefined}
+            >
+              <div className={styles.frame}>
+                {header}
+                <div className={styles.groupBody}>
+                  <dl className={styles.grid3}>
+                    {fields.map((field) => (
+                      <div key={field.id} className={styles.cellRow}>
+                        <dt>{fieldLabel(field, locale)}</dt>
+                        <dd>{answer(field, values)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </div>
             </Card>
           );
-        }
+        })}
 
-        const fields = readFields(section.id, values);
-        if (fields.length === 0) {
-          return null;
-        }
-        return (
-          <Card key={section.id} effect="stroke" className={styles.group}>
-            {header}
-            <dl className={styles.rows}>
-              {fields.map((field) => (
-                <div key={field.id} className={styles.row}>
-                  <dt>{fieldLabel(field, locale)}</dt>
-                  <dd>{answer(field, values)}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
-        );
-      })}
-
-      <Card effect="stroke" className={styles.group}>
-        <div className={styles.groupHeader}>
-          <Typography as="h3" variant="text-lg" weight="bold">
-            {content.review.attachmentsTitle}
-          </Typography>
-          {editButton('attachments', content.review.attachmentsTitle)}
-        </div>
-        <dl className={styles.rows}>
-          {visibleAttachmentRules(schema, services).map((rule) => {
-            const ruleFiles = attachments.filter((attachment) => attachment.ruleId === rule.id);
-            return (
-              <div key={rule.id} className={styles.row}>
-                <dt>{ruleLabel(rule, locale)}</dt>
-                <dd>
-                  {ruleFiles.length === 0 ? (
-                    content.review.notProvided
-                  ) : (
-                    <ul className={styles.fileList}>
-                      {ruleFiles.map((file) => (
-                        <li key={file.id}>
-                          <bdi>{file.fileName}</bdi>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      </Card>
+        <Card
+          effect="stroke"
+          className={styles.group}
+          data-wide
+          data-missing={stepsMissing.has('attachments') || undefined}
+        >
+          <div className={styles.frame}>
+            {cardHeader('attachments', content.review.attachmentsTitle, 'upload-01')}
+            <div className={styles.groupBody}>
+              <dl className={styles.rows}>
+                {visibleAttachmentRules(schema, services).map((rule) => {
+                  const ruleFiles = attachments.filter(
+                    (attachment) => attachment.ruleId === rule.id
+                  );
+                  return (
+                    <div key={rule.id} className={styles.row}>
+                      <dt>{ruleLabel(rule, locale)}</dt>
+                      <dd>
+                        {ruleFiles.length === 0 ? (
+                          content.review.notProvided
+                        ) : (
+                          <ul className={styles.fileList}>
+                            {ruleFiles.map((file) => (
+                              <li key={file.id}>
+                                <bdi>{file.fileName}</bdi>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
