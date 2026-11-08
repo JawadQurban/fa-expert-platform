@@ -1,4 +1,6 @@
-/* P-05 approval timeline (J-09/F4) — layout-only, token-only (DC-04/DC-23). */
+/* P-05 approval timeline (J-09/F4, SR-Com-Vote-v2) — layout-only, token-only
+   (DC-04/DC-23). Numbered, ruled rows; the current turn on a tint with an
+   accent on its start edge (and a thicker rule), never colour alone. */
 
 .wrapper {
   display: flex;
@@ -12,7 +14,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
 }
 
 .item {
@@ -20,16 +21,20 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--fads-sys-space-inline-md);
-  padding: var(--fads-sys-space-inset-sm);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-sys-color-background-default);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-sys-space-inset-sm);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-sys-border-width-thick) solid transparent;
 }
 
-/* The current turn is emphasised by a thicker border, not by colour alone. */
+.item:first-child {
+  border-block-start: 0;
+}
+
+/* The current turn: tinted, with an accent on its start edge. */
 .item[data-state='current'] {
-  border-width: var(--fads-sys-border-width-thick);
-  border-color: var(--fads-sys-color-primary);
+  border-inline-start-color: var(--fads-sys-color-primary);
+  background-color: var(--fads-ref-primary-25);
 }
 
 .position {
@@ -60,13 +65,17 @@
   gap: var(--fads-ref-space-1);
 }
 
-.note {
-  padding-block-start: var(--fads-ref-space-1);
-}
-
 .state {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--fads-ref-space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--fads-ref-space-1) var(--fads-sys-space-inline-sm);
+}
+
+/* A member's note sits under the row as a quote (SR-Com-Changes-v2). */
+.note {
+  padding-block: var(--fads-ref-space-1);
+  padding-inline-start: var(--fads-sys-space-inset-sm);
+  border-inline-start: var(--fads-sys-border-width-thick) solid var(--fads-sys-color-border-default);
 }

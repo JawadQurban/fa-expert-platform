@@ -25,6 +25,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { RecordHead } from '../../shared/workspace/RecordHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import styles from './CommitteeDecisionPage.module.css';
 
 /**
@@ -146,6 +147,7 @@ export default function CommitteeDecisionPage() {
       <PageLoadError
         title={copy.title}
         body={copy.body}
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
         onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         action={
@@ -173,7 +175,9 @@ export default function CommitteeDecisionPage() {
     );
 
   return (
-    <WorkspacePage labelledBy="eh-committee-title">
+    // The brand hero is itself a region named by the <h1>; the page region
+    // takes the stage name so the two landmarks stay distinct.
+    <WorkspacePage label={content.eyebrow}>
       <Breadcrumbs
         items={[
           { label: content.inboxCrumb, href: expertHubPaths.internalApplications },
@@ -187,10 +191,18 @@ export default function CommitteeDecisionPage() {
       />
 
       <RecordHead
+        tone="brand"
         titleId="eh-committee-title"
+        eyebrow={content.eyebrow}
         title={detail.applicantName}
         person={detail.applicantName}
-        meta={[<bdi>{detail.reference}</bdi>, content.eyebrow]}
+        facts={[
+          {
+            id: 'reference',
+            label: content.referenceLabel,
+            value: <bdi>{detail.reference}</bdi>,
+          },
+        ]}
       />
 
       {submitError != null && (
@@ -248,10 +260,17 @@ export default function CommitteeDecisionPage() {
             onSubmit={handleFormation}
           />
         ) : (
-          <Panel shape="inline" title={content.formation.heading} titleId="eh-committee-formation">
-            <Alert tone="info" surface="tinted" role="status">
-              {content.decision.notYourTurnBody}
-            </Alert>
+          <Panel
+            title={content.formation.heading}
+            titleId="eh-committee-formation"
+            icon="task-daily-01"
+          >
+            <div className={styles.gate} role="status">
+              <IconTile icon="task-daily-01" tone="info" size="lg" />
+              <Typography as="p" variant="text-sm" color="muted">
+                {content.decision.notYourTurnBody}
+              </Typography>
+            </div>
           </Panel>
         )
       ) : (
@@ -275,15 +294,23 @@ export default function CommitteeDecisionPage() {
                 onSubmit={handleDecision}
               />
             ) : (
-              <Panel shape="inline" title={content.decision.heading} titleId="eh-committee-turn">
-                <Alert
-                  tone="info"
-                  surface="tinted"
-                  title={content.decision.notYourTurnTitle}
-                  role="status"
-                >
-                  {content.decision.notYourTurnBody}
-                </Alert>
+              /* SR-Com-NotTurn-v2 — «قرارك» as an empty state. */
+              <Panel
+                title={content.decision.heading}
+                titleId="eh-committee-turn"
+                icon="task-edit-01"
+              >
+                <div className={styles.gate} role="status">
+                  <IconTile icon="task-daily-01" tone="info" size="lg" />
+                  <div className={styles.gateText}>
+                    <Typography as="p" variant="text-md" weight="bold">
+                      {content.decision.notYourTurnTitle}
+                    </Typography>
+                    <Typography as="p" variant="text-sm" color="muted">
+                      {content.decision.notYourTurnBody}
+                    </Typography>
+                  </div>
+                </div>
               </Panel>
             ))}
 

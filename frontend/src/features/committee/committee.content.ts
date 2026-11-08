@@ -24,6 +24,8 @@ export interface CommitteeContent {
   /** The breadcrumb's first level — the inbox, named as the header names it. */
   readonly inboxCrumb: string;
   readonly eyebrow: string;
+  /** SR-Com-*-v2 — the label of the reference in the record hero. */
+  readonly referenceLabel: string;
   readonly context: {
     readonly heading: string;
     readonly description: string;
@@ -160,6 +162,7 @@ const ar: CommitteeContent = {
   backToInbox: 'العودة إلى صندوق الطلبات',
   inboxCrumb: 'صندوق الطلبات',
   eyebrow: 'لجنة الاعتماد',
+  referenceLabel: 'رقم الطلب',
   context: {
     heading: 'نتائج المراحل السابقة',
     description:
@@ -317,6 +320,7 @@ const en: CommitteeContent = {
   backToInbox: 'Back to the application inbox',
   inboxCrumb: 'Application inbox',
   eyebrow: 'Approval committee',
+  referenceLabel: 'Application number',
   context: {
     heading: 'Results from earlier stages',
     description:

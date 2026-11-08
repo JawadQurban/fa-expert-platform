@@ -1,43 +1,46 @@
-/* J-09/F3 combined results — layout-only, token-only (DC-04/DC-23). */
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-}
+/* J-09/F3 combined results («نتائج المراحل السابقة», SR-Com-Form-v2) —
+   layout-only, token-only (DC-04/DC-23). One ruled row per service: the
+   service and its exemption tag, then the screening and interview figures. */
 
 .grid {
-  display: grid;
-  gap: var(--fads-sys-space-stack-sm);
+  display: flex;
+  flex-direction: column;
 }
 
 .service {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: var(--fads-sys-space-stack-xs) var(--fads-sys-space-inline-lg);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.service:first-child {
+  border-block-start: 0;
 }
 
 .serviceHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--fads-sys-space-inline-sm);
 }
 
 .figures {
   margin: 0;
   display: grid;
-  gap: var(--fads-sys-space-stack-xs);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-sys-space-stack-xs) var(--fads-sys-space-inline-md);
 }
 
 .figure {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
+  padding: var(--fads-sys-space-inset-sm);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
 .figure dt,
@@ -45,13 +48,8 @@
   margin: 0;
 }
 
-@media (min-width: 48rem) {
-  .grid {
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  }
-
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--fads-sys-space-inline-md);
+@media (max-width: 47.98rem) {
+  .service {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
