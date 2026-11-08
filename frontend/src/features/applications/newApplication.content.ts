@@ -46,6 +46,10 @@ export interface NewApplicationContent {
     readonly review: string;
   };
   /** Repeatable groups — the nouns themselves come from the schema. */
+  /** A section's field group: its header tag while a field holds an error. */
+  readonly fieldGroup: {
+    readonly needsFix: string;
+  };
   readonly repeatable: {
     readonly remove: string;
     readonly removeLabel: (entry: string) => string;
@@ -238,6 +242,9 @@ const ar: NewApplicationContent = {
     services: 'اختر ما تتقدّم له',
     attachments: 'أرفق مستنداتك',
     review: 'راجع وأرسل',
+  },
+  fieldGroup: {
+    needsFix: 'يحتاج تصحيح',
   },
   repeatable: {
     remove: 'إزالة',
@@ -436,6 +443,9 @@ const en: NewApplicationContent = {
     services: 'Choose what you are applying for',
     attachments: 'Attach your documents',
     review: 'Review and submit',
+  },
+  fieldGroup: {
+    needsFix: 'Needs correction',
   },
   repeatable: {
     remove: 'Remove',
