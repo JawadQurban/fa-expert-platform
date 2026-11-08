@@ -30,3 +30,111 @@
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
 }
+
+/* ── Redesign (S13) — additive classes shared by both entitlement pages ──────
+   Added once, here, so neither module edits this file. Nothing above changes. */
+
+/* Trainer page (TR-Ent): the space between the brand hero and the register. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+}
+
+/* TR-Ent: the ERP source statement under the hero (`.v2-alert-box`). */
+.infoBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-information-border-light);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-raised);
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.infoBoxIcon {
+  flex: none;
+  color: var(--fads-sys-tag-information-text);
+}
+
+/* TR-Ent: the "no dispute route" line under the card (`.v2-foot-note`). */
+.footNote {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+/* ENT-List: the record count at the end of the toolbar (`.v2-scount`). */
+.toolbarCount {
+  margin-inline-start: auto;
+  align-self: center;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+/* ENT-List: the trainer cell — initials, then the name (`.v2-who`). */
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* ENT-List: an amount in tabular figures (`.v2-amt2`). */
+.amount {
+  color: var(--fads-sys-color-text-default);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* ENT-List: a value not set yet (`.v2-na`). */
+.notSet {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  white-space: nowrap;
+}
+
+/* ENT-List: the linkage as a three-step chain — PO → agreement → programme
+   (`.v2-chain`). Each step is ok or missing; the separator is decorative. */
+.chain {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+}
+
+.chainStep {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  padding-block: 0;
+  padding-inline: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-pill);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.chainStep[data-state='ok'] {
+  background-color: var(--fads-sys-tag-success-bg);
+  color: var(--fads-sys-tag-success-text);
+}
+
+.chainStep[data-state='missing'] {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-error-border-light);
+  background-color: var(--fads-sys-tag-error-bg);
+  color: var(--fads-sys-tag-error-text);
+}
+
+.chainSeparator {
+  display: inline-flex;
+  color: var(--fads-sys-color-border-strong);
+}
