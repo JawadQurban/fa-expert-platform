@@ -85,6 +85,14 @@ export interface NotificationsContent {
     readonly cancel: string;
     readonly versionLine: (version: number, name: string, date: string) => string;
     readonly statuses: Readonly<Record<'draft' | 'approved', string>>;
+    readonly notesLabel: string;
+    /** The tile beside each template: one template, two languages. */
+    readonly bilingualMark: string;
+    /** Visible row actions; the accessible name stays `edit(code)` / `approve(code)`. */
+    readonly editShort: string;
+    readonly approveShort: string;
+    readonly arabicGroup: string;
+    readonly englishGroup: string;
   };
 
   readonly sla: {
@@ -248,6 +256,12 @@ const ar: NotificationsContent = {
     cancel: 'إلغاء',
     versionLine: (version, name, date) => `الإصدار ${arNumber(version)} — ${name} في ${date}`,
     statuses: { draft: 'مسوّدة', approved: 'معتمد' },
+    notesLabel: 'ملاحظات عن القوالب',
+    bilingualMark: 'AR·EN',
+    editShort: 'تعديل',
+    approveShort: 'اعتماد',
+    arabicGroup: 'العربية',
+    englishGroup: 'English',
   },
 
   sla: {
@@ -424,6 +438,12 @@ const en: NotificationsContent = {
     cancel: 'Cancel',
     versionLine: (version, name, date) => `Version ${version} — ${name} on ${date}`,
     statuses: { draft: 'Draft', approved: 'Approved' },
+    notesLabel: 'Notes on templates',
+    bilingualMark: 'AR·EN',
+    editShort: 'Edit',
+    approveShort: 'Approve',
+    arabicGroup: 'Arabic',
+    englishGroup: 'English',
   },
 
   sla: {

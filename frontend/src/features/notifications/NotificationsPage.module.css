@@ -158,6 +158,125 @@
   margin-inline-start: auto;
 }
 
+/* ── Message templates (ADM-Templates) ─────────────────────────────────── */
+
+/* The list alone, or the list beside its editor; they stack when narrow. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--fads-sys-space-inline-lg);
+}
+
+.split[data-open] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+}
+
+@media (max-width: 64rem) {
+  .split[data-open] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* One template per ruled row: its tile, its words, its status, its actions.
+   The one open in the editor is marked by a brand edge. */
+.templateRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-sys-space-inset-md);
+  padding-inline: var(--fads-sys-space-inset-md);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-sys-border-width-thick) solid transparent;
+}
+
+.templateRow:last-child {
+  border-block-end: 0;
+}
+
+.templateRow[data-selected] {
+  border-inline-start-color: var(--fads-ref-primary-600);
+  background-color: var(--fads-ref-primary-25);
+}
+
+.fileTile {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fads-ref-space-1);
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+}
+
+.templateRow[data-selected] .fileTile {
+  border-color: var(--fads-ref-primary-800);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.fileTileText {
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.templateText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 12rem;
+}
+
+.templateText p,
+.templateText h2 {
+  margin: 0;
+}
+
+/* A code is read character by character. */
+.code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* A quiet line led by an icon: a version, a help note. */
+.metaLine {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.rowActions {
+  display: flex;
+  flex: none;
+  gap: var(--fads-ref-space-2);
+}
+
+/* One group per language in the editor, each headed by its name. */
+.langGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  margin: 0;
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.langLegend {
+  padding-inline: var(--fads-ref-space-1);
+}
+
 /* ── Shared by the console screens ─────────────────────────────────────── */
 
 /* Workspace console rows — one ruled row per template or deadline, inside the
