@@ -374,7 +374,7 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
   it('J-15/F2/AC-1: the card carries the matrix rows and nothing else', async () => {
     renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
-    const card = screen.getByText(content.identityCard.heading).closest('div') as HTMLElement;
+    const card = screen.getByText(content.identityCard.heading).closest('section') as HTMLElement;
     for (const label of [
       // Notion «Identity Card Template Fields», 2026-09-29: front cover + the
       // inner panel's four groups.

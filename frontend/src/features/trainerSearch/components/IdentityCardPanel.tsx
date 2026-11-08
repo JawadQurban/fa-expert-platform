@@ -12,6 +12,7 @@ import type { TrainerSearchContent } from '../trainerSearch.content';
 import { apiUrl } from '../../../shared/services/apiClient';
 import { formatDate } from '../../../shared/formatting';
 import { Panel } from '../../../shared/workspace/Panel';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import brandPattern from '@/assets/icons/background pattern.svg';
 import fullLogo from '@/assets/branding/full_logo-ar.svg';
 import {
@@ -154,7 +155,7 @@ export function IdentityCardPanel({
 
   const group = (heading: string, rows: readonly ReactNode[]) => (
     <section key={heading} aria-label={heading} className={styles.rows}>
-      <Typography as="h3" variant="text-sm" weight="bold">
+      <Typography as="h3" variant="text-sm" weight="bold" className={styles.groupHead}>
         {heading}
       </Typography>
       <dl className={styles.rows}>{rows}</dl>
@@ -210,12 +211,17 @@ export function IdentityCardPanel({
 
   return (
     <Panel>
-      <Typography as="h2" variant="text-md" weight="bold">
-        {copy.heading}
-      </Typography>
-      <Typography as="p" variant="text-sm" color="muted">
-        {copy.description}
-      </Typography>
+      <div className={styles.head}>
+        <IconTile icon="co-present" />
+        <div className={styles.headText}>
+          <Typography as="h2" variant="text-lg" weight="bold">
+            {copy.heading}
+          </Typography>
+          <Typography as="p" variant="text-sm" color="muted">
+            {copy.description}
+          </Typography>
+        </div>
+      </div>
 
       {cardBody(livePhoto)}
 
