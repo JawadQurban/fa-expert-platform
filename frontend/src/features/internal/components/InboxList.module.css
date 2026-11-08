@@ -33,3 +33,27 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* SR-Requests-v2 table cells. */
+.ref {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  white-space: nowrap;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.name {
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+}

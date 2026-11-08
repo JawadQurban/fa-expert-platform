@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EmptyState, ErrorState, Loading, Pagination } from '@ds/composite';
-import { Button, Icon, SearchBox, Select } from '@ds/primitives';
-import type { SelectOption } from '@ds/primitives';
+import { ContentSwitcher, EmptyState, ErrorState, Loading, Pagination } from '@ds/composite';
+import type { ContentSwitcherOption } from '@ds/composite';
+import { Button, Icon, SearchBox, Tag } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
@@ -37,9 +37,12 @@ import styles from './ApplicationInboxPage.module.css';
  * Hub API later). Sort/bulk are deferred (`G15`); search + status filter use the
  * approved P-11 pattern.
  *
- * Laid out as the approved Option B list screen: breadcrumb, head with the live
- * count, then ONE card holding the filter bar, the table and the paging row —
- * the list and what narrows it read as one object.
+ * Laid out as SR-Requests-v2: breadcrumb, the brand page hero with the
+ * register action, the status filter as a tab strip (the same `filters.status`,
+ * every inbox status, no per-status counts — the API has none), then ONE card
+ * holding the search toolbar with the live count, the table and the paging row.
+ * The toolbar is hidden when there is nothing to narrow: an empty inbox or a
+ * load failure.
  *
  * ⚠️ No «ترشيح متقدم» action (J-02 internal nomination). It has no backend, and
  * the self-service form it used to open files the application under the SIGNED-IN
@@ -124,7 +127,7 @@ export default function ApplicationInboxPage() {
     setPage(1);
   };
 
-  const statusOptions: SelectOption[] = [
+  const statusOptions: ContentSwitcherOption[] = [
     { value: 'all', label: inbox.filters.allOption },
     ...INBOX_STATUSES.map((status) => ({ value: status, label: content.statuses[status] })),
   ];
@@ -177,7 +180,7 @@ export default function ApplicationInboxPage() {
     if (result.items.length === 0) {
       return hasActiveInboxFilters(filters) ? (
         <EmptyState
-          icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
+          icon={<Icon name="search-remove" size="featured" tone="neutral" decorative />}
           title={inbox.noResults.title}
           description={inbox.noResults.body}
           action={
@@ -231,16 +234,22 @@ export default function ApplicationInboxPage() {
       </>
     ) : undefined;
 
+  /* Nothing to narrow: the toolbar would offer a search over an empty inbox,
+     or over a list that failed to load (SR-Requests-Empty / -Error). */
+  const showToolbar =
+    error == null && (result == null || result.items.length > 0 || hasActiveInboxFilters(filters));
+
   return (
     <WorkspacePage labelledBy="eh-inbox-title">
       <PageHead
+        tone="brand"
         titleId="eh-inbox-title"
         title={inbox.title}
         lead={inbox.subtitle}
-        summary={result != null ? inbox.countSummary(result.totalCount) : undefined}
         actions={
           <Button
             variant="primary"
+            onColor
             size="md"
             href={expertHubPaths.internalNominations}
             iconStart={<Icon name="add-circle" size="sm" decorative />}
@@ -259,56 +268,63 @@ export default function ApplicationInboxPage() {
         }
       />
 
+      {/* The status filter as a tab strip — the same `filters.status`. */}
+      <div className={styles.statusTabs}>
+        <ContentSwitcher
+          label={inbox.filters.statusLabel}
+          options={statusOptions}
+          value={filters.status}
+          onValueChange={(value) =>
+            handleFiltersChange({ ...filters, status: value as InboxFilters['status'] })
+          }
+        />
+      </div>
+
       <Panel
+        label={inbox.list.caption}
         flush={hasRows}
         footer={pagingRow}
         toolbar={
-          /* P-11 Filter Bar. */
-          <div className={styles.filters} role="search" aria-label={inbox.filters.regionLabel}>
-            <div className={styles.search}>
-              <SearchBox
-                label={inbox.filters.searchLabel}
-                placeholder={inbox.filters.searchPlaceholder}
-                size="md"
-                value={filters.search}
-                onChange={(event) =>
-                  handleFiltersChange({ ...filters, search: event.target.value })
-                }
-              />
-            </div>
-            <div className={styles.select}>
-              <Select
-                label={inbox.filters.statusLabel}
-                size="md"
-                options={statusOptions}
-                value={filters.status}
-                onValueChange={(value) =>
-                  handleFiltersChange({ ...filters, status: value as InboxFilters['status'] })
-                }
-              />
-            </div>
-            {hasActiveInboxFilters(filters) && (
-              <div className={styles.clear}>
-                <Button
-                  variant="tertiary"
-                  size="sm"
-                  onClick={() => handleFiltersChange(DEFAULT_INBOX_FILTERS)}
-                >
-                  {inbox.filters.clear}
-                </Button>
+          showToolbar ? (
+            /* P-11 Filter Bar. */
+            <div className={styles.filters} role="search" aria-label={inbox.filters.regionLabel}>
+              <div className={styles.search}>
+                <SearchBox
+                  label={inbox.filters.searchLabel}
+                  placeholder={inbox.filters.searchPlaceholder}
+                  size="md"
+                  value={filters.search}
+                  onChange={(event) =>
+                    handleFiltersChange({ ...filters, search: event.target.value })
+                  }
+                />
               </div>
-            )}
+              {result != null && (
+                <span className={styles.count} role="status">
+                  <Tag
+                    variant="neutral"
+                    size="md"
+                    iconStart={<Icon name="note-01" size="sm" decorative />}
+                  >
+                    {inbox.countSummary(result.totalCount)}
+                  </Tag>
+                </span>
+              )}
 
-            {/* What the list is narrowed BY — each piece removable on its own. */}
-            <div className={styles.activeChips}>
-              <ActiveFilterChips
-                chips={activeChips}
-                heading={inbox.filters.activeHeading}
-                removeLabel={(chip) => inbox.filters.removeFilter(chip.label, chip.value)}
-                onRemove={removeChip}
-              />
+              {/* What the list is narrowed BY — each piece removable on its own. */}
+              <div className={styles.activeChips}>
+                <ActiveFilterChips
+                  chips={activeChips}
+                  heading={inbox.filters.activeHeading}
+                  removeLabel={(chip) => inbox.filters.removeFilter(chip.label, chip.value)}
+                  onRemove={removeChip}
+                  clearLabel={inbox.filters.clear}
+                  onClearAll={() => handleFiltersChange(DEFAULT_INBOX_FILTERS)}
+                  layout="band"
+                />
+              </div>
             </div>
-          </div>
+          ) : undefined
         }
       >
         {listRegion()}

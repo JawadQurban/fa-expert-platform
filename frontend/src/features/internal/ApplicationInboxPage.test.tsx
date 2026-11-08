@@ -70,10 +70,10 @@ describe('EH-INT-02 — Application Inbox', () => {
     expect(within(table).getByText('EH-2026-00212')).toBeInTheDocument();
   });
 
-  it('filters by status through the Filter Bar (P-11)', async () => {
+  it('filters by status through the status tab strip (SR-Requests-v2)', async () => {
     const { user } = await renderInbox();
-    await user.click(screen.getByRole('combobox', { name: inbox.filters.statusLabel }));
-    await user.click(await screen.findByRole('option', { name: content.statuses.approved }));
+    const tabs = screen.getByRole('tablist', { name: inbox.filters.statusLabel });
+    await user.click(within(tabs).getByRole('tab', { name: content.statuses.approved }));
     const table = await screen.findByRole('table', { name: inbox.list.caption });
     // Only the approved applicant remains.
     expect(within(table).getByText('أ. طلال العنزي')).toBeInTheDocument();

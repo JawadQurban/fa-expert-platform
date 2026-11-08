@@ -1,6 +1,14 @@
-/* EH-INT-02 Application Inbox — layout-only, token-only (DC-04/DC-23). */
+/* EH-INT-02 Application Inbox — SR-Requests-v2. Layout-only, token-only
+   (DC-04/DC-23). Hero is the shared brand PageHead; the list is one Panel. */
 
-/* The filter bar is the list panel's toolbar (Option B prototype `.flt`). */
+/* The status tab strip (`.v2-tabs`). Every inbox status is a tab, so on a
+   narrow screen the strip scrolls inside its own box, never the page. */
+.statusTabs {
+  overflow-x: auto;
+  padding-block-end: var(--fads-ref-space-1);
+}
+
+/* The search toolbar is the list panel's toolbar band (`.v2-ftool`). */
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -9,21 +17,17 @@
 }
 
 .search {
-  flex: 0 1 20rem;
+  flex: 1 1 20rem;
   min-inline-size: 0;
 }
 
-.select {
-  flex: 0 1 12rem;
-  min-inline-size: 0;
-}
-
-.clear {
+/* The live count (`.v2-srcount`), at the end of the toolbar. */
+.count {
   margin-inline-start: auto;
   padding-block-end: var(--fads-ref-space-1);
 }
 
-/* The active-filter row sits under the controls, spanning the whole bar. */
+/* The active-filter band sits under the controls, spanning the whole bar. */
 .activeChips {
   flex-basis: 100%;
 }
@@ -44,8 +48,11 @@
 }
 
 @media (max-width: 47.98rem) {
-  .search,
-  .select {
+  .search {
     flex: 1 1 100%;
+  }
+
+  .count {
+    margin-inline-start: 0;
   }
 }
