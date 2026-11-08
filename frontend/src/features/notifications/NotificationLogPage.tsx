@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, EmptyState, Loading, Table } from '@ds/composite';
+import { EmptyState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
 import { Icon, Select, Tag, TextInput, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -23,6 +23,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { NoteList } from '../../shared/workspace/NoteList';
 import styles from './NotificationsPage.module.css';
 import { dateFormatter } from '../../shared/formatting';
 
@@ -149,15 +150,27 @@ export default function NotificationLogPage() {
     body: content.errors.loadBody,
   });
 
+  // A load failure keeps the hero and the area tabs, like the other three
+  // screens of the area (ADM-Log-Error).
+  const head = (
+    <>
+      <PageHead tone="brand" titleId="eh-log-title" title={copy.title} lead={copy.intro} />
+      <NotificationsAreaNav content={content} current="log" />
+    </>
+  );
+
   if (phase === 'error') {
     return (
-      <PageLoadError
-        title={failure.title}
-        body={failure.body}
-        onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
+      <WorkspacePage labelledBy="eh-log-title">
+        {head}
+        <PageLoadError
+          inPage
+          title={failure.title}
+          body={failure.body}
+          onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+          retryLabel={content.errors.retry}
+        />
+      </WorkspacePage>
     );
   }
 
@@ -170,7 +183,8 @@ export default function NotificationLogPage() {
     {
       key: 'event',
       header: copy.columns.event,
-      render: (row: NotificationLogDto) => row.eventCode,
+      // The DTO carries the code only; an event name needs API data.
+      render: (row: NotificationLogDto) => <bdi className={styles.code}>{row.eventCode}</bdi>,
     },
     {
       key: 'recipient',
@@ -180,7 +194,17 @@ export default function NotificationLogPage() {
     {
       key: 'channel',
       header: copy.columns.channel,
-      render: (row: NotificationLogDto) => content.channels[row.channel],
+      render: (row: NotificationLogDto) => (
+        <span className={styles.channel}>
+          <Icon
+            name={row.channel === 'email' ? 'note-01' : 'notification-01'}
+            size="sm"
+            tone="neutral"
+            decorative
+          />
+          {content.channels[row.channel]}
+        </span>
+      ),
     },
     {
       key: 'language',
@@ -191,7 +215,9 @@ export default function NotificationLogPage() {
       key: 'template',
       header: copy.columns.template,
       render: (row: NotificationLogDto) => (
-        <bdi>{copy.templateVersion(row.templateCode, row.templateVersion)}</bdi>
+        <bdi className={styles.code}>
+          {copy.templateVersion(row.templateCode, row.templateVersion)}
+        </bdi>
       ),
     },
     {
@@ -223,27 +249,24 @@ export default function NotificationLogPage() {
 
   return (
     <WorkspacePage labelledBy="eh-log-title">
-      <NotificationsAreaNav content={content} current="log" />
+      {head}
 
-      <PageHead titleId="eh-log-title" title={copy.title} lead={copy.intro} />
-
-      {/* `US-0705` wants failures handled, and §8.7 does not define a resend.
-          Saying so beats a screen that quietly offers nothing. */}
-      <Alert tone="info" surface="tinted" role="note">
-        {copy.noResendNote}
-      </Alert>
+      {/* `BR-0702`, `BR-0707`, and — because `US-0705` wants failures handled
+          and §8.7 does not define a resend — the missing resend, stated. */}
+      <NoteList
+        label={copy.notesLabel}
+        notes={[
+          { id: 'both-channels', icon: 'notification-02', text: copy.bothChannelsNote },
+          { id: 'language', icon: 'information-circle', text: copy.languageNote },
+          { id: 'no-resend', icon: 'notification-off-01', text: copy.noResendNote },
+        ]}
+      />
 
       <Panel
-        flush={entries.length > 0}
+        flush
         toolbar={
-          <>
-            <Typography as="p" variant="text-xs" color="muted">
-              {copy.bothChannelsNote}
-            </Typography>
-            <Typography as="p" variant="text-xs" color="muted">
-              {copy.languageNote}
-            </Typography>
-            <div className={styles.filters}>
+          <div className={styles.logFilters}>
+            <div className={styles.logSearch}>
               <TextInput
                 label={copy.searchLabel}
                 type="search"
@@ -251,86 +274,85 @@ export default function NotificationLogPage() {
                 value={query.search}
                 onChange={(event) => setQuery({ ...query, search: event.target.value })}
               />
-              <Select
-                label={copy.statusLabel}
-                value={query.sendStatus ?? ''}
-                onValueChange={(value) =>
-                  setQuery({
-                    ...query,
-                    sendStatus: value === '' ? null : (value as NotificationLogDto['sendStatus']),
-                  })
-                }
-                options={[
-                  { value: '', label: copy.allStatuses },
-                  { value: 'success', label: copy.statuses.success },
-                  { value: 'failure', label: copy.statuses.failure },
-                ]}
-              />
-              <Select
-                label={copy.channelLabel}
-                value={query.channel ?? ''}
-                onValueChange={(value) =>
-                  setQuery({
-                    ...query,
-                    channel: value === '' ? null : (value as NotificationChannel),
-                  })
-                }
-                options={[
-                  { value: '', label: copy.allChannels },
-                  ...NOTIFICATION_CHANNELS.map((channel) => ({
-                    value: channel,
-                    label: content.channels[channel],
-                  })),
-                ]}
-              />
-              {/* RUN-023 — the native date input: a Riyadh calendar day, both ends inclusive. */}
-              <TextInput
-                label={copy.fromLabel}
-                type="date"
-                value={query.from ?? ''}
-                max={query.to ?? undefined}
-                onChange={(event) =>
-                  setQuery({
-                    ...query,
-                    from: event.target.value === '' ? null : event.target.value,
-                  })
-                }
-              />
-              <TextInput
-                label={copy.toLabel}
-                type="date"
-                value={query.to ?? ''}
-                min={query.from ?? undefined}
-                onChange={(event) =>
-                  setQuery({ ...query, to: event.target.value === '' ? null : event.target.value })
-                }
-              />
-
-              {/* What the log is narrowed BY — each filter removable on its own. */}
-              <div className={styles.activeChips}>
-                <ActiveFilterChips
-                  chips={activeChips}
-                  heading={copy.activeHeading}
-                  removeLabel={(chip) => copy.removeFilter(chip.label, chip.value)}
-                  onRemove={(id) =>
-                    setQuery(
-                      id === 'search'
-                        ? { ...query, search: '' }
-                        : id === 'sendStatus'
-                          ? { ...query, sendStatus: null }
-                          : id === 'from'
-                            ? { ...query, from: null }
-                            : id === 'to'
-                              ? { ...query, to: null }
-                              : { ...query, channel: null }
-                    )
-                  }
-                />
-              </div>
             </div>
-          </>
+            <Select
+              label={copy.statusLabel}
+              value={query.sendStatus ?? ''}
+              onValueChange={(value) =>
+                setQuery({
+                  ...query,
+                  sendStatus: value === '' ? null : (value as NotificationLogDto['sendStatus']),
+                })
+              }
+              options={[
+                { value: '', label: copy.allStatuses },
+                { value: 'success', label: copy.statuses.success },
+                { value: 'failure', label: copy.statuses.failure },
+              ]}
+            />
+            <Select
+              label={copy.channelLabel}
+              value={query.channel ?? ''}
+              onValueChange={(value) =>
+                setQuery({
+                  ...query,
+                  channel: value === '' ? null : (value as NotificationChannel),
+                })
+              }
+              options={[
+                { value: '', label: copy.allChannels },
+                ...NOTIFICATION_CHANNELS.map((channel) => ({
+                  value: channel,
+                  label: content.channels[channel],
+                })),
+              ]}
+            />
+            {/* RUN-023 — the native date input: a Riyadh calendar day, both ends inclusive. */}
+            <TextInput
+              label={copy.fromLabel}
+              type="date"
+              value={query.from ?? ''}
+              max={query.to ?? undefined}
+              onChange={(event) =>
+                setQuery({
+                  ...query,
+                  from: event.target.value === '' ? null : event.target.value,
+                })
+              }
+            />
+            <TextInput
+              label={copy.toLabel}
+              type="date"
+              value={query.to ?? ''}
+              min={query.from ?? undefined}
+              onChange={(event) =>
+                setQuery({ ...query, to: event.target.value === '' ? null : event.target.value })
+              }
+            />
+          </div>
         }
       >
+        {/* What the log is narrowed BY — its own band between the filters and
+            the table, each filter removable on its own. */}
+        <ActiveFilterChips
+          layout="band"
+          chips={activeChips}
+          heading={copy.activeHeading}
+          removeLabel={(chip) => copy.removeFilter(chip.label, chip.value)}
+          onRemove={(id) =>
+            setQuery(
+              id === 'search'
+                ? { ...query, search: '' }
+                : id === 'sendStatus'
+                  ? { ...query, sendStatus: null }
+                  : id === 'from'
+                    ? { ...query, from: null }
+                    : id === 'to'
+                      ? { ...query, to: null }
+                      : { ...query, channel: null }
+            )
+          }
+        />
         {entries.length === 0 ? (
           <EmptyState
             icon={<Icon name="search-remove" size="featured" tone="neutral" />}

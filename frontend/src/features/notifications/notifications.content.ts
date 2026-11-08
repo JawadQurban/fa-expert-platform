@@ -134,6 +134,7 @@ export interface NotificationsContent {
     readonly title: string;
     readonly intro: string;
     readonly noResendNote: string;
+    readonly notesLabel: string;
     readonly bothChannelsNote: string;
     readonly languageNote: string;
     readonly searchLabel: string;
@@ -307,6 +308,7 @@ const ar: NotificationsContent = {
     documentTitle: 'سجل الإشعارات — منصة الخبراء',
     title: 'سجل الإشعارات',
     intro: 'كل إشعار أُرسل وحالته، لمتابعة المتعثّر منها.',
+    notesLabel: 'ملاحظات عن السجل',
     noResendNote:
       'لا تتوفر إعادة الإرسال في هذا الإصدار: وثيقة المتطلبات لا تحدد ما الذي تعنيه إعادة الإرسال — أي إصدار من القالب يُستخدم، وهل يُنشأ سجل جديد، وبأي لغة. السجل يعرض سبب كل إخفاق لمعالجته خارج المنصة.',
     bothChannelsNote:
@@ -493,6 +495,7 @@ const en: NotificationsContent = {
     documentTitle: 'Notification log — Expert Hub',
     title: 'Notification log',
     intro: 'Every notification sent and its status, so the failed ones can be followed up.',
+    notesLabel: 'Notes on the log',
     noResendNote:
       'Resending is not available in this release: the requirements document does not define what a resend means — which template version it uses, whether it writes a new log entry, and in which language. The log shows every failure’s reason so it can be handled outside the platform.',
     bothChannelsNote:

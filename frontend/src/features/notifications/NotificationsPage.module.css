@@ -300,46 +300,42 @@
   gap: var(--fads-sys-space-inline-md);
 }
 
+/* ── Notification log (ADM-Log) ────────────────────────────────────────── */
+
+/* Search, status, channel and the two dates on one wrapping line; the search
+   takes the room that is left. */
+.logFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--fads-ref-space-3) var(--fads-sys-space-inline-md);
+}
+
+.logFilters > * {
+  flex: 1 1 10rem;
+}
+
+.logFilters > .logSearch {
+  flex: 2 1 16rem;
+}
+
+/* A channel, led by its icon. */
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  white-space: nowrap;
+}
+
 /* ── Shared by the console screens ─────────────────────────────────────── */
 
-/* Workspace console rows — one ruled row per template or deadline, inside the
-   console's card (Option B `.rows` / `.mt2`). */
+/* The template list's ruled rows, inside the console's card. */
 .consoleRows {
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.consoleRow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding-block: var(--fads-ref-space-3);
-  padding-inline: var(--fads-sys-space-inset-md);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-}
-
-.consoleRow:last-child {
-  border-block-end: 0;
-}
-
-.rowHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--fads-sys-space-inline-sm);
-}
-
-/* The journey's own words sit apart from the controls, because one is evidence
-   and the other is a decision. */
-.evidence {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
-  padding-inline-start: var(--fads-sys-space-inset-sm);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
 }
 
 .actions {
@@ -353,28 +349,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-md);
-}
-
-/* Arabic and English side by side: BR-0701 approves them together, so the
-   editor should not make one feel like an afterthought. */
-.bilingual {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: var(--fads-sys-space-inline-md);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--fads-sys-space-inline-md);
-}
-
-/* The active-filter row takes a line of its own under the controls. This bar is
-   a wrapping flex row, not a grid — `flex-basis: 100%` is what breaks the line
-   here, and `grid-column` would do nothing. */
-.activeChips {
-  flex-basis: 100%;
 }
 
 .failureRow {
