@@ -11,3 +11,10 @@
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
 }
+
+/* The user id is a code to read back character by character: figures keep
+   their width so ids line up down the column. */
+.userId {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
