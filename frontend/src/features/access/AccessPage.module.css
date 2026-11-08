@@ -1,28 +1,5 @@
 /* CAP-08 access administration — layout-only, token-only (DC-04/DC-23). */
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-2);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
-}
-
-/* 58 features x 6 roles will not fit a phone. The grid scrolls inside its own
-   container so the page itself never scrolls sideways. */
-.matrixScroll {
-  overflow-x: auto;
-  margin-block-end: var(--fads-sys-space-stack-lg);
-  border: 1px solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
-}
-
 .matrix {
   inline-size: 100%;
   border-collapse: collapse;
@@ -225,74 +202,39 @@
   list-style: none;
 }
 
-/* One person per ruled row, meeting the list card's edges (Option B `.rows`). */
+/* One person per ruled row, meeting the list card's edges: what is granted
+   here on the main side, what the Academy holds about them beside it
+   (ADM-Users). The two columns stack on a narrow screen. */
 .userRow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding-block: var(--fads-ref-space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  align-items: start;
+  gap: var(--fads-sys-space-inline-lg);
+  padding-block: var(--fads-sys-space-inset-md);
   padding-inline: var(--fads-sys-space-inset-md);
-  border-block-end: 1px solid var(--fads-sys-color-border-default);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
 .userRow:last-child {
   border-block-end: 0;
 }
 
+@media (max-width: 64rem) {
+  .userRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.userMain,
+.userSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  min-inline-size: 0;
+}
+
 .userSearch {
   max-inline-size: 24rem;
-}
-
-/* One row per held role: the chip, who assigned it, and the revoke action. */
-.roleChips {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-}
-
-.roleChip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
-}
-
-.assignRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--fads-sys-space-inline-md);
-}
-
-/* What FAST holds about this person — set apart from the roles granted here,
-   because the two must never read as one list (`P-181`). */
-.fastPanel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  padding: var(--fads-sys-space-inset-sm);
-  border-radius: var(--fads-sys-radius-sm);
-  background: var(--fads-sys-color-background-subtle);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
-}
-
-.fastFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-md);
-  margin: 0;
-}
-
-.fastFact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-}
-
-.fastTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-sm);
 }
 
 /* A person's row leads with the person. */
@@ -307,4 +249,141 @@
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   min-inline-size: 0;
+}
+
+/* One bordered row per held role: its tile, the role and who assigned it, and
+   the revoke action at the end. */
+.roleList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.roleText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+/* «No access» is a fact about the person, set as a quiet dashed line. */
+.noRoles {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-strong);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+/* The assign form as its own block on the ground tint. */
+.assignBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.assignHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+}
+
+/* The role, the centre when it applies, and the action on one line. */
+.assignRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: end;
+  gap: var(--fads-sys-space-inline-md);
+}
+
+.assignRow > button {
+  justify-self: end;
+}
+
+/* What FAST holds about this person — set apart from the roles granted here,
+   in its own bordered card, because the two must never read as one list
+   (`P-181`). */
+.fastPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.fastHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  padding-block-end: var(--fads-ref-space-3);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* Each fact a small tile: the label over the value. */
+.fastFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+}
+
+.fastFact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.fastFact dt {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+.fastFact dd {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* A dated or absent record, as a quiet line led by an icon. */
+.quietLine {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
 }

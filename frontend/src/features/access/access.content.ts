@@ -108,6 +108,8 @@ export interface AccessContent {
     readonly fastOrganization: string;
     readonly fastJobTitle: string;
     readonly fastEmployee: string;
+    /** The value beside `fastEmployee` when the record says they are staff. */
+    readonly fastYes: string;
     readonly fastRoles: string;
     readonly fastPowers: string;
     readonly fastSynced: (date: string) => string;
@@ -194,6 +196,7 @@ const ar: AccessContent = {
     fastOrganization: 'الجهة',
     fastJobTitle: 'المسمى الوظيفي',
     fastEmployee: 'منسوب للأكاديمية',
+    fastYes: 'نعم',
     fastRoles: 'أدواره في الأكاديمية المالية',
     fastPowers: 'صلاحيات الخبراء المسجَّلة لديه',
     fastSynced: (date) => `آخر تحديث للبيانات: ${date}`,
@@ -300,6 +303,7 @@ const en: AccessContent = {
     fastOrganization: 'Organization',
     fastJobTitle: 'Job title',
     fastEmployee: 'Academy staff',
+    fastYes: 'Yes',
     fastRoles: 'Their Financial Academy roles',
     fastPowers: 'Expert powers on record',
     fastSynced: (date) => `Last updated ${date}`,

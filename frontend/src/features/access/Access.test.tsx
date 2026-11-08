@@ -298,7 +298,9 @@ describe('CAP-08 — roles & permissions administration', () => {
     await user.click(await screen.findByRole('option', { name: content.roles.centre_coordinator }));
     await user.click(within(row).getByRole('button', { name: content.users.assign }));
 
-    expect(await within(row).findByText(content.errors.scopeRequired)).toBeInTheDocument();
+    // Stated twice by design (ADM-Users-ScopeError): at the top of the assign
+    // block and under the centre field.
+    expect(await within(row).findAllByText(content.errors.scopeRequired)).toHaveLength(2);
     // Nothing was assigned: the row still reports no roles at all.
     expect(within(row).getByText(content.users.noRoles)).toBeInTheDocument();
   });
@@ -311,7 +313,9 @@ describe('CAP-08 — roles & permissions administration', () => {
     await user.click(await screen.findByRole('option', { name: content.roles.staff }));
     await user.click(within(row).getByRole('button', { name: content.users.assign }));
 
-    expect(await within(row).findByText(content.errors.alreadyAssigned)).toBeInTheDocument();
+    // Stated twice by design (ADM-Users-Already): at the top of the assign
+    // block and under the role field.
+    expect(await within(row).findAllByText(content.errors.alreadyAssigned)).toHaveLength(2);
   });
 
   it('F-0802: the coordinator’s centre is shown with the role, never on its own', async () => {

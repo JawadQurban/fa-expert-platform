@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Alert, EmptyState, Loading } from '@ds/composite';
-import { Avatar, Button, Icon, Select, Tag, TextInput, Typography } from '@ds/primitives';
+import { Avatar, Button, Icon, Select, TextInput, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { getAccessService } from './accessService';
 import { getAccessContent, type AccessContent } from './access.content';
@@ -24,6 +25,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import { dateFormatter } from '../../shared/formatting';
 
 /**
@@ -71,23 +73,53 @@ function FastRecord({
   if (!profile) {
     // Absent is a fact worth stating — see `UserAccessDto.fastProfile`.
     return (
-      <Typography as="p" variant="text-xs" color="muted">
+      <p className={styles.quietLine}>
+        <Icon name="task-daily-01" size="sm" tone="inherit" decorative />
         {copy.fastNever}
-      </Typography>
+      </p>
     );
   }
 
-  const facts: readonly (readonly [string, string])[] = [
-    ...(profile.idNumber ? ([[copy.fastIdNumber, profile.idNumber]] as const) : []),
-    ...(profile.organization ? ([[copy.fastOrganization, profile.organization]] as const) : []),
-    ...(profile.jobTitle ? ([[copy.fastJobTitle, profile.jobTitle]] as const) : []),
+  /* Each value of a list keeps its own element, so a reader (and a test) can
+     find one role among several. */
+  const joined = (values: readonly string[]) =>
+    values.map((value, index) => (
+      <Fragment key={`${index}-${value}`}>
+        {index > 0 && ' · '}
+        <span>
+          <bdi>{value}</bdi>
+        </span>
+      </Fragment>
+    ));
+
+  const facts: readonly (readonly [string, ReactNode])[] = [
+    ...(profile.idNumber ? ([[copy.fastIdNumber, <bdi>{profile.idNumber}</bdi>]] as const) : []),
+    ...(profile.organization
+      ? ([[copy.fastOrganization, <bdi>{profile.organization}</bdi>]] as const)
+      : []),
+    ...(profile.jobTitle ? ([[copy.fastJobTitle, <bdi>{profile.jobTitle}</bdi>]] as const) : []),
+    ...(profile.isEmployee ? ([[copy.fastEmployee, copy.fastYes]] as const) : []),
+    ...(profile.fastRoles.length > 0
+      ? ([[copy.fastRoles, joined(profile.fastRoles)]] as const)
+      : []),
+    ...(profile.expertPowers.length > 0
+      ? ([
+          [
+            copy.fastPowers,
+            joined(profile.expertPowers.map((power) => copy.fastPowerNames[power])),
+          ],
+        ] as const)
+      : []),
   ];
 
   return (
     <div className={styles.fastPanel}>
-      <Typography as="h3" variant="text-sm" weight="bold">
-        {copy.fastHeading}
-      </Typography>
+      <div className={styles.fastHead}>
+        <IconTile icon="home-01" />
+        <Typography as="h3" variant="text-sm" weight="bold">
+          {copy.fastHeading}
+        </Typography>
+      </div>
       <Typography as="p" variant="text-xs" color="muted">
         {copy.fastNote}
       </Typography>
@@ -96,58 +128,17 @@ function FastRecord({
         <dl className={styles.fastFacts}>
           {facts.map(([label, value]) => (
             <div key={label} className={styles.fastFact}>
-              <Typography as="dt" variant="text-xs" color="muted">
-                {label}
-              </Typography>
-              <Typography as="dd" variant="text-sm">
-                <bdi>{value}</bdi>
-              </Typography>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>
       )}
 
-      {profile.isEmployee && (
-        <div className={styles.fastTags}>
-          <Tag variant="neutral" size="sm">
-            {copy.fastEmployee}
-          </Tag>
-        </div>
-      )}
-
-      {profile.fastRoles.length > 0 && (
-        <>
-          <Typography as="p" variant="text-xs" color="muted">
-            {copy.fastRoles}
-          </Typography>
-          <div className={styles.fastTags}>
-            {profile.fastRoles.map((role) => (
-              <Tag key={role} variant="neutral" size="sm">
-                <bdi>{role}</bdi>
-              </Tag>
-            ))}
-          </div>
-        </>
-      )}
-
-      {profile.expertPowers.length > 0 && (
-        <>
-          <Typography as="p" variant="text-xs" color="muted">
-            {copy.fastPowers}
-          </Typography>
-          <div className={styles.fastTags}>
-            {profile.expertPowers.map((power) => (
-              <Tag key={power} variant="neutral" size="sm">
-                {copy.fastPowerNames[power]}
-              </Tag>
-            ))}
-          </div>
-        </>
-      )}
-
-      <Typography as="p" variant="text-xs" color="muted">
+      <p className={styles.quietLine}>
+        <Icon name="task-daily-01" size="sm" tone="inherit" decorative />
         {copy.fastSynced(format(profile.lastSyncedAt))}
-      </Typography>
+      </p>
     </div>
   );
 }
@@ -295,15 +286,27 @@ export default function UserRoleAssignmentPage() {
     body: content.errors.loadBody,
   });
 
+  // The page keeps its hero and its area tabs when the list cannot load
+  // (ADM-Users-Error), so the other screen of the area is one step away.
+  const head = (
+    <>
+      <PageHead tone="brand" titleId="eh-access-users-title" title={copy.title} lead={copy.intro} />
+      <AccessAreaNav content={content} current="users" />
+    </>
+  );
+
   if (phase === 'error') {
     return (
-      <PageLoadError
-        title={failure.title}
-        body={failure.body}
-        onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
+      <WorkspacePage labelledBy="eh-access-users-title">
+        {head}
+        <PageLoadError
+          inPage
+          title={failure.title}
+          body={failure.body}
+          onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+          retryLabel={content.errors.retry}
+        />
+      </WorkspacePage>
     );
   }
 
@@ -321,8 +324,7 @@ export default function UserRoleAssignmentPage() {
 
   return (
     <WorkspacePage labelledBy="eh-access-users-title">
-      <AccessAreaNav content={content} current="users" />
-      <PageHead titleId="eh-access-users-title" title={copy.title} lead={copy.intro} />
+      {head}
 
       {failed && (
         <Alert tone="error" surface="tinted" role="alert">
@@ -354,102 +356,138 @@ export default function UserRoleAssignmentPage() {
             {users.map((user) => {
               const draft = draftFor(user.userId);
               const found = issues[user.userId] ?? [];
+              const blockingIssue = found.includes('scope-required')
+                ? content.errors.scopeRequired
+                : found.includes('already-assigned')
+                  ? content.errors.alreadyAssigned
+                  : null;
               return (
                 <li key={user.userId} className={styles.userRow}>
-                  {/* The person, not just their name (FADS kit, EH-INT-14).
-                      An administrator granting access is looking at a list of
-                      people, and a row of bare text reads as a list of records. */}
-                  <div className={styles.userIdentity}>
-                    <Avatar name={user.displayName} size="md" decorative />
-                    <div className={styles.userNames}>
-                      <Typography as="h2" variant="text-sm" weight="bold">
-                        <bdi>{user.displayName}</bdi>
+                  <div className={styles.userMain}>
+                    {/* The person, not just their name (FADS kit, EH-INT-14).
+                        An administrator granting access is looking at a list of
+                        people, and a row of bare text reads as a list of records. */}
+                    <div className={styles.userIdentity}>
+                      <Avatar name={user.displayName} size="lg" decorative />
+                      <div className={styles.userNames}>
+                        <Typography as="h2" variant="text-md" weight="bold">
+                          <bdi>{user.displayName}</bdi>
+                        </Typography>
+                        <Typography as="p" variant="text-sm" color="muted">
+                          <bdi>{user.email}</bdi>
+                        </Typography>
+                      </div>
+                    </div>
+
+                    {user.roles.length === 0 ? (
+                      <p className={styles.noRoles}>
+                        <Icon name="notification-block-01" size="sm" tone="inherit" decorative />
+                        {copy.noRoles}
+                      </p>
+                    ) : (
+                      <ul className={styles.roleList}>
+                        {user.roles.map((role) => (
+                          <li key={role.roleCode} className={styles.roleRow}>
+                            <IconTile icon="dashboard-square-setting" />
+                            <span className={styles.roleText}>
+                              <span>
+                                <Typography as="span" variant="text-sm" weight="semibold">
+                                  {content.roles[role.roleCode]}
+                                </Typography>
+                                {role.roleCode === 'centre_coordinator' && (
+                                  <Typography as="span" variant="text-xs" color="muted">
+                                    {` · ${copy.scopedTo(role.scopeName)}`}
+                                  </Typography>
+                                )}
+                              </span>
+                              <Typography as="span" variant="text-xs" color="muted">
+                                {copy.assignedBy(
+                                  role.assignedByName,
+                                  dates.format(new Date(role.assignedAt))
+                                )}
+                              </Typography>
+                            </span>
+                            <Button
+                              variant="tertiary"
+                              size="sm"
+                              onClick={() => revoke(user, role.roleCode)}
+                            >
+                              {copy.revoke(content.roles[role.roleCode])}
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <div className={styles.assignBlock}>
+                      <Typography
+                        as="h3"
+                        variant="text-sm"
+                        weight="bold"
+                        className={styles.assignHeading}
+                      >
+                        <Icon name="add-circle" size="sm" tone="primary" decorative />
+                        {copy.assignHeading}
                       </Typography>
-                      <Typography as="p" variant="text-xs" color="muted">
-                        <bdi>{user.email}</bdi>
-                      </Typography>
+                      {/* The refusal, stated at the top of the block as well as
+                          under its field (ADM-Users-ScopeError / -Already). */}
+                      {blockingIssue != null && (
+                        <Alert tone="error" surface="tinted" role="alert">
+                          {blockingIssue}
+                        </Alert>
+                      )}
+                      <div className={styles.assignRow}>
+                        <Select
+                          label={copy.roleLegend}
+                          placeholder={copy.assignHeading}
+                          value={draft.roleCode}
+                          onValueChange={(value) =>
+                            setDraft(user.userId, { roleCode: value as RoleCode, scopeRef: '' })
+                          }
+                          options={roleOptions}
+                          errorText={
+                            found.includes('already-assigned')
+                              ? content.errors.alreadyAssigned
+                              : undefined
+                          }
+                        />
+                        {/* §8.8.5 — the coordinator is the only scoped role, so
+                            the centre appears with it and disappears with it. */}
+                        {draft.roleCode === SCOPED_ROLE && (
+                          <Select
+                            label={copy.centreLabel}
+                            helperText={copy.centreHint}
+                            requiredField
+                            value={draft.scopeRef}
+                            onValueChange={(value) =>
+                              setDraft(user.userId, { ...draft, scopeRef: value })
+                            }
+                            options={centreOptions}
+                            errorText={
+                              found.includes('scope-required')
+                                ? content.errors.scopeRequired
+                                : undefined
+                            }
+                          />
+                        )}
+                        <Button
+                          variant="primary"
+                          size="md"
+                          disabled={draft.roleCode === ''}
+                          onClick={() => assign(user)}
+                        >
+                          {copy.assign}
+                        </Button>
+                      </div>
                     </div>
                   </div>
 
-                  {user.roles.length === 0 ? (
-                    <Typography as="p" variant="text-sm" color="muted">
-                      {copy.noRoles}
-                    </Typography>
-                  ) : (
-                    <div className={styles.roleChips}>
-                      {user.roles.map((role) => (
-                        <span key={role.roleCode} className={styles.roleChip}>
-                          <Tag variant="information" size="sm">
-                            {content.roles[role.roleCode]}
-                            {role.roleCode === 'centre_coordinator' &&
-                              ` — ${copy.scopedTo(role.scopeName)}`}
-                          </Tag>
-                          <Typography as="span" variant="text-xs" color="muted">
-                            {copy.assignedBy(
-                              role.assignedByName,
-                              dates.format(new Date(role.assignedAt))
-                            )}
-                          </Typography>
-                          <Button
-                            variant="tertiary"
-                            size="sm"
-                            onClick={() => revoke(user, role.roleCode)}
-                          >
-                            {copy.revoke(content.roles[role.roleCode])}
-                          </Button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <FastRecord
-                    profile={user.fastProfile}
-                    copy={copy}
-                    format={(iso) => dates.format(new Date(iso))}
-                  />
-
-                  <div className={styles.assignRow}>
-                    <Select
-                      label={copy.roleLegend}
-                      placeholder={copy.assignHeading}
-                      value={draft.roleCode}
-                      onValueChange={(value) =>
-                        setDraft(user.userId, { roleCode: value as RoleCode, scopeRef: '' })
-                      }
-                      options={roleOptions}
-                      errorText={
-                        found.includes('already-assigned')
-                          ? content.errors.alreadyAssigned
-                          : undefined
-                      }
+                  <div className={styles.userSide}>
+                    <FastRecord
+                      profile={user.fastProfile}
+                      copy={copy}
+                      format={(iso) => dates.format(new Date(iso))}
                     />
-                    {/* §8.8.5 — the coordinator is the only scoped role, so the
-                        centre appears with it and disappears with it. */}
-                    {draft.roleCode === SCOPED_ROLE && (
-                      <Select
-                        label={copy.centreLabel}
-                        helperText={copy.centreHint}
-                        requiredField
-                        value={draft.scopeRef}
-                        onValueChange={(value) =>
-                          setDraft(user.userId, { ...draft, scopeRef: value })
-                        }
-                        options={centreOptions}
-                        errorText={
-                          found.includes('scope-required')
-                            ? content.errors.scopeRequired
-                            : undefined
-                        }
-                      />
-                    )}
-                    <Button
-                      variant="primary"
-                      size="md"
-                      disabled={draft.roleCode === ''}
-                      onClick={() => assign(user)}
-                    >
-                      {copy.assign}
-                    </Button>
                   </div>
                 </li>
               );
@@ -459,27 +497,31 @@ export default function UserRoleAssignmentPage() {
       </Panel>
 
       {/* `BR-0806` — assignments and revocations land in the same trail. */}
-      <Panel title={content.audit.heading} titleId="eh-access-audit">
-        <Typography as="p" variant="text-xs" color="muted">
+      <Panel title={content.audit.heading} titleId="eh-access-audit" icon="task-daily-01">
+        <p className={styles.auditNote}>
+          <Icon name="information-circle" size="sm" tone="inherit" decorative />
           {content.audit.immutableNote}
-        </Typography>
+        </p>
         {audit.length === 0 ? (
           <Typography as="p" variant="text-sm" color="muted">
             {content.audit.empty}
           </Typography>
         ) : (
-          <ul className={styles.trail} aria-labelledby="eh-access-audit">
+          <ol className={styles.trail} aria-labelledby="eh-access-audit">
             {audit.slice(0, 12).map((entry) => (
               <li key={entry.entryId} className={styles.trailRow}>
-                <Typography as="span" variant="text-sm">
-                  <bdi>{locale === 'ar' ? entry.summaryAr : entry.summaryEn}</bdi>
-                </Typography>
-                <Typography as="span" variant="text-xs" color="muted">
-                  {content.audit.entry(entry.actorName, dates.format(new Date(entry.occurredAt)))}
-                </Typography>
+                <span className={styles.trailDot} aria-hidden="true" />
+                <span className={styles.trailText}>
+                  <Typography as="span" variant="text-sm" weight="medium">
+                    <bdi>{locale === 'ar' ? entry.summaryAr : entry.summaryEn}</bdi>
+                  </Typography>
+                  <Typography as="span" variant="text-xs" color="muted">
+                    {content.audit.entry(entry.actorName, dates.format(new Date(entry.occurredAt)))}
+                  </Typography>
+                </span>
               </li>
             ))}
-          </ul>
+          </ol>
         )}
       </Panel>
     </WorkspacePage>
