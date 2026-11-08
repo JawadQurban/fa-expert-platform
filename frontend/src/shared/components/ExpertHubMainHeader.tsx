@@ -1,7 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from '@ds/primitives/Link';
 import { Button } from '@ds/primitives/Button';
-import { Avatar } from '@ds/primitives';
+import { Avatar, Icon } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { ButtonMenu, Menu, MenuListItem, MenuSection } from '@ds/composite';
 import { Header } from '@ds/shell';
 import type { HeaderNavItem } from '@ds/shell';
@@ -57,6 +58,32 @@ function actionIcon(svg: string) {
  * (Login page → dev-SSO placeholder → return URL); it is never a credential form.
  * All copy/targets come from `header.content.ts`.
  */
+
+/**
+ * The glyph beside each destination in the «المزيد» and account menus
+ * (redesign `.v2-menu`). Keyed by the nav link id, so the menus and the tabs
+ * keep one source for their labels and targets; an id with no entry simply
+ * renders without an icon.
+ */
+const MENU_ICONS: Readonly<Record<string, IconName>> = {
+  applications: 'note-01',
+  engagements: 'co-present',
+  submissions: 'presentation-01',
+  entitlements: 'zakat-bag-open',
+  profile: 'task-01',
+  inbox: 'note-01',
+  serviceRequests: 'note-add',
+  assignments: 'task-add-01',
+  trainers: 'search-list-01',
+  agreements: 'note-done',
+  access: 'dashboard-square-setting',
+  notifications: 'notification-01',
+};
+
+function menuIcon(id: string) {
+  const name = MENU_ICONS[id];
+  return name != null ? <Icon name={name} size="sm" decorative /> : undefined;
+}
 
 /** A nav item is active when its path is the current path (or a parent of it). */
 function isActive(href: string, pathname: string): boolean {
@@ -171,11 +198,20 @@ function AccountMenu({
       menu={
         <Menu>
           {/* The person's own name, as the menu's heading — a menu of «my»
-              things should say whose. */}
-          <MenuSection label={<span dir="auto">{session.displayName}</span>}>
+              things should say whose. The redesign leads it with their
+              initials, the same avatar as the trigger. */}
+          <MenuSection
+            label={
+              <span className={styles.menuUser}>
+                <Avatar name={session.displayName} size="sm" decorative />
+                <span dir="auto">{session.displayName}</span>
+              </span>
+            }
+          >
             {links.map((link) => (
               <MenuListItem
                 key={link.id}
+                icon={menuIcon(link.id)}
                 // `void`: navigate returns a promise, and an unhandled one on a
                 // DOM attribute is a lint error and a real footgun.
                 onClick={() => {
@@ -185,7 +221,13 @@ function AccountMenu({
                 {link.label}
               </MenuListItem>
             ))}
-            <MenuListItem onClick={onLogout}>{content.logoutLabel}</MenuListItem>
+          </MenuSection>
+          {/* Leaving is its own group, after the divider. Its danger tone waits
+              for a design-system variant (redesign gap G12). */}
+          <MenuSection>
+            <MenuListItem icon={<Icon name="logout-03" size="sm" decorative />} onClick={onLogout}>
+              {content.logoutLabel}
+            </MenuListItem>
           </MenuSection>
         </Menu>
       }
@@ -260,6 +302,7 @@ export function ExpertHubMainHeader({ variant }: { readonly variant: ExpertHubHe
             {overflowNav.map((item) => (
               <MenuListItem
                 key={item.id}
+                icon={menuIcon(item.id)}
                 onClick={() => {
                   void navigate(item.href);
                 }}

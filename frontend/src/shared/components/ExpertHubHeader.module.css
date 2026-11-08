@@ -81,3 +81,11 @@
   font-weight: var(--fads-ref-font-weight-bold);
   color: var(--fads-sys-color-text-muted);
 }
+
+/* The account menu's user band (redesign `.v2-menu-u`): initials, then the name. */
+.menuUser {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  text-transform: none;
+}
