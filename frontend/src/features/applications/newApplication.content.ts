@@ -18,6 +18,8 @@ export interface NewApplicationContent {
   readonly breadcrumbLabel: string;
   readonly breadcrumbApplications: string;
   readonly stepperLabel: string;
+  /** The step card's position pill, from the derived step list. */
+  readonly stepCounter: (step: number, total: number) => string;
   /**
    * The wizard's fixed steps. The steps BETWEEN them are one per schema
    * section and take their names from the schema itself
@@ -88,6 +90,8 @@ export interface NewApplicationContent {
   };
   readonly actions: {
     readonly next: string;
+    /** «التالي: <next step>» — the next button names where it goes. */
+    readonly nextStep: (title: string) => string;
     readonly back: string;
     readonly saveDraft: string;
     readonly submit: string;
@@ -220,6 +224,7 @@ const ar: NewApplicationContent = {
   breadcrumbLabel: 'مسار التنقل',
   breadcrumbApplications: 'طلباتي',
   stepperLabel: 'خطوات الطلب',
+  stepCounter: (step, total) => `الخطوة ${step} من ${total}`,
   steps: {
     services: 'اختيار الخدمات',
     attachments: 'المرفقات',
@@ -277,6 +282,7 @@ const ar: NewApplicationContent = {
   },
   actions: {
     next: 'التالي',
+    nextStep: (title) => `التالي: ${title}`,
     back: 'السابق',
     saveDraft: 'حفظ كمسودة',
     submit: 'تقديم الطلب',
@@ -416,6 +422,7 @@ const en: NewApplicationContent = {
   breadcrumbLabel: 'Breadcrumb',
   breadcrumbApplications: 'My applications',
   stepperLabel: 'Application steps',
+  stepCounter: (step, total) => `Step ${step} of ${total}`,
   steps: {
     services: 'Select services',
     attachments: 'Attachments',
@@ -474,6 +481,7 @@ const en: NewApplicationContent = {
   },
   actions: {
     next: 'Next',
+    nextStep: (title) => `Next: ${title}`,
     back: 'Back',
     saveDraft: 'Save draft',
     submit: 'Submit application',

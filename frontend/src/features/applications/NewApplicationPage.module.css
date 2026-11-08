@@ -1,51 +1,116 @@
-/* EH-TP-05 New Application — layout-only, token-only, logical properties
-   (DC-04/DC-23). All components are approved Design System components. */
+/* EH-TP-05 New Application (redesign `.v2-jstep`) — layout-only, token-only,
+   logical properties (DC-04/DC-23). All components are approved Design System
+   components. The design's 10/12/14px radii map to md/lg (gap G14); tinted
+   banner surfaces use the Alert component tokens (gap G15). */
 
 /* The brand page hero (shared `PageHead tone="brand"`) and its breadcrumbs. */
 .hero {
   margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
 }
 
-.header {
+/* ── Banner rows above the steps (`.v2-banner2`) ─────────────────────────── */
+
+.banner {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
-  max-inline-size: var(--fads-sys-container-prose);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+  margin-block-end: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-alert-border-tinted-info);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-alert-bg-tinted-info);
 }
 
-.intro {
-  max-inline-size: var(--fads-sys-container-prose);
+.banner[data-tone='success'] {
+  border-color: var(--fads-sys-alert-border-tinted-success);
+  background-color: var(--fads-sys-alert-bg-tinted-success);
 }
+
+.bannerText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+/* ── Stepper card (`.v2-jsteps`) ─────────────────────────────────────────── */
 
 .stepper {
-  margin-block-end: var(--fads-sys-space-stack-lg);
+  margin-block-end: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-5);
 }
 
-.stepPanel {
+/* ── Step card: header, body, footer (`.v2-jstep`) ───────────────────────── */
+
+/* No `overflow: hidden`: it would make the card a scroll container and stop
+   the footer sticking on a phone. The footer rounds its own corners instead. */
+.stepCard {
+  padding: 0;
+}
+
+.stepFrame {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-start: var(--fads-sys-space-stack-md);
-  max-inline-size: var(--fads-sys-container-form);
+}
+
+.stepHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-6) var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-6);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.stepCounter {
+  margin-block-end: var(--fads-ref-space-1);
+  padding-inline: var(--fads-ref-space-2);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+/* Programmatic focus target only — never reached by Tab. */
+.stepTitle:focus {
+  outline: none;
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-6);
+  padding-inline: var(--fads-ref-space-6);
 }
 
 .sections {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-lg);
+  gap: var(--fads-ref-space-5);
 }
 
+/* The card footer: back + save + save note at the start, next at the end. */
 .actionsBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--fads-sys-space-inline-md);
-  margin-block-start: var(--fads-sys-space-stack-lg);
-  padding-block-start: var(--fads-sys-space-stack-md);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-6);
   border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  max-inline-size: var(--fads-sys-container-form);
+  border-end-start-radius: var(--fads-sys-radius-lg);
+  border-end-end-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
 .actionsStart {
@@ -53,6 +118,18 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+.saveNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+}
+
+/* J-Draft-Failed — the note turns to the error colour, with its icon. */
+.saveNote[data-failed] {
+  color: var(--fads-sys-tag-error-text);
+  font-weight: var(--fads-ref-font-weight-medium);
 }
 
 .modalActions {
@@ -114,18 +191,16 @@
   border: 0;
 }
 
-/* Mobile: keep primary/secondary actions reachable (sticky action bar). */
 @media (max-width: 40rem) {
+  .stepHead,
+  .stepBody {
+    padding-inline: var(--fads-ref-space-4);
+  }
+
+  /* Mobile: keep primary/secondary actions reachable (sticky action bar). */
   .actionsBar {
     position: sticky;
     inset-block-end: 0;
-    background-color: var(--fads-sys-color-background-default);
-    padding-block-end: var(--fads-sys-space-stack-sm);
+    padding-inline: var(--fads-ref-space-4);
   }
-}
-
-/* J-01 §5 — the sign-in exit offered when a guest attempts to save a draft. */
-.guestSignIn {
-  display: flex;
-  margin-block-start: var(--fads-sys-space-stack-sm);
 }

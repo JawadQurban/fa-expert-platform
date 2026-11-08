@@ -1,8 +1,20 @@
-import { Checkbox, Typography } from '@ds/primitives';
+import { Alert } from '@ds/composite';
+import { Checkbox, Icon, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import type { ApplicationService } from '../application.types';
 import type { ApplicationFormSchemaDto } from '../applicationForm.types';
 import type { NewApplicationContent } from '../newApplication.content';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './ServiceSelection.module.css';
+
+/** A glyph per service tile — decorative; the checkbox label names the service. */
+const SERVICE_ICON: Record<ApplicationService, IconName> = {
+  trainer: 'presentation-podium',
+  consultant: 'co-present',
+  'content-developer': 'note-edit',
+  'question-writer': 'task-edit-01',
+  speaker: 'presentation-01',
+};
 
 /**
  * EH-TP-05 step 1 — multi-select of the **4 contractual services** rendered
@@ -20,32 +32,33 @@ export function ServiceSelection({
   onToggle,
   content,
   error,
+  describedBy,
 }: {
   readonly schema: ApplicationFormSchemaDto;
   readonly selected: readonly ApplicationService[];
   readonly onToggle: (service: ApplicationService) => void;
   readonly content: NewApplicationContent;
   readonly error: string | null;
+  /** The step header's hint, which says what this group is for. */
+  readonly describedBy?: string;
 }) {
+  const describedByIds =
+    [describedBy, error != null ? 'eh-services-error' : undefined].filter(Boolean).join(' ') ||
+    undefined;
+
   return (
     <fieldset
       id="eh-field-services"
       className={styles.group}
-      aria-describedby={error != null ? 'eh-services-error' : undefined}
+      data-invalid={error != null || undefined}
+      aria-describedby={describedByIds}
     >
       <legend className={styles.legend}>{content.serviceStep.legend}</legend>
-      <Typography as="p" variant="text-sm" color="muted">
-        {content.serviceStep.hint}
-      </Typography>
-      {error != null && (
-        <Typography as="p" id="eh-services-error" variant="text-sm" role="alert">
-          {error}
-        </Typography>
-      )}
       {/*
-        Cards rather than a plain checkbox list (FADS Expert Hub kit, EH-TP-05).
-        Choosing what to apply for is the decision the whole form hangs on, and
-        a stack of small checkboxes gives it the weight of a preferences panel.
+        Cards rather than a plain checkbox list (FADS Expert Hub kit, EH-TP-05;
+        redesign `.v2-svc-opt`): an icon tile over the checkbox. Choosing what
+        to apply for is the decision the whole form hangs on, and a stack of
+        small checkboxes gives it the weight of a preferences panel.
 
         ⚠️ The card is a plain container, NOT a label and NOT clickable. Two
         reasons. `Checkbox` renders its own `<label>`, so wrapping it in another
@@ -68,6 +81,7 @@ export function ServiceSelection({
             className={styles.option}
             data-selected={selected.includes(service) || undefined}
           >
+            <IconTile icon={SERVICE_ICON[service]} size="lg" />
             <Checkbox
               label={content.services[service]}
               checked={selected.includes(service)}
@@ -76,10 +90,23 @@ export function ServiceSelection({
           </div>
         ))}
       </div>
+      {/* The group's error sits under the grid it is about (J-Services-Error). */}
+      {error != null && (
+        <Typography
+          as="p"
+          id="eh-services-error"
+          variant="text-sm"
+          role="alert"
+          className={styles.error}
+        >
+          <Icon name="alert-circle" size="sm" tone="inherit" decorative />
+          <span>{error}</span>
+        </Typography>
+      )}
       {/* `BR-0113` — documented Speaker exclusion. */}
-      <Typography as="p" variant="text-sm" color="muted">
+      <Alert tone="info" role="note">
         {content.serviceStep.speakerNote}
-      </Typography>
+      </Alert>
     </fieldset>
   );
 }

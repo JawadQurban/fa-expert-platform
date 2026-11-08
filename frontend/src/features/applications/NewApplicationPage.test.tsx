@@ -87,8 +87,9 @@ function setText(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
-const next = (user: UserEvent) =>
-  user.click(screen.getByRole('button', { name: content.actions.next }));
+/** «التالي: <next step>» — the button names the step it leads to. */
+const nextName = new RegExp(`^${content.actions.next}`);
+const next = (user: UserEvent) => user.click(screen.getByRole('button', { name: nextName }));
 const back = (user: UserEvent) =>
   user.click(screen.getByRole('button', { name: content.actions.back }));
 
@@ -823,9 +824,12 @@ describe('EH-TP-05 — New Application', () => {
     await selectService(user, 'مدرب');
     await next(user);
     await stepHeading('المعلومات الأساسية');
-    for (const label of [content.actions.back, content.actions.next, content.actions.saveDraft]) {
+    for (const label of [content.actions.back, content.actions.saveDraft]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
+    expect(
+      screen.getByRole('button', { name: content.actions.nextStep('المؤهلات العلمية') })
+    ).toBeInTheDocument();
   });
 
   it('gates a repeatable step on its own entries, naming the entry that is short', async () => {

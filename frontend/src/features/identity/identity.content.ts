@@ -76,6 +76,14 @@ export interface IdentityContent {
     readonly signInAction: string;
     readonly saveDraftBlockedTitle: string;
     readonly saveDraftBlockedBody: string;
+    /**
+     * J-Review-Guest — submitting needs a session (the submit endpoint is
+     * sign-in only). Says nothing about keeping the entered data: today it is
+     * not kept across sign-in.
+     */
+    readonly submitNeedsSignInTitle: string;
+    readonly submitNeedsSignInBody: string;
+    readonly submitSignInAction: string;
   };
 
   /**
@@ -171,6 +179,9 @@ const ar: IdentityContent = {
     saveDraftBlockedTitle: 'حفظ المسودة يتطلّب تسجيل الدخول',
     saveDraftBlockedBody:
       'سجّل الدخول أو أنشئ حسابًا لحفظ مسودتك. المسودة المحفوظة تبقى دون انتهاء صلاحية.',
+    submitNeedsSignInTitle: 'سجّل الدخول لتقديم طلبك',
+    submitNeedsSignInBody: 'تقديم الطلب يتطلّب تسجيل الدخول بحسابك لدى الأكاديمية.',
+    submitSignInAction: 'تسجيل الدخول للتقديم',
   },
 
   unavailable: {
@@ -264,6 +275,10 @@ const en: IdentityContent = {
     saveDraftBlockedTitle: 'Saving a draft requires signing in',
     saveDraftBlockedBody:
       'Sign in or create an account to save your draft. A saved draft never expires.',
+    submitNeedsSignInTitle: 'Sign in to submit your application',
+    submitNeedsSignInBody:
+      'Submitting the application requires signing in with your Academy account.',
+    submitSignInAction: 'Sign in to submit',
   },
 
   unavailable: {
