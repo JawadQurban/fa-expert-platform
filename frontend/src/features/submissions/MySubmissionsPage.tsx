@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Card, EmptyState, FileUploader, ItemIcon, Loading } from '@ds/composite';
+import type { ReactNode } from 'react';
+import { Alert, Card, EmptyState, FileUploader, Loading } from '@ds/composite';
 import { Button, Icon, Typography } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -15,6 +16,8 @@ import {
 import { SubmissionRounds, SubmissionStatusTag } from './components/SubmissionRounds';
 import styles from './MySubmissionsPage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { IconTile } from '../../shared/workspace/IconTile';
 import { dateFormatter } from '../../shared/formatting';
 
 /**
@@ -172,154 +175,221 @@ export default function MySubmissionsPage() {
     );
   }
 
+  /* Redesign (`TR-Subs-*`): every state opens on the same brand hero. */
+  const hero = (
+    <PageHead
+      tone="brand"
+      titleId="eh-submissions-title"
+      title={content.title}
+      lead={content.intro}
+    />
+  );
+
   if (phase === 'error') {
     return (
-      <PageLoadError
-        title={content.errors.loadTitle}
-        body={content.errors.loadBody}
-        onRetry={() => setReloadKey((key) => key + 1)}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
+      <Section aria-labelledby="eh-submissions-title">
+        <Container>
+          <div className={styles.page}>
+            {hero}
+            <PageLoadError
+              inPage
+              title={content.errors.loadTitle}
+              body={content.errors.loadBody}
+              onRetry={() => setReloadKey((key) => key + 1)}
+              retryLabel={content.errors.retry}
+            />
+          </div>
+        </Container>
+      </Section>
     );
   }
 
   return (
     <Section aria-labelledby="eh-submissions-title">
       <Container>
-        <div className={styles.header}>
-          <Typography as="h1" id="eh-submissions-title" variant="display-md" tabIndex={-1}>
-            {content.title}
-          </Typography>
-          <Typography as="p" variant="text-md" color="muted">
-            {content.intro}
-          </Typography>
-        </div>
+        <div className={styles.page}>
+          {hero}
 
-        {actionFailed && (
-          <Alert tone="error" role="alert">
-            {content.errors.actionFailed}
-          </Alert>
-        )}
+          {actionFailed && (
+            <Alert tone="error" role="alert">
+              {content.errors.actionFailed}
+            </Alert>
+          )}
 
-        {submissions.length === 0 ? (
-          <Card effect="stroke">
-            <EmptyState
-              icon={<Icon name="upload-01" size="featured" tone="neutral" decorative />}
-              title={content.emptyTitle}
-              description={content.emptyBody}
-            />
-          </Card>
-        ) : (
-          <ul className={styles.list}>
-            {submissions.map((submission) => {
-              const chosen = picked[submission.submissionId];
-              return (
-                <li key={submission.submissionId}>
-                  <Card effect="shadow" className={styles.card}>
-                    <div className={styles.head}>
-                      <ItemIcon
-                        contained
-                        icon={<Icon name="note-01" size="featured" tone="inherit" decorative />}
-                      />
-                      <div className={styles.headings}>
-                        <Typography as="h2" variant="text-lg" weight="bold">
-                          {content.kinds[submission.kind]}
-                        </Typography>
-                        {/* `BUG-049` — which programme / request this upload is for. */}
-                        <Typography as="p" variant="text-md" weight="medium">
-                          <bdi>
-                            {content.belongsTo(submission.programName, submission.requestReference)}
-                          </bdi>
-                        </Typography>
-                        <Typography as="p" variant="text-sm" color="muted">
-                          {content.openedOn(dates.format(new Date(submission.openedAt)))}
-                        </Typography>
-                      </div>
-                      <SubmissionStatusTag
-                        value={submission.status}
-                        label={content.statuses[submission.status]}
-                      />
-                    </div>
-
-                    {/* F1/AC-1 vs F4/AC-1 — why this slot is open at all. */}
-                    <Typography as="p" variant="text-sm" color="muted">
-                      {content.kindReason[submission.kind]}
-                    </Typography>
-
-                    {submission.status === SUBMISSION_STATUS.pendingApproval && (
-                      <Alert tone="info" role="status" title={content.uploadedTitle}>
-                        {content.uploadedBody}
-                      </Alert>
-                    )}
-                    {submission.status === SUBMISSION_STATUS.changesRequested && (
-                      <Alert tone="warning" role="status" title={content.changesRequestedTitle}>
-                        {content.changesRequestedBody}
-                      </Alert>
-                    )}
-                    {submission.status === SUBMISSION_STATUS.approved && (
-                      <Alert tone="success" role="status" title={content.approvedTitle}>
-                        {/* F3/AC-1 vs F5/AC-5 — the two destinations, named. */}
-                        {content.approvedBody[submission.kind]}
-                      </Alert>
-                    )}
-                    {uploadedId === submission.submissionId && (
-                      <Alert tone="success" role="status">
-                        {content.uploadedBody}
-                      </Alert>
-                    )}
-
-                    <SubmissionRounds
-                      rounds={submission.rounds}
-                      content={content}
-                      locale={locale}
-                    />
-
-                    {/* F1/AC-1 + F2/AC-4 — open on the first pass, and reopened
-                        by a note. The same control serves both. */}
-                    {canUpload(submission) && (
-                      <>
-                        <Typography as="h3" variant="text-md" weight="bold">
-                          {content.uploadHeading}
-                        </Typography>
-                        <FileUploader
-                          variant="single"
-                          label={content.uploadLabel}
-                          hint={content.uploadHint}
-                          accept={SUBMISSION_FILE_RULE.acceptedFormats
-                            .map((format) => `.${format}`)
-                            .join(',')}
-                          onFilesSelected={(files) => pick(submission, files)}
-                        />
-                        {chosen != null && (
-                          <Typography as="p" variant="text-sm">
-                            <bdi>{chosen.name}</bdi>
+          {submissions.length === 0 ? (
+            <Card effect="stroke" className={styles.emptyCard}>
+              <EmptyState
+                icon={<Icon name="upload-01" size="featured" tone="neutral" decorative />}
+                title={content.emptyTitle}
+                description={content.emptyBody}
+              />
+            </Card>
+          ) : (
+            <ul className={styles.list}>
+              {submissions.map((submission) => {
+                const chosen = picked[submission.submissionId];
+                const fileError = fileErrors[submission.submissionId];
+                const titleId = `eh-submission-${submission.submissionId}`;
+                return (
+                  <li key={submission.submissionId}>
+                    <section className={styles.card} aria-labelledby={titleId}>
+                      {/* Header row: what is owed, for which programme, since when. */}
+                      <div className={styles.head}>
+                        <IconTile icon="note-01" size="lg" />
+                        <div className={styles.headings}>
+                          <Typography as="h2" id={titleId} variant="text-lg" weight="bold">
+                            {content.kinds[submission.kind]}
                           </Typography>
-                        )}
-                        {fileErrors[submission.submissionId] != null && (
-                          <Alert tone="error" surface="tinted" role="alert">
-                            {fileErrors[submission.submissionId]}
-                          </Alert>
-                        )}
-                        <div className={styles.actions}>
-                          <Button
-                            variant="primary"
-                            size="md"
-                            disabled={busy || chosen == null}
-                            onClick={() => upload(submission)}
-                          >
-                            {content.uploadAction}
-                          </Button>
+                          {/* `BUG-049` — which programme / request this upload is for. */}
+                          <Typography as="p" variant="text-md" weight="medium">
+                            <bdi>
+                              {content.belongsTo(
+                                submission.programName,
+                                submission.requestReference
+                              )}
+                            </bdi>
+                          </Typography>
+                          <Typography as="p" variant="text-sm" color="muted">
+                            {content.openedOn(dates.format(new Date(submission.openedAt)))}
+                          </Typography>
                         </div>
-                      </>
-                    )}
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                        <SubmissionStatusTag
+                          value={submission.status}
+                          label={content.statuses[submission.status]}
+                        />
+                      </div>
+
+                      <div className={styles.body}>
+                        {/* F1/AC-1 vs F4/AC-1 — why this slot is open at all. */}
+                        <Typography as="p" variant="text-sm" color="muted">
+                          {content.kindReason[submission.kind]}
+                        </Typography>
+
+                        {/* The state, as an inline box (`.v2-alert-box`). */}
+                        {submission.status === SUBMISSION_STATUS.pendingApproval && (
+                          <StateBox tone="info" title={content.uploadedTitle}>
+                            {content.uploadedBody}
+                          </StateBox>
+                        )}
+                        {submission.status === SUBMISSION_STATUS.changesRequested && (
+                          <StateBox tone="warning" title={content.changesRequestedTitle}>
+                            {content.changesRequestedBody}
+                          </StateBox>
+                        )}
+                        {submission.status === SUBMISSION_STATUS.approved && (
+                          <StateBox tone="success" title={content.approvedTitle}>
+                            {/* F3/AC-1 vs F5/AC-5 — the two destinations, named. */}
+                            {content.approvedBody[submission.kind]}
+                          </StateBox>
+                        )}
+                        {uploadedId === submission.submissionId && (
+                          <StateBox tone="success">{content.uploadedBody}</StateBox>
+                        )}
+
+                        <SubmissionRounds
+                          rounds={submission.rounds}
+                          content={content}
+                          locale={locale}
+                        />
+
+                        {/* F1/AC-1 + F2/AC-4 — open on the first pass, and
+                            reopened by a note. The same control serves both. */}
+                        {canUpload(submission) && (
+                          <div className={styles.upload}>
+                            <div className={styles.uploadHead}>
+                              <Icon name="upload-01" size="sm" tone="primary" decorative />
+                              <Typography as="h3" variant="text-md" weight="bold">
+                                {content.uploadHeading}
+                              </Typography>
+                            </div>
+                            <div className={styles.uploadBody}>
+                              <FileUploader
+                                variant="single"
+                                label={content.uploadLabel}
+                                hint={content.uploadHint}
+                                accept={SUBMISSION_FILE_RULE.acceptedFormats
+                                  .map((format) => `.${format}`)
+                                  .join(',')}
+                                onFilesSelected={(files) => pick(submission, files)}
+                              />
+                              {chosen != null && (
+                                <Typography as="p" variant="text-sm">
+                                  <bdi>{chosen.name}</bdi>
+                                </Typography>
+                              )}
+                              {fileError != null && (
+                                <ul className={styles.errors} role="alert">
+                                  <li>
+                                    <Icon name="alert-circle" size="sm" tone="error" decorative />
+                                    {fileError}
+                                  </li>
+                                </ul>
+                              )}
+                              <div className={styles.actions}>
+                                <Button
+                                  variant="primary"
+                                  size="md"
+                                  disabled={busy || chosen == null}
+                                  onClick={() => upload(submission)}
+                                  iconStart={<Icon name="upload-01" size="sm" decorative />}
+                                >
+                                  {content.uploadAction}
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </section>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </Container>
     </Section>
+  );
+}
+
+const STATE_ICON = {
+  info: 'information-circle',
+  warning: 'alert-02',
+  success: 'task-done-01',
+} as const;
+
+/**
+ * A submission's state as an inline tinted box (`.v2-alert-box`) rather than
+ * a full Alert — it is part of the card, not a page message. Announced
+ * politely, as the Alerts it replaces were.
+ */
+function StateBox({
+  tone,
+  title,
+  children,
+}: {
+  readonly tone: 'info' | 'warning' | 'success';
+  readonly title?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className={styles.stateBox} data-tone={tone} role="status">
+      <Icon
+        name={STATE_ICON[tone]}
+        size="sm"
+        tone={tone === 'info' ? 'information' : tone}
+        decorative
+      />
+      <div className={styles.stateText}>
+        {title != null && (
+          <Typography as="p" variant="text-sm" weight="bold">
+            {title}
+          </Typography>
+        )}
+        <Typography as="p" variant="text-sm">
+          {children}
+        </Typography>
+      </div>
+    </div>
   );
 }
