@@ -54,3 +54,143 @@
   gap: var(--fads-sys-space-inline-sm);
   margin-inline-start: auto;
 }
+
+/* ── Brand record hero (redesign `.v2-tphero`, `.v2-amhero`) ────────────────
+   Brand surface and on-brand text use primary ref tokens and the on-colour
+   tokens until FADS has semantic brand-surface tokens (redesign gaps G1, G2). */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-6);
+  padding-inline: var(--fads-ref-space-6);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.hero .row {
+  gap: var(--fads-ref-space-5);
+}
+
+.hero .avatar {
+  background-color: var(--fads-sys-color-background-raised);
+  color: var(--fads-ref-primary-800);
+  box-shadow: 0 0 0 var(--fads-ref-space-2) var(--fads-sys-tag-oncolor-bg);
+}
+
+.eyebrow {
+  color: var(--fads-ref-primary-200);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-medium);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
+.hero .title {
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.hero .tags {
+  margin-block-start: 0;
+}
+
+.hero .meta {
+  color: var(--fads-ref-primary-100);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.hero :where(a) {
+  color: var(--fads-sys-link-oncolor);
+}
+
+.hero :focus-visible {
+  outline-color: var(--fads-sys-link-focus-border-color-oncolor);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin: 0;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-buttonclose-bg-oncolor-hovered);
+  overflow: hidden;
+}
+
+.fact {
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border-inline-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+}
+
+.fact:first-child {
+  border-inline-start: 0;
+}
+
+.fact dt {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  color: var(--fads-ref-primary-200);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.fact dd {
+  margin: 0;
+  margin-block-start: var(--fads-ref-space-1);
+  color: var(--fads-sys-color-text-inverse);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-3) var(--fads-ref-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cells li {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-buttonclose-bg-oncolor-hovered);
+  color: var(--fads-ref-primary-100);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+@media (max-width: 40rem) {
+  .hero {
+    padding-block: var(--fads-ref-space-5);
+    padding-inline: var(--fads-ref-space-5);
+  }
+
+  .fact {
+    border-inline-start: 0;
+  }
+}
