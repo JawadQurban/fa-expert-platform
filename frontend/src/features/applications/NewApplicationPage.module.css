@@ -1,6 +1,11 @@
 /* EH-TP-05 New Application — layout-only, token-only, logical properties
    (DC-04/DC-23). All components are approved Design System components. */
 
+/* The brand page hero (shared `PageHead tone="brand"`) and its breadcrumbs. */
+.hero {
+  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
+}
+
 .header {
   display: flex;
   flex-direction: column;

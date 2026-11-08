@@ -62,6 +62,7 @@ import { AttachmentSection } from './components/AttachmentSection';
 import { ServiceSelection } from './components/ServiceSelection';
 import styles from './NewApplicationPage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
 import { formatDate } from '../../shared/formatting';
 
 /**
@@ -391,24 +392,26 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   if (!isAuthenticated && identitySession == null) {
     return (
       <Section aria-labelledby="eh-identity-heading">
-        <Container size="prose">
-          <Breadcrumbs
-            items={[
-              { label: content.breadcrumbApplications, href: expertHubPaths.applications },
-              { label: content.title },
-            ]}
-            label={content.breadcrumbLabel}
-          />
+        <Container>
           {/* The page keeps its own H1 while the gate runs: the applicant is on
               "New application", and identity linking is its first step — not a
               separate page with a dangling H2. */}
-          <div className={styles.header}>
-            <Typography as="h1" id="eh-new-application-title" variant="display-md" tabIndex={-1}>
-              {content.title}
-            </Typography>
-            <Typography as="p" variant="text-md" color="muted" className={styles.intro}>
-              {content.intro}
-            </Typography>
+          <div className={styles.hero}>
+            <PageHead
+              tone="brand"
+              titleId="eh-new-application-title"
+              title={content.title}
+              lead={content.intro}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label: content.breadcrumbApplications, href: expertHubPaths.applications },
+                    { label: content.title },
+                  ]}
+                  label={content.breadcrumbLabel}
+                />
+              }
+            />
           </div>
 
           <IdentityGate onResolved={setIdentitySession} />
@@ -1082,37 +1085,45 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   return (
     <Section aria-labelledby="eh-new-application-title">
       <Container>
-        <Breadcrumbs
-          items={
-            nominee == null
-              ? [
-                  { label: content.breadcrumbApplications, href: expertHubPaths.applications },
-                  { label: content.title },
-                ]
-              : [
-                  {
-                    label: content.nomination.breadcrumbRoot,
-                    href: expertHubPaths.internalApplications,
-                  },
-                  {
-                    label: content.nomination.breadcrumbList,
-                    href: expertHubPaths.internalNominations,
-                  },
-                  { label: nominee.name },
-                ]
-          }
-          label={content.breadcrumbLabel}
-        />
+        {/* Same tree as the identity gate's hero, so the `<h1>` node survives
+            the gate resolving — focus and references to it stay valid. */}
+        <div className={styles.hero}>
+          <PageHead
+            tone="brand"
+            titleId="eh-new-application-title"
+            title={nominee == null ? content.title : content.nomination.title}
+            lead={nominee == null ? content.intro : undefined}
+            breadcrumbs={
+              <Breadcrumbs
+                items={
+                  nominee == null
+                    ? [
+                        {
+                          label: content.breadcrumbApplications,
+                          href: expertHubPaths.applications,
+                        },
+                        { label: content.title },
+                      ]
+                    : [
+                        {
+                          label: content.nomination.breadcrumbRoot,
+                          href: expertHubPaths.internalApplications,
+                        },
+                        {
+                          label: content.nomination.breadcrumbList,
+                          href: expertHubPaths.internalNominations,
+                        },
+                        { label: nominee.name },
+                      ]
+                }
+                label={content.breadcrumbLabel}
+              />
+            }
+          />
+        </div>
 
         <div className={styles.header}>
-          <Typography as="h1" id="eh-new-application-title" variant="display-md" tabIndex={-1}>
-            {nominee == null ? content.title : content.nomination.title}
-          </Typography>
-          {nominee == null ? (
-            <Typography as="p" variant="text-md" color="muted" className={styles.intro}>
-              {content.intro}
-            </Typography>
-          ) : (
+          {nominee != null && (
             <Alert tone="info" surface="tinted" role="note">
               {content.nomination.onBehalf(nominee.name)}
             </Alert>

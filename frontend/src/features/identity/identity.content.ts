@@ -11,8 +11,12 @@ import type { IdType, IdentityValidationCode } from './identity.types';
  */
 
 export interface IdentityContent {
+  /** The small label above the heading — identity comes before the form. */
+  readonly eyebrow: string;
   readonly heading: string;
   readonly description: string;
+  /** Shown in the form pane until an ID type is chosen. */
+  readonly chooseTypePrompt: string;
   /** Governing rule 3 — verification is not eligibility, said out loud. */
   readonly verificationNote: string;
 
@@ -30,6 +34,8 @@ export interface IdentityContent {
     readonly verifying: string;
     readonly failedTitle: string;
     readonly failedBody: string;
+    /** The source tag on a Yaqeen-verified identity (verified is Yaqeen-only). */
+    readonly sourceTag: string;
   };
 
   readonly manual: {
@@ -86,6 +92,8 @@ export interface IdentityContent {
 }
 
 const ar: IdentityContent = {
+  eyebrow: 'قبل البدء',
+  chooseTypePrompt: 'اختر نوع الهوية لعرض البيانات المطلوبة للتحقق.',
   heading: 'تأكيد الهوية',
   description:
     'قبل تعبئة الطلب نحتاج إلى تحديد هويتك، والتحقق ممّا إذا كان لديك حساب أو طلب قائم لدى الأكاديمية.',
@@ -113,6 +121,7 @@ const ar: IdentityContent = {
     failedTitle: 'تعذّر التحقق من هويتك',
     failedBody:
       'لم تتطابق البيانات المُدخلة مع سجلات «يقين». يُرجى التأكد من رقم الهوية وتاريخ الميلاد وإعادة المحاولة.',
+    sourceTag: 'يقين',
   },
 
   manual: {
@@ -174,6 +183,8 @@ const ar: IdentityContent = {
 };
 
 const en: IdentityContent = {
+  eyebrow: 'Before you start',
+  chooseTypePrompt: 'Choose your ID type to see the details needed to verify it.',
   heading: 'Confirm your identity',
   description:
     'Before you fill in the application we need to establish who you are, and whether you already have an account or an application with the Academy.',
@@ -202,6 +213,7 @@ const en: IdentityContent = {
     failedTitle: 'We could not verify your identity',
     failedBody:
       'The details you entered did not match Yaqeen records. Please check your ID number and date of birth, then try again.',
+    sourceTag: 'Yaqeen',
   },
 
   manual: {

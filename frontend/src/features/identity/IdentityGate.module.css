@@ -1,25 +1,222 @@
-/* J-01 identity-linking gate — layout-only, token-only (DC-04/DC-23). */
+/* J-01 identity-linking gate (redesign `.v2-idc2`) — layout-only, token-only
+   (DC-04/DC-23). Radii above 16px and the 10/12/14px steps map to md/lg, and
+   the tinted outcome surfaces use the Alert component tokens (gaps G14, G15). */
 
+/* One card, two panes: the step and its choice beside the form or outcome. */
 .gate {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  margin-block: var(--fads-sys-space-stack-lg);
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--fads-sys-radius-lg);
+}
+
+.side {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  max-inline-size: 44rem;
-  margin-block: var(--fads-sys-space-stack-lg);
+  gap: var(--fads-ref-space-5);
+  padding: var(--fads-ref-space-6);
+  border-inline-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-ref-primary-25);
 }
 
 .head {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-4);
 }
 
-/* The path-specific form appears under the ID-type choice, not beside it: the
-   choice determines whether a Nafath step exists at all (J-01 §3A). */
+.headText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-1);
+}
+
+.eyebrow {
+  padding-block: var(--fads-ref-space-0);
+  padding-inline: var(--fads-ref-space-2);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+/* Programmatic focus target only — never reached by Tab. */
+.heading:focus {
+  outline: none;
+}
+
+/* ── ID-type choice: each DS Radio drawn as a selectable card ─────────────── */
+
+.types {
+  gap: var(--fads-ref-space-3);
+}
+
+.typeCard {
+  align-items: flex-start;
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+  transition: border-color var(--fads-sys-motion-duration-fast)
+    var(--fads-sys-motion-easing-standard);
+}
+
+.typeCard:hover {
+  border-color: var(--fads-sys-color-border-strong);
+}
+
+.typeCard:has(input:checked) {
+  border-color: var(--fads-sys-color-primary-strong);
+  box-shadow: 0 0 0 var(--fads-sys-border-width-thin) var(--fads-sys-color-primary-strong);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  margin-block-start: auto;
+  padding-block-start: var(--fads-ref-space-4);
+  border-block-start: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-strong);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+/* ── Main pane: the path's form, or the outcome ──────────────────────────── */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-7);
+  padding-inline: var(--fads-ref-space-8);
+}
+
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  padding-block-start: var(--fads-sys-space-stack-md);
-  border-block-start: 1px solid var(--fads-sys-color-border-default);
+  gap: var(--fads-ref-space-5);
+}
+
+.formHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block-end: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-ref-space-5);
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.formAction {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.verified {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+}
+
+.verifiedText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.outcome {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-alert-border-tinted-info);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-alert-bg-tinted-info);
+}
+
+.outcome[data-tone='success'] {
+  border-color: var(--fads-sys-alert-border-tinted-success);
+  background-color: var(--fads-sys-alert-bg-tinted-success);
+}
+
+.outcome[data-tone='warning'] {
+  border-color: var(--fads-sys-alert-border-tinted-warning);
+  background-color: var(--fads-sys-alert-bg-tinted-warning);
+}
+
+.outcome[data-tone='error'] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
+}
+
+.outcomeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.outcomeAction {
+  flex: none;
+}
+
+@media (max-width: 60rem) {
+  .gate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    border-inline-end: 0;
+    border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  }
+}
+
+@media (max-width: 40rem) {
+  .side,
+  .main {
+    padding: var(--fads-ref-space-5);
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .outcome {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typeCard {
+    transition: none;
+  }
 }
