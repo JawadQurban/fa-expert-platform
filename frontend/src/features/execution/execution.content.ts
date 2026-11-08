@@ -30,6 +30,8 @@ export interface ExecutionContent {
   readonly heading: string;
   readonly statusExplanation: Readonly<Record<EngagementStatus, string>>;
   readonly confirmedAt: (date: string) => string;
+  /** Redesign hero meta — the label over the confirmation date. */
+  readonly confirmedLabel: string;
 
   /** F1/AC-3 — the plan's dates moved in FAST. */
   readonly scheduleChangedTitle: string;
@@ -98,6 +100,7 @@ const ar: ExecutionContent = {
     cancelled: 'أُلغيت الخطة بالكامل من قِبل الأكاديمية، فانتهى الارتباط المرتبط بها.',
   },
   confirmedAt: (date) => `تأكَّد في ${date}`,
+  confirmedLabel: 'تأكَّد في',
 
   scheduleChangedTitle: 'تغيّرت مواعيد الخطة',
   scheduleChangedBody: (date) =>
@@ -127,7 +130,7 @@ const ar: ExecutionContent = {
 
   evaluationsHeading: 'تقييمات المتدربين',
   evaluationsNote:
-    'تصل هذه التقييمات مباشرة من نظام MTM بقيمها كما وردت، وهي ليست التقييم المحتسب لملفك.',
+    'تصل هذه التقييمات مباشرة من نظام MTM بقيمها كما وردت، وهي ليست التقييم العام المحتسب في ملفك.',
   evaluationsEmpty: 'لم تصل تقييمات بعد.',
   evaluationsUnavailable:
     'تقييمات المتدربين غير متاحة حاليًا؛ الطلب غير مرتبط بخطة، أو تعذّر الوصول إليها.',
@@ -141,7 +144,7 @@ const ar: ExecutionContent = {
     loadTitle: 'تعذّر تحميل البيانات',
     loadBody: 'حدث خطأ أثناء التحميل. يُرجى المحاولة مرة أخرى.',
     notFoundTitle: 'الارتباط غير موجود',
-    notFoundBody: 'لم يُعثر على هذا الارتباط ضمن ارتباطاتك.',
+    notFoundBody: 'تعذّر العثور على هذا الارتباط.',
     retry: 'إعادة المحاولة',
     back: 'العودة إلى ارتباطاتي',
   },
@@ -161,6 +164,7 @@ const en: ExecutionContent = {
     cancelled: 'The Academy cancelled the plan in full, so the engagement linked to it ended.',
   },
   confirmedAt: (date) => `Confirmed on ${date}`,
+  confirmedLabel: 'Confirmed on',
 
   scheduleChangedTitle: 'The plan’s dates changed',
   scheduleChangedBody: (date) =>
@@ -204,7 +208,7 @@ const en: ExecutionContent = {
     loadTitle: 'Could not load the data',
     loadBody: 'Something went wrong while loading. Please try again.',
     notFoundTitle: 'Engagement not found',
-    notFoundBody: 'It could not be found among your engagements.',
+    notFoundBody: 'This engagement could not be found.',
     retry: 'Try again',
     back: 'Back to my engagements',
   },

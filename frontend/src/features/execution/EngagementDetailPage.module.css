@@ -1,35 +1,81 @@
-/* EH-TP-07c engagement follow-up — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-07c engagement follow-up (redesign `TR-Eng-Detail-*`) — layout-only,
+   token-only (DC-04/DC-23). The hero is the shared brand `PageHead`, the
+   section cards the shared `Panel`. */
 
-/* The record summary is elevated, as on every other detail page — including
-   ApplicationDetailPage, the trainer's other detail screen. */
-.summary {
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
-}
-
-.header {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-ref-space-2);
+  gap: var(--fads-sys-space-stack-lg);
 }
 
-.headerTags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
-}
+/* ── Hero strip: the meta dl, then the "now" line ────────────────────────── */
 
-.card {
+.heroStrip {
   display: flex;
+  flex: 1 1 100%;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
+  gap: var(--fads-ref-space-4);
+  padding-block-start: var(--fads-ref-space-4);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
 }
 
-.enrollees {
+.meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fads-ref-space-4);
+  margin: 0;
+}
+
+.metaItem {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.metaTerm {
+  color: var(--fads-ref-primary-200);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.metaValue {
+  margin: 0;
+  color: var(--fads-sys-color-text-inverse);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Translucent band on the brand surface (redesign gap G2). */
+.now {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-buttonclose-bg-oncolor-hovered);
+  color: var(--fads-ref-primary-100);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+/* ── Section bodies ──────────────────────────────────────────────────────── */
+
+.location {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+}
+
+/* Enrollees as initial-led chips (`.v2-people`). */
+.enrollees {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--fads-ref-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -37,18 +83,47 @@
 
 .enrollee {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-sm);
-  padding-block: var(--fads-ref-space-1);
-  border-block-end: 1px solid var(--fads-sys-color-border-default);
+  gap: var(--fads-ref-space-2);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  min-inline-size: 0;
+}
+
+/* Attendance, one ruled row per day. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.row:first-child {
+  border-block-start: 0;
+}
+
+.infoBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-information-border-light);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-tag-information-bg);
 }
 
 .evaluations {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -58,13 +133,22 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  padding: var(--fads-sys-space-inset-sm);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-ref-primary-25);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.evaluation:first-child {
+  border-block-start: 0;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+@media (max-width: 40rem) {
+  .meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

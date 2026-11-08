@@ -19,6 +19,7 @@ import { getWithdrawalContent } from '../withdrawal/withdrawal.content';
 import { createHttpExecutionProvider, setExecutionServiceForTesting } from './executionService';
 import { createMockExecutionProvider } from './mockExecutionProvider';
 import { getExecutionContent } from './execution.content';
+import { getEngagementsContent } from '../engagements/engagements.content';
 
 /**
  * J-21 (+ J-22 read side) **contract** tests. The engagement detail page runs on
@@ -92,9 +93,14 @@ describe('J-21 contract — the engagement detail page against the real API resp
   it('upcoming: renders the request, its status, and names every missing source', async () => {
     await renderDetail(detail);
 
+    // Redesign: the hero's meta strip names the programme and the index apart.
     expect(
-      screen.getByText(`${detail.details.reference} — ${detail.details.programName}`)
+      screen.getByText(
+        `${detail.details.reference} — ${getEngagementsContent('ar').offers.slotLabel(detail.slotNumber)}`
+      )
     ).toBeInTheDocument();
+    // Once in the hero, once in the plan facts.
+    expect(screen.getAllByText(detail.details.programName).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(label('upcoming'))).toBeInTheDocument();
     expect(screen.getByText(content.statusExplanation.upcoming)).toBeInTheDocument();
     // `Q20` / `Q29` — `available: false` is a named gap, never "0 enrollees".
