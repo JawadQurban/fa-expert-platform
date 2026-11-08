@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { Button } from '@ds/primitives/Button';
+import { Button, Icon } from '@ds/primitives';
 import { Typography } from '@ds/primitives/Typography/Typography';
-import { Alert } from '@ds/composite';
+import { Alert, Loading } from '@ds/composite';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../app/router/paths';
@@ -69,41 +69,64 @@ export default function LoginPage() {
     return <Navigate to={returnUrl} replace />;
   }
 
+  // `PUB-Login-v2` split card: the side panel names the page, the main panel
+  // holds the notices and the one sign-in action. P-178: the SSO button stays
+  // under the redirecting status as the visible fallback (the design drops it
+  // while redirecting; that ruling is kept).
   return (
     <Section aria-labelledby="eh-login-title">
-      <Container size="prose">
-        <div className={styles.stack}>
-          <Typography as="h1" id="eh-login-title" variant="display-md">
-            {c.title}
-          </Typography>
+      <Container>
+        <div className={styles.split}>
+          <div className={styles.side}>
+            <span className={styles.brandTile}>
+              <Icon name="login-square-01" size="md" tone="inherit" decorative />
+            </span>
+            <Typography as="h1" id="eh-login-title" variant="display-md">
+              {c.title}
+            </Typography>
+            <Typography as="p" variant="text-md" color="muted">
+              {c.body}
+            </Typography>
+          </div>
 
-          {sessionExpired && (
-            <Alert tone="warning" surface="tinted">
-              {c.sessionExpiredNotice}
-            </Alert>
-          )}
+          <div className={styles.main}>
+            {sessionExpired && (
+              <Alert tone="warning" surface="tinted">
+                {c.sessionExpiredNotice}
+              </Alert>
+            )}
 
-          <Typography as="p" variant="text-lg" color="muted">
-            {c.body}
-          </Typography>
+            {!isPlaceholderAuth && (
+              <div className={styles.busy} role="status">
+                <Loading size="sm" label={c.redirectingNotice} aria-hidden="true" />
+                <Typography as="p" variant="text-md" weight="medium">
+                  {c.redirectingNotice}
+                </Typography>
+              </div>
+            )}
 
-          {isPlaceholderAuth ? (
-            <Alert tone="info" surface="tinted" title="Development build">
-              {c.devNotice}
-            </Alert>
-          ) : (
-            <Alert tone="info" surface="tinted" role="status">
-              {c.redirectingNotice}
-            </Alert>
-          )}
-
-          <div className={styles.actions}>
-            <Button variant="primary" size="lg" onClick={() => void startSso(returnUrl)}>
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              iconStart={<Icon name="login-01" size="md" decorative />}
+              onClick={() => void startSso(returnUrl)}
+            >
               {c.ssoButtonLabel}
             </Button>
-            <Button variant="tertiary" size="lg" href={expertHubPaths.landing}>
-              {c.backHomeLabel}
-            </Button>
+
+            {isPlaceholderAuth && (
+              <p className={styles.note}>
+                <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                {c.devNotice}
+              </p>
+            )}
+
+            <div className={styles.back}>
+              <Button variant="tertiary" href={expertHubPaths.landing}>
+                {c.backHomeLabel}
+              </Button>
+            </div>
           </div>
         </div>
       </Container>
