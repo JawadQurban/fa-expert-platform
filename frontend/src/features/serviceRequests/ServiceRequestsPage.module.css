@@ -1,18 +1,66 @@
 /* EH-INT-02b service-request queue — layout-only, token-only (DC-04/DC-23). */
 
-/* The filter bar is the list card's toolbar. */
+/* The filter bar is the list card's toolbar; the search field takes the spare
+   width (redesign `.v2-ftool` / `.v2-field.is-grow`). */
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
   align-items: end;
   gap: var(--fads-ref-space-3) var(--fads-sys-space-inline-md);
 }
 
-/* The active-filter row spans the whole bar, under the controls. */
-.activeChips {
-  grid-column: 1 / -1;
+@media (max-width: 48rem) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.activeChips:empty {
+.search {
+  min-inline-size: 0;
+}
+
+/* The pending count, end-aligned under the controls (`.v2-shd.is-end`). */
+.count {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.count:empty {
   display: none;
+}
+
+/* Loading, empty and error states keep the card's padding; the table meets
+   the card edge. */
+.state {
+  padding-block: var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-5);
+}
+
+/* Reference cell: an icon tile, then the link (`.v2-ref`). */
+.ref {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* Trainer cell: initials, then the name (`.v2-who`). */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.whoName {
+  font-weight: var(--fads-ref-font-weight-semibold);
+  color: var(--fads-sys-color-text-default);
+}
+
+/* Date cell, led by a calendar glyph (`.v2-dt`). */
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  color: var(--fads-sys-color-text-muted);
+  white-space: nowrap;
 }
