@@ -37,11 +37,12 @@ import styles from './CommitteeDecisionPage.module.css';
  * everyone sees the same timeline, and only the member whose turn it is gets a
  * decision panel (F4/AC-2, P-J9 `viewer.canDecide`).
  *
- * Laid out as the approved Option B record screen: the applicant's head, then
- * the action (forming the committee, or the member's decision), then the
- * running sequence, the results from earlier stages it is decided against
- * (F3/AC-2), and — for the creator — the bank-data gate (F6), the other half of
- * what unblocks agreement preparation (F5/AC-3).
+ * Laid out as SR-Com-*-v2 (P-395): the applicant's head, then a main column
+ * with the results from earlier stages the decision is taken against
+ * (F3/AC-2) and the formation or running sequence, and a side column with the
+ * member's decision and — for the creator — the bank-data gate (F6), the other
+ * half of what unblocks agreement preparation (F5/AC-3). Evidence first in the
+ * DOM; P-395 reverses the earlier action-first ruling.
  *
  * Consumes only `committeeService` (mock now, Expert Hub API later).
  */
@@ -174,6 +175,51 @@ export default function CommitteeDecisionPage() {
         member.state !== 'approved'
     );
 
+  /** F4/AC-2 + P-J9 — only the member whose turn it is decides. */
+  const action =
+    !notFormed && outcome.state === 'in-progress' ? (
+      viewer.canDecide && active != null ? (
+        <MemberDecisionPanel
+          obligation={active.obligation}
+          isLastMandatory={isLastMandatory}
+          content={content}
+          submitting={submitting}
+          onSubmit={handleDecision}
+        />
+      ) : (
+        /* SR-Com-NotTurn-v2 — «قرارك» as an empty state. */
+        <Panel title={content.decision.heading} titleId="eh-committee-turn" icon="task-edit-01">
+          <div className={styles.gate} role="status">
+            <IconTile icon="task-daily-01" tone="info" size="lg" />
+            <div className={styles.gateText}>
+              <Typography as="p" variant="text-md" weight="bold">
+                {content.decision.notYourTurnTitle}
+              </Typography>
+              <Typography as="p" variant="text-sm" color="muted">
+                {content.decision.notYourTurnBody}
+              </Typography>
+            </div>
+          </div>
+        </Panel>
+      )
+    ) : null;
+  /** The side column: the action, then (for the creator) the F6 + F5/AC-3 gate. */
+  const side =
+    action == null && !viewer.isCreator ? null : (
+      <div className={styles.sideColumn}>
+        {action}
+        {viewer.isCreator && (
+          <BankDataGateCard
+            bankData={detail.bankData}
+            outcome={outcome}
+            applicationId={detail.applicationId}
+            content={content}
+            locale={locale}
+          />
+        )}
+      </div>
+    );
+
   return (
     // The brand hero is itself a region named by the <h1>; the page region
     // takes the stage name so the two landmarks stay distinct.
@@ -248,121 +294,82 @@ export default function CommitteeDecisionPage() {
         </Alert>
       )}
 
-      {notFormed ? (
-        /* F2 — no sequence yet: the creator forms one. */
-        viewer.isCreator ? (
-          <SequenceFormation
-            approverPool={detail.approverPool}
-            templates={detail.templates}
-            copy={buildCommitteeFormationCopy(content)}
-            locale={locale}
-            submitting={submitting}
-            onSubmit={handleFormation}
-          />
-        ) : (
-          <Panel
-            title={content.formation.heading}
-            titleId="eh-committee-formation"
-            icon="task-daily-01"
-          >
-            <div className={styles.gate} role="status">
-              <IconTile icon="task-daily-01" tone="info" size="lg" />
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.decision.notYourTurnBody}
-              </Typography>
-            </div>
-          </Panel>
-        )
-      ) : (
-        <>
-          {/*
-            F4/AC-2 + P-J9 — only the member whose turn it is decides.
+      {/*
+        SR-Com-Form/Vote-v2 [P] — the evidence in the main column (the results
+        the decision is taken against, then the formation or the running
+        sequence), the member's action and the bank-data gate in a side column.
+        P-395 reverses the earlier action-first ruling: evidence comes first in
+        the DOM, so reading and focus order reach it before the action. No CSS
+        reordering; the columns stack on a narrow screen.
+      */}
+      <div className={side == null ? styles.single : styles.split}>
+        <div className={styles.mainColumn}>
+          {/* F3 — the context every decision is made against. */}
+          <CombinedResultsPanel context={detail.context} content={content} locale={locale} />
 
-            ⚠️ Action first: this sits ABOVE the sequence it acts on (owner
-            ruling — a detail page's action belongs at the top, not trailing
-            the page). The sequence below is the context for the decision, and
-            on a long committee it pushed the one control that matters off the
-            first screen.
-          */}
-          {outcome.state === 'in-progress' &&
-            (viewer.canDecide && active != null ? (
-              <MemberDecisionPanel
-                obligation={active.obligation}
-                isLastMandatory={isLastMandatory}
-                content={content}
+          {notFormed ? (
+            /* F2 — no sequence yet: the creator forms one. */
+            viewer.isCreator ? (
+              <SequenceFormation
+                approverPool={detail.approverPool}
+                templates={detail.templates}
+                copy={buildCommitteeFormationCopy(content)}
+                locale={locale}
                 submitting={submitting}
-                onSubmit={handleDecision}
+                onSubmit={handleFormation}
               />
             ) : (
-              /* SR-Com-NotTurn-v2 — «قرارك» as an empty state. */
               <Panel
-                title={content.decision.heading}
-                titleId="eh-committee-turn"
-                icon="task-edit-01"
+                title={content.formation.heading}
+                titleId="eh-committee-formation"
+                icon="task-daily-01"
               >
                 <div className={styles.gate} role="status">
                   <IconTile icon="task-daily-01" tone="info" size="lg" />
-                  <div className={styles.gateText}>
-                    <Typography as="p" variant="text-md" weight="bold">
-                      {content.decision.notYourTurnTitle}
-                    </Typography>
-                    <Typography as="p" variant="text-sm" color="muted">
-                      {content.decision.notYourTurnBody}
-                    </Typography>
-                  </div>
+                  <Typography as="p" variant="text-sm" color="muted">
+                    {content.decision.notYourTurnBody}
+                  </Typography>
                 </div>
               </Panel>
-            ))}
+            )
+          ) : (
+            /* F4 — the running sequence, visible to everyone involved. */
+            <Panel
+              title={content.sequence.heading}
+              titleId="eh-committee-sequence"
+              icon="task-done-01"
+            >
+              <ApprovalSequenceTimeline
+                sequence={sequence}
+                viewerApproverId={viewer.approverId}
+                content={content}
+                locale={locale}
+              />
 
-          {/* F4 — the running sequence, visible to everyone involved. */}
-          <Panel
-            title={content.sequence.heading}
-            titleId="eh-committee-sequence"
-            icon="task-done-01"
-          >
-            <ApprovalSequenceTimeline
-              sequence={sequence}
-              viewerApproverId={viewer.approverId}
-              content={content}
-              locale={locale}
-            />
-
-            {outcome.optionalRejections.length > 0 && (
-              <div className={styles.optionalRejections}>
-                <Typography as="h3" variant="text-sm" weight="bold">
-                  {content.outcome.optionalRejectionsHeading}
-                </Typography>
-                <ul className={styles.optionalList}>
-                  {outcome.optionalRejections.map((entry) => (
-                    <li key={entry.approverId}>
-                      {entry.name}
-                      {entry.note != null && entry.note !== '' && ` — «${entry.note}»`}
-                    </li>
-                  ))}
-                </ul>
-                {/* `BR-0211` revised — dissent recorded, outcome unaffected. */}
-                <Typography as="p" variant="text-xs" color="muted">
-                  {content.outcome.optionalRejectionsNote}
-                </Typography>
-              </div>
-            )}
-          </Panel>
-        </>
-      )}
-
-      {/* F3 — the context every decision is made against. */}
-      <CombinedResultsPanel context={detail.context} content={content} locale={locale} />
-
-      {/* F6 + F5/AC-3 — the creator's view of the J-10 gate. */}
-      {viewer.isCreator && (
-        <BankDataGateCard
-          bankData={detail.bankData}
-          outcome={outcome}
-          applicationId={detail.applicationId}
-          content={content}
-          locale={locale}
-        />
-      )}
+              {outcome.optionalRejections.length > 0 && (
+                <div className={styles.optionalRejections}>
+                  <Typography as="h3" variant="text-sm" weight="bold">
+                    {content.outcome.optionalRejectionsHeading}
+                  </Typography>
+                  <ul className={styles.optionalList}>
+                    {outcome.optionalRejections.map((entry) => (
+                      <li key={entry.approverId}>
+                        {entry.name}
+                        {entry.note != null && entry.note !== '' && ` — «${entry.note}»`}
+                      </li>
+                    ))}
+                  </ul>
+                  {/* `BR-0211` revised — dissent recorded, outcome unaffected. */}
+                  <Typography as="p" variant="text-xs" color="muted">
+                    {content.outcome.optionalRejectionsNote}
+                  </Typography>
+                </div>
+              )}
+            </Panel>
+          )}
+        </div>
+        {side}
+      </div>
     </WorkspacePage>
   );
 }

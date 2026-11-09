@@ -60,6 +60,15 @@ describe('EH-INT-03 — Screening & Initial Decision', () => {
     ).toBeInTheDocument();
   });
 
+  it('puts the evidence before the decision in reading and focus order (P-395, SR-App-v2)', async () => {
+    await renderScreening();
+    const evidence = await screen.findByRole('tab', { name: content.scores.heading });
+    const decision = screen.getByRole('heading', { name: content.decision.heading, level: 2 });
+    expect(
+      evidence.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('keeps the AI analysis advisory and separate from the score (BR-0202, F4/AC-2)', async () => {
     await renderScreening();
     expect(await screen.findByText(content.insight.advisoryTitle)).toBeInTheDocument();

@@ -1,10 +1,27 @@
 /* EH-INT-03 Application Insight Page (J-05/J-08) — layout-only, token-only (DC-04/DC-23). */
 
-/* The decision (or its recorded outcome) and anything announced beside it. */
-.decision {
+/* SR-App-v2 [P] — the evidence in the main column, the decision in a side
+   column on the end side. DOM order is evidence first; nothing is reordered
+   by CSS, and the columns stack on a narrow screen. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--fads-sys-space-stack-md);
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mainColumn,
+.sideColumn {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-md);
+  min-inline-size: 0;
 }
 
 /* The tabbed evidence sits inside one card: the tab row along its top edge,

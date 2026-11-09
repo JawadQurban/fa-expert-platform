@@ -40,11 +40,11 @@ import { formatDate as formatLocaleDate } from '../../shared/formatting';
  * of the qualitative answers, the form section by section, the attachments, and
  * this application's SLA — with the decision itself taken here (AC-7).
  *
- * Laid out as SR-App-v2 within the owner's action-first ruling: the brand
- * record hero (stage eyebrow, status and SLA beside the name, a labelled meta
- * grid), the decision directly under it, then the evidence in one tabbed card.
- * The design's side-column split (evidence first) and stage stepper are owner
- * decisions and are not built: the DOM order stays decision-first, stacked.
+ * Laid out as SR-App-v2 (P-395): the brand record hero (stage eyebrow, status
+ * and SLA beside the name, a labelled meta grid), then the evidence in one
+ * tabbed card with the decision in a side column beside it. Evidence comes
+ * first in the DOM (P-395 reverses the earlier action-first ruling); once a
+ * decision is recorded the page is one column under the outcome banner.
  * The score and the AI reading are separate components consuming separate
  * contract fields, so `BR-0201`/`BR-0202` hold structurally rather than by
  * layout convention.
@@ -282,6 +282,103 @@ export default function ScreeningDetailPage() {
   const hasInterview =
     detail.status === 'interview-scheduled' || detail.status === 'interview-completed';
 
+  /*
+   * The review material, tabbed inside one card. Read end to end this page ran
+   * past 3,300px; the review sections become panels so the evidence stays
+   * compact. Each panel keeps its section heading for the outline; the tab
+   * already names it on screen.
+   */
+  const evidence = (
+    <Panel flush>
+      <Tabs
+        label={content.reviewTabsLabel}
+        className={styles.reviewTabs}
+        items={[
+          {
+            id: 'eh-screening-tab-assessment',
+            label: content.scores.heading,
+            content: (
+              <>
+                {/* J-05/F3 — the official score, one block per service (never combined). */}
+                <section className={styles.block} aria-labelledby="eh-screening-scores">
+                  <Typography as="h2" id="eh-screening-scores" className="fads-visually-hidden">
+                    {content.scores.heading}
+                  </Typography>
+                  <Typography as="p" variant="text-xs" color="muted">
+                    {content.scores.description} {content.scores.perServiceNote}
+                  </Typography>
+                  <div className={styles.scoreGrid}>
+                    {detail.scores.map((score) => (
+                      <ServiceScorePanel
+                        key={score.service}
+                        score={score}
+                        content={content}
+                        locale={locale}
+                      />
+                    ))}
+                  </div>
+                </section>
+
+                {/* J-05/F4 — assistive only, structurally separate from the score above. */}
+                <section className={styles.block} aria-labelledby="eh-screening-insight">
+                  <Typography as="h2" id="eh-screening-insight" className="fads-visually-hidden">
+                    {content.insight.heading}
+                  </Typography>
+                  <QualitativeInsightPanel
+                    insight={detail.insight}
+                    sections={detail.sections}
+                    content={content}
+                    locale={locale}
+                  />
+                </section>
+              </>
+            ),
+          },
+          {
+            id: 'eh-screening-tab-form',
+            label: content.form.heading,
+            content: (
+              /* J-05/F2/AC-2 — the form, section by section, field by field. */
+              <section className={styles.block} aria-labelledby="eh-screening-form">
+                <Typography as="h2" id="eh-screening-form" className="fads-visually-hidden">
+                  {content.form.heading}
+                </Typography>
+                <Typography as="p" variant="text-xs" color="muted">
+                  {content.form.description}
+                </Typography>
+                <ApplicationSectionsReview
+                  sections={detail.sections}
+                  content={content}
+                  locale={locale}
+                />
+              </section>
+            ),
+          },
+          {
+            id: 'eh-screening-tab-attachments',
+            label: content.attachments.heading,
+            content: (
+              /* J-05/F2/AC-8 — attachments browsable from this page. */
+              <section className={styles.block} aria-labelledby="eh-screening-attachments">
+                <Typography as="h2" id="eh-screening-attachments" className="fads-visually-hidden">
+                  {content.attachments.heading}
+                </Typography>
+                <Typography as="p" variant="text-xs" color="muted">
+                  {content.attachments.description}
+                </Typography>
+                <ScreeningAttachments
+                  attachments={detail.attachments}
+                  content={content}
+                  locale={locale}
+                />
+              </section>
+            ),
+          },
+        ]}
+      />
+    </Panel>
+  );
+
   return (
     // The brand record hero is itself a region named by the <h1>; the page
     // region takes the stage name so the two landmarks stay distinct.
@@ -347,52 +444,22 @@ export default function ScreeningDetailPage() {
         }
       />
 
-      {/*
-        J-05/F5 + J-08/F1 — the decision, or its recorded outcome.
-
-        ⚠️ It sits directly under the identity head, ABOVE the review material,
-        on the owner's ruling that the action belongs at the top of a detail
-        page. It used to trail the whole page, so a reviewer scrolled past every
-        section to reach the one thing the page exists for — and on a long
-        application the accept/reject controls were below three screens of
-        evidence. The evidence is still one tab-click away beneath it.
-      */}
-      <div className={styles.decision}>
-        {submitError !== false && (
-          <Alert tone="error" surface="tinted" title={content.errors.submitTitle} role="alert">
-            {submitError === 'slot-too-soon'
-              ? content.errors.slotTooSoonBody
-              : content.errors.submitBody}
-          </Alert>
-        )}
-
-        {decisionSummary != null ? (
-          <>
-            {/*
-             * The inbox opens THIS page for an application at any stage, so
-             * once screening is behind it the reader has to be handed on —
-             * otherwise the chain dead ends here and the next step is
-             * reachable only by typing a URL. Reported from the testing
-             * server: bank data was complete and nothing led to J-10.
-             * SR-App-Recorded-v2: the onward step sits in the outcome banner.
-             */}
-            <RecordedDecision
-              decision={decisionSummary}
-              content={content}
-              locale={locale}
-              action={onward}
-            />
-          </>
-        ) : showDecisionPanel ? (
-          <ScreeningDecisionPanel
-            services={detail.services}
-            committeePool={detail.committeePool}
-            content={content}
-            locale={locale}
-            submitting={submitting}
-            onSubmit={handleSubmit}
-          />
-        ) : (
+      {decisionSummary != null ? (
+        /*
+         * SR-App-Recorded-v2 — the outcome banner above the evidence, single
+         * column. The inbox opens THIS page for an application at any stage,
+         * so once screening is behind it the reader is handed on: the onward
+         * step sits in the banner (reported from the testing server: bank data
+         * was complete and nothing led to J-10).
+         */
+        <RecordedDecision
+          decision={decisionSummary}
+          content={content}
+          locale={locale}
+          action={onward}
+        />
+      ) : (
+        !showDecisionPanel && (
           /* SR-App-Later-v2 — the notice and the onward step as one banner. */
           <section aria-labelledby="eh-screening-decision">
             <Typography as="h2" id="eh-screening-decision" className="fads-visually-hidden">
@@ -403,107 +470,40 @@ export default function ScreeningDetailPage() {
               {nextStage != null && <> {content.currentStageNote}</>}
             </Alert>
           </section>
-        )}
-      </div>
+        )
+      )}
 
-      {/*
-        The review material is tabbed inside one card. Read end to end this page
-        ran past 3,300px; the review sections become panels so the evidence
-        stays compact beneath the decision it supports. Each panel keeps its
-        section heading for the outline; the tab already names it on screen.
-      */}
-      <Panel flush>
-        <Tabs
-          label={content.reviewTabsLabel}
-          className={styles.reviewTabs}
-          items={[
-            {
-              id: 'eh-screening-tab-assessment',
-              label: content.scores.heading,
-              content: (
-                <>
-                  {/* J-05/F3 — the official score, one block per service (never combined). */}
-                  <section className={styles.block} aria-labelledby="eh-screening-scores">
-                    <Typography as="h2" id="eh-screening-scores" className="fads-visually-hidden">
-                      {content.scores.heading}
-                    </Typography>
-                    <Typography as="p" variant="text-xs" color="muted">
-                      {content.scores.description} {content.scores.perServiceNote}
-                    </Typography>
-                    <div className={styles.scoreGrid}>
-                      {detail.scores.map((score) => (
-                        <ServiceScorePanel
-                          key={score.service}
-                          score={score}
-                          content={content}
-                          locale={locale}
-                        />
-                      ))}
-                    </div>
-                  </section>
-
-                  {/* J-05/F4 — assistive only, structurally separate from the score above. */}
-                  <section className={styles.block} aria-labelledby="eh-screening-insight">
-                    <Typography as="h2" id="eh-screening-insight" className="fads-visually-hidden">
-                      {content.insight.heading}
-                    </Typography>
-                    <QualitativeInsightPanel
-                      insight={detail.insight}
-                      sections={detail.sections}
-                      content={content}
-                      locale={locale}
-                    />
-                  </section>
-                </>
-              ),
-            },
-            {
-              id: 'eh-screening-tab-form',
-              label: content.form.heading,
-              content: (
-                /* J-05/F2/AC-2 — the form, section by section, field by field. */
-                <section className={styles.block} aria-labelledby="eh-screening-form">
-                  <Typography as="h2" id="eh-screening-form" className="fads-visually-hidden">
-                    {content.form.heading}
-                  </Typography>
-                  <Typography as="p" variant="text-xs" color="muted">
-                    {content.form.description}
-                  </Typography>
-                  <ApplicationSectionsReview
-                    sections={detail.sections}
-                    content={content}
-                    locale={locale}
-                  />
-                </section>
-              ),
-            },
-            {
-              id: 'eh-screening-tab-attachments',
-              label: content.attachments.heading,
-              content: (
-                /* J-05/F2/AC-8 — attachments browsable from this page. */
-                <section className={styles.block} aria-labelledby="eh-screening-attachments">
-                  <Typography
-                    as="h2"
-                    id="eh-screening-attachments"
-                    className="fads-visually-hidden"
-                  >
-                    {content.attachments.heading}
-                  </Typography>
-                  <Typography as="p" variant="text-xs" color="muted">
-                    {content.attachments.description}
-                  </Typography>
-                  <ScreeningAttachments
-                    attachments={detail.attachments}
-                    content={content}
-                    locale={locale}
-                  />
-                </section>
-              ),
-            },
-          ]}
-        />
-      </Panel>
+      {showDecisionPanel ? (
+        /*
+         * J-05/F5 + J-08/F1 — SR-App-v2 [P]: the evidence in the main column
+         * and the decision in a side column beside it. P-395 reverses the
+         * earlier action-first ruling: the evidence comes first in the DOM, so
+         * reading and focus order reach it before the decision it supports.
+         * No CSS reordering; the columns stack on a narrow screen.
+         */
+        <div className={styles.split}>
+          <div className={styles.mainColumn}>{evidence}</div>
+          <div className={styles.sideColumn}>
+            {submitError !== false && (
+              <Alert tone="error" surface="tinted" title={content.errors.submitTitle} role="alert">
+                {submitError === 'slot-too-soon'
+                  ? content.errors.slotTooSoonBody
+                  : content.errors.submitBody}
+              </Alert>
+            )}
+            <ScreeningDecisionPanel
+              services={detail.services}
+              committeePool={detail.committeePool}
+              content={content}
+              locale={locale}
+              submitting={submitting}
+              onSubmit={handleSubmit}
+            />
+          </div>
+        </div>
+      ) : (
+        evidence
+      )}
     </WorkspacePage>
   );
 }
