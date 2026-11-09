@@ -144,9 +144,34 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     expect(screen.getByText(form.mainHeading)).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: form.centreLabel })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: form.requestTypeLabel })).toBeInTheDocument();
-    // No details card, no submit, until the type decides the field set.
+    // No details card until the type decides the field set…
     expect(screen.queryByText(form.detailsHeading)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: form.submit })).not.toBeInTheDocument();
+    // …but the footer and «الفئة المطلوبة» are there from the start (P-395).
+    expect(screen.getByRole('button', { name: form.submit })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: form.serviceTypeLabel })).toBeDisabled();
+  });
+
+  it('AS-New-Errors (P-395): a submit with no request type names every missing main option', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    const sent: CreateCentreRequestInput[] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      createRequest: (input) => {
+        sent.push(input);
+        return provider.createRequest(input);
+      },
+    });
+    const { user } = await renderForm();
+    await user.click(screen.getByRole('button', { name: form.submit }));
+    expect(await screen.findByText(form.errors.summaryTitle)).toBeInTheDocument();
+    for (const code of [
+      'centre-required',
+      'request-type-required',
+      'responsible-required',
+    ] as const) {
+      expect(screen.getByRole('link', { name: form.errors[code] })).toBeInTheDocument();
+    }
+    expect(sent).toHaveLength(0);
   });
 
   it('P-351: a coordinator served one centre and only themselves gets both preset and read-only', async () => {
@@ -277,8 +302,11 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     ]);
     await user.keyboard('{Escape}');
 
+    // AS-New-Program (P-395) — a type with one category shows it, read-only.
     await pickOption(user, form.requestTypeLabel, form.requestTypes['content-development-request']);
-    expect(screen.queryByRole('combobox', { name: form.serviceTypeLabel })).not.toBeInTheDocument();
+    const implied = screen.getByRole('combobox', { name: form.serviceTypeLabel });
+    expect(implied).toHaveAttribute('aria-readonly', 'true');
+    expect(implied).toHaveTextContent(form.services['content-developer']);
   });
 
   it('form 5 names its attachment «المادة»', async () => {
@@ -497,6 +525,9 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     expect(cards).toHaveLength(1);
     expect(within(cards[0]).getByRole('heading', { name: 'أحمد الغامدي' })).toBeInTheDocument();
     expect(within(cards[0]).getByText(form.nomineeReference('trn-101'))).toBeInTheDocument();
+    // AS-New-Nominees (P-395) — a named expert is a read-only line, not a picker.
+    expect(within(cards[0]).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(cards[0]).getByRole('button', { name: form.nomineeRemove(1) })).toHaveFocus();
     expect(screen.getByText(form.nomineeCount(1, 1))).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: form.submit }));

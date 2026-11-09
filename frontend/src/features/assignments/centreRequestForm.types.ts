@@ -341,12 +341,17 @@ export function validateCentreRequest(
   if (missing(input.centreId)) {
     issues.push('centre-required');
   }
-  if (input.requestType == null || !CENTRE_REQUEST_TYPES.includes(input.requestType)) {
+  const noType = input.requestType == null || !CENTRE_REQUEST_TYPES.includes(input.requestType);
+  if (noType) {
     issues.push('request-type-required');
-    return issues;
   }
+  // AS-New-Errors (P-395) — the main options are judged together, so a
+  // submit before a type is chosen names every missing main option.
   if (missing(input.responsibleEmployee)) {
     issues.push('responsible-required');
+  }
+  if (noType || input.requestType == null) {
+    return issues;
   }
   const type = input.requestType;
   if (serviceTypeFor(type, input.serviceType) == null) {

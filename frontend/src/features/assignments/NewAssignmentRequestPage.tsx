@@ -152,7 +152,7 @@ export default function NewAssignmentRequestPage() {
 
   const [centreId, setCentreId] = useState('');
   const [requestType, setRequestType] = useState<CentreRequestType | ''>('');
-  /** «الفئة المطلوبة» — only asked for a type routed to several categories. */
+  /** «الفئة المطلوبة» — chosen only for a type routed to several categories; else implied. */
   const [serviceType, setServiceType] = useState('');
   const [responsible, setResponsible] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
@@ -281,6 +281,8 @@ export default function NewAssignmentRequestPage() {
   const atNomineeLimit = nomineeRows.length >= requiredHeadcount;
 
   const setNominee = (index: number, value: string) => {
+    // The picked row turns into its read-only line; focus stays on that row.
+    nomineeFocus.current = index;
     setNomineeRows((rows) => rows.map((id, position) => (position === index ? value : id)));
     setNomineeRefusal(null);
   };
@@ -616,24 +618,23 @@ export default function NewAssignmentRequestPage() {
       />
 
       {/* One form card with its field groups; the footer carries the way back
-          and the submit once a request type has opened its form. */}
+          and the submit from the start (P-395) — a submit before a type is
+          chosen names what is missing in the error summary. */}
       <Panel
         footer={
-          requestType === '' ? undefined : (
-            <div className={styles.footer}>
-              <Button variant="secondary" size="md" href={expertHubPaths.internalAssignments}>
-                {copy.breadcrumbList}
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                disabled={busy || brochureFile?.status === 'uploading'}
-                onClick={submit}
-              >
-                {copy.submit}
-              </Button>
-            </div>
-          )
+          <div className={styles.footer}>
+            <Button variant="secondary" size="md" href={expertHubPaths.internalAssignments}>
+              {copy.breadcrumbList}
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              disabled={busy || brochureFile?.status === 'uploading'}
+              onClick={submit}
+            >
+              {copy.submit}
+            </Button>
+          </div>
         }
       >
         {/* — الخيارات الرئيسية — */}
@@ -678,22 +679,31 @@ export default function NewAssignmentRequestPage() {
                   errorText={errorFor('request-type-required')}
                 />
               </div>
-              {serviceChoices.length > 1 && (
-                <div id={fieldId('service-type-required')}>
-                  <Select
-                    label={copy.serviceTypeLabel}
-                    helperText={copy.serviceTypeHint}
-                    options={serviceChoices.map((choice) => ({
-                      value: choice,
-                      label: copy.services[choice],
-                    }))}
-                    value={serviceType === '' ? undefined : serviceType}
-                    onValueChange={setServiceType}
-                    requiredField
-                    errorText={errorFor('service-type-required')}
-                  />
-                </div>
-              )}
+              {/* «الفئة المطلوبة» (P-395) — always on the form: waiting for a
+                  type, read-only where the type implies it, a choice where the
+                  type is routed to several. */}
+              <div id={fieldId('service-type-required')}>
+                <Select
+                  label={copy.serviceTypeLabel}
+                  helperText={copy.serviceTypeHint}
+                  options={serviceChoices.map((choice) => ({
+                    value: choice,
+                    label: copy.services[choice],
+                  }))}
+                  value={
+                    serviceChoices.length === 1
+                      ? serviceChoices[0]
+                      : serviceType === ''
+                        ? undefined
+                        : serviceType
+                  }
+                  onValueChange={setServiceType}
+                  disabled={requestType === ''}
+                  readOnly={serviceChoices.length === 1}
+                  requiredField
+                  errorText={errorFor('service-type-required')}
+                />
+              </div>
               <div id={fieldId('responsible-required')}>
                 <Select
                   label={copy.responsibleLabel}
@@ -971,33 +981,36 @@ export default function NewAssignmentRequestPage() {
                               {digits.format(index + 1)}
                             </span>
                             <div className={styles.nomineeBody}>
-                              {chosen != null && (
+                              {/* AS-New-Nominees (P-395) — a named expert reads as
+                                  a numbered line; changing one is remove + add. */}
+                              {chosen != null ? (
                                 <div className={styles.nomineeWho}>
                                   <h4 className={styles.nomineeName}>{lookupLabel(chosen)}</h4>
                                   <span className={styles.nomineeRef}>
                                     {copy.nomineeReference(chosen.value)}
                                   </span>
                                 </div>
-                              )}
-                              <Select
-                                label={copy.nomineeSlot(index + 1)}
-                                /* Duplicate prevention: a name taken by another
+                              ) : (
+                                <Select
+                                  label={copy.nomineeSlot(index + 1)}
+                                  /* Duplicate prevention: a name taken by another
                                    row is not offered again here. */
-                                options={nominees
-                                  .filter(
-                                    (option) =>
-                                      option.value === id || !nomineeRows.includes(option.value)
-                                  )
-                                  .map((option) => ({
-                                    value: option.value,
-                                    label: lookupLabel(option),
-                                  }))}
-                                value={id === '' ? undefined : id}
-                                onValueChange={(next) => setNominee(index, next)}
-                                ref={(node) => {
-                                  nomineeRefs.current[index] = node;
-                                }}
-                              />
+                                  options={nominees
+                                    .filter(
+                                      (option) =>
+                                        option.value === id || !nomineeRows.includes(option.value)
+                                    )
+                                    .map((option) => ({
+                                      value: option.value,
+                                      label: lookupLabel(option),
+                                    }))}
+                                  value={id === '' ? undefined : id}
+                                  onValueChange={(next) => setNominee(index, next)}
+                                  ref={(node) => {
+                                    nomineeRefs.current[index] = node;
+                                  }}
+                                />
+                              )}
                             </div>
                             {/* Danger-ghost waits for a DS variant (G3). */}
                             <Button
@@ -1007,6 +1020,11 @@ export default function NewAssignmentRequestPage() {
                                 <Icon name="delete-02" size="sm" tone="inherit" decorative />
                               }
                               onClick={() => removeNominee(index)}
+                              ref={(node) => {
+                                if (chosen != null) {
+                                  nomineeRefs.current[index] = node;
+                                }
+                              }}
                             >
                               {copy.nomineeRemove(index + 1)}
                             </Button>
