@@ -929,7 +929,7 @@ describe('EH-TP-05 — New Application', () => {
     );
   }, 30000);
 
-  it('carries several qualifications to the review, each listed in full, and submits', async () => {
+  it('carries several qualifications to the review, one line each, and submits', async () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     await next(user);
@@ -951,9 +951,12 @@ describe('EH-TP-05 — New Application', () => {
     await next(user);
 
     await screen.findByText(content.review.intro);
-    // EVERY entry, in full — not "1 qualification".
+    // EVERY entry — not "1 qualification" — each condensed to one line
+    // (P-395, J-Review): «المؤهل 1 — بكالوريوس · المالية · المحاسبة».
     expect(screen.getByText('المؤهل 1')).toBeInTheDocument();
     expect(screen.getByText('المؤهل 2')).toBeInTheDocument();
+    expect(screen.getAllByText('بكالوريوس · المالية · المحاسبة')).toHaveLength(2);
+    // The entries' certificates are listed with the other files.
     expect(screen.getByText('degree-1.pdf')).toBeInTheDocument();
     expect(screen.getByText('degree-2.pdf')).toBeInTheDocument();
     // The empty optional section says so rather than vanishing.

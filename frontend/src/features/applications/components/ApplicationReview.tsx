@@ -25,7 +25,7 @@ import {
   visibleSectionFields,
   type CompletenessResult,
 } from '../applicationValidation';
-import { answerText } from '../applicationFormLayout';
+import { answerText, entrySummaryParts } from '../applicationFormLayout';
 import type { NewApplicationContent } from '../newApplication.content';
 import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './ApplicationReview.module.css';
@@ -145,6 +145,10 @@ export function ApplicationReview({
   ];
   const stepsMissing = new Set(missingItems.map((item) => item.step));
   const fileRules = visibleAttachmentRules(schema, services);
+  /** The entries' own files, listed with the rest (J-Review's files card). */
+  const entryFileRules = schema.sections
+    .filter((section) => section.repeatable != null)
+    .flatMap((section) => entryAttachmentRules(schema, section.id, services));
   /** The files card's mark and its Edit: the first missing upload, else the first. */
   const missingFile = missingItems.find((item) => item.step?.startsWith('attachment:'));
   const filesStep = missingFile?.step ?? `attachment:${fileRules[0]?.id ?? ''}`;
@@ -220,11 +224,12 @@ export function ApplicationReview({
           const step = `section:${section.id}`;
           const header = cardHeader(step, title, 'note-01');
 
-          // A repeatable section lists EVERY entry in full. A summary that
-          // showed only the first would hide exactly what the applicant added.
+          // P-395 (J-Review): a repeatable section lists EVERY entry, each
+          // condensed to one line — «المؤهل 1 — دكتوراه · إدارة الأعمال · …».
+          // A summary that showed only the first would hide what was added;
+          // the entries' files are listed with the other files below.
           if (section.repeatable != null) {
             const sectionEntries = entries[section.id] ?? [];
-            const rules = entryAttachmentRules(schema, section.id, services);
             return (
               <Card
                 key={section.id}
@@ -240,47 +245,28 @@ export function ApplicationReview({
                         {content.repeatable.empty}
                       </Typography>
                     ) : (
-                      sectionEntries.map((entry, index) => (
-                        <div key={entry.entryId} className={styles.entry}>
-                          <Typography as="h4" variant="text-md" weight="bold">
-                            {entryTitle(section, locale, index)}
-                          </Typography>
-                          <dl className={styles.rows}>
-                            {readFields(section.id, entry.values).map((field) => (
-                              <div key={field.id} className={styles.row}>
-                                <dt>{fieldLabel(field, locale)}</dt>
-                                <dd>{answer(field, entry.values)}</dd>
-                              </div>
-                            ))}
-                            {rules.map((rule) => {
-                              const ruleFiles = entryAttachments(
-                                attachments,
-                                rule.id,
-                                entry.entryId,
-                                index
-                              );
-                              return (
-                                <div key={rule.id} className={styles.row}>
-                                  <dt>{ruleLabel(rule, locale)}</dt>
-                                  <dd>
-                                    {ruleFiles.length === 0 ? (
-                                      content.review.notProvided
-                                    ) : (
-                                      <ul className={styles.fileList}>
-                                        {ruleFiles.map((file) => (
-                                          <li key={file.id}>
-                                            <bdi>{file.fileName}</bdi>
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
-                                  </dd>
-                                </div>
-                              );
-                            })}
-                          </dl>
-                        </div>
-                      ))
+                      <dl className={styles.rows}>
+                        {sectionEntries.map((entry, index) => {
+                          const parts = entrySummaryParts(
+                            schema,
+                            section.id,
+                            entry,
+                            services,
+                            locale,
+                            content
+                          );
+                          return (
+                            <div key={entry.entryId} className={styles.row}>
+                              <dt>{entryTitle(section, locale, index)}</dt>
+                              <dd>
+                                {parts.length === 0
+                                  ? content.review.notProvided
+                                  : parts.join(' · ')}
+                              </dd>
+                            </div>
+                          );
+                        })}
+                      </dl>
                     )}
                   </div>
                 </div>
@@ -327,10 +313,13 @@ export function ApplicationReview({
             {cardHeader(filesStep, content.review.attachmentsTitle, 'upload-01')}
             <div className={styles.groupBody}>
               <dl className={styles.rows}>
-                {fileRules.map((rule) => {
-                  const ruleFiles = attachments.filter(
-                    (attachment) => attachment.ruleId === rule.id
-                  );
+                {[...fileRules, ...entryFileRules].map((rule) => {
+                  const ruleFiles =
+                    rule.perEntryOf == null
+                      ? attachments.filter((attachment) => attachment.ruleId === rule.id)
+                      : (entries[rule.perEntryOf] ?? []).flatMap((entry, index) =>
+                          entryAttachments(attachments, rule.id, entry.entryId, index)
+                        );
                   return (
                     <div key={rule.id} className={styles.row}>
                       <dt>{ruleLabel(rule, locale)}</dt>
