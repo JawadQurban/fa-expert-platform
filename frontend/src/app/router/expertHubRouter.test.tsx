@@ -4,6 +4,7 @@ import {
   renderExpertHubAt,
   screen,
   seedExpertHubSession,
+  waitFor,
 } from '../../test/renderExpertHub';
 import { getShellContent } from '../../shared/content/shell.content';
 import { getMyApplicationsContent } from '../../features/applications/myApplications.content';
@@ -155,7 +156,10 @@ describe('Expert Hub router + auth guards', () => {
   it('honours an explicit returnUrl through the SSO flow', async () => {
     const { user, router } = renderExpertHubAt(loginWithReturn(expertHubPaths.profile));
     await user.click(await screen.findByRole('button', { name: c.login.ssoButtonLabel }));
-    await screen.findByRole('heading', { level: 1 });
-    expect(router.state.location.pathname).toBe(expertHubPaths.profile);
+    // Wait for the address, not for “a heading”: while the callback chunk loads,
+    // the login page — and its own <h1> — is still on screen.
+    await waitFor(() => expect(router.state.location.pathname).toBe(expertHubPaths.profile), {
+      timeout: 5000,
+    });
   });
 });
