@@ -5,6 +5,7 @@ import {
   renderExpertHubAt,
   screen,
   seedExpertHubSession,
+  within,
 } from '../../test/renderExpertHub';
 import { expertHubPaths } from '../../app/router/paths';
 import { engagementStatusLabel, isActive } from '../../contracts/engagementStatus';
@@ -159,6 +160,20 @@ describe('J-22 — Withdrawal / Cancellation Handling', () => {
     const { user } = await renderDetail(UPCOMING);
     await user.click(await screen.findByRole('button', { name: content.withdraw.action }));
     expect(await screen.findByText(content.withdraw.warning)).toBeInTheDocument();
+  });
+
+  it('P-395: the withdrawal opens in a dialog, and cancelling closes it with nothing sent', async () => {
+    const { user } = await renderDetail(UPCOMING);
+    const trigger = await screen.findByRole('button', { name: content.withdraw.action });
+    await user.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: content.withdraw.heading });
+    expect(
+      within(dialog).getByRole('radio', { name: content.withdraw.reasons.other })
+    ).toBeInTheDocument();
+    const cancels = within(dialog).getAllByRole('button', { name: content.withdraw.cancel });
+    await user.click(cancels[cancels.length - 1]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText(content.withdraw.doneTitle)).not.toBeInTheDocument();
   });
 
   it('J-22/F1: the trainer must pick a reason before confirming', async () => {

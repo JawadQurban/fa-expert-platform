@@ -33,6 +33,11 @@ async function renderDetail(engagementId: string) {
   return result;
 }
 
+/** P-395 — the sections are DS Tabs; open one by its label. */
+async function openTab(user: ReturnType<typeof renderExpertHubAt>['user'], label: string) {
+  await user.click(screen.getByRole('tab', { name: label }));
+}
+
 describe('EH-TP-07c — Engagement Execution Follow-up (J-21)', () => {
   beforeEach(() => {
     clearExpertHubSession();
@@ -128,14 +133,16 @@ describe('EH-TP-07c — Engagement Execution Follow-up (J-21)', () => {
   /* ── F3 + F4 — enrollees and attendance: a named gap, never a zero ──────── */
 
   it('J-21/F3 (Q20): enrolment is named as unavailable rather than shown as nobody', async () => {
-    await renderDetail(UPCOMING);
+    const { user } = await renderDetail(UPCOMING);
+    await openTab(user, content.enrolmentHeading);
     expect(await screen.findByText(content.enrolmentUnavailable)).toBeInTheDocument();
     expect(screen.queryByText(content.enrolmentCount(0))).not.toBeInTheDocument();
     expect(screen.queryByText(content.enrolmentEmpty)).not.toBeInTheDocument();
   });
 
   it('J-21/F4 (Q20): attendance is named as unavailable', async () => {
-    await renderDetail(COMPLETED);
+    const { user } = await renderDetail(COMPLETED);
+    await openTab(user, content.attendanceHeading);
     expect(await screen.findByText(content.attendanceUnavailable)).toBeInTheDocument();
   });
 
@@ -154,7 +161,8 @@ describe('EH-TP-07c — Engagement Execution Follow-up (J-21)', () => {
   });
 
   it('J-21/F6 (Q29): the page labels evaluations as raw MTM values, and names the gap', async () => {
-    await renderDetail(COMPLETED);
+    const { user } = await renderDetail(COMPLETED);
+    await openTab(user, content.evaluationsHeading);
     expect(await screen.findByText(content.evaluationsNote)).toBeInTheDocument();
     expect(screen.getByText(content.evaluationsUnavailable)).toBeInTheDocument();
     expect(screen.queryByText(content.evaluationsEmpty)).not.toBeInTheDocument();
@@ -196,15 +204,18 @@ describe('EH-TP-07c — Engagement Execution Follow-up (J-21)', () => {
           },
         }),
     });
-    const { container } = await renderDetail(IN_PROGRESS);
-    expect(await screen.findByText('سارة')).toBeInTheDocument();
-    expect(screen.getByText(/حاضر ٧، غائب ٢|حاضر 7، غائب 2/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: content.joinAction })).toHaveAttribute(
+    const { container, user } = await renderDetail(IN_PROGRESS);
+    expect(await screen.findByRole('link', { name: content.joinAction })).toHaveAttribute(
       'href',
       'https://teams.example/meet/1'
     );
-    expect(screen.getByText(/تقييم MTM للمدرب في الخطة/)).toBeInTheDocument();
+    await openTab(user, content.enrolmentHeading);
+    expect(await screen.findByText('سارة')).toBeInTheDocument();
+    await openTab(user, content.attendanceHeading);
+    expect(screen.getByText(/حاضر ٧، غائب ٢|حاضر 7، غائب 2/)).toBeInTheDocument();
     expect(screen.queryByText(content.attendanceUnavailable)).not.toBeInTheDocument();
+    await openTab(user, content.evaluationsHeading);
+    expect(screen.getByText(/تقييم MTM للمدرب في الخطة/)).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

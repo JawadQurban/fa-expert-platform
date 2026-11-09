@@ -8,6 +8,14 @@
   gap: var(--fads-sys-space-stack-lg);
 }
 
+/* One tab's cards (P-395), a step below the tab row. */
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-lg);
+  padding-block-start: var(--fads-sys-space-stack-md);
+}
+
 /* ── Hero strip: the meta dl, then the "now" line ────────────────────────── */
 
 .heroStrip {

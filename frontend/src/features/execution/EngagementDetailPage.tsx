@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Alert, Loading } from '@ds/composite';
+import { Alert, Loading, Modal, Tabs } from '@ds/composite';
 import { Avatar, Button, Icon, Link, Tag, Typography } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { Container, Section } from '@ds/layout';
@@ -220,8 +220,10 @@ export default function EngagementDetailPage() {
    * Redesign (`TR-Eng-Detail-*`): breadcrumbs above a brand hero holding the
    * title and the lifecycle tag, a meta strip (programme, index, «تأكَّد في»)
    * and a "now" line saying what moved the status (F5/AC-1). The sections
-   * follow as cards with an icon header, stacked in the journey's order — the
-   * design's tabs are an owner decision — and the withdrawal card closes them.
+   * follow as DS Tabs in the journey's order (P-395) — plan (with the venue
+   * and the prospectus), enrolment, attendance, evaluations — each a card with
+   * an icon header; the withdrawal card closes the page under them and opens
+   * its form in a dialog (P-395).
    */
   return (
     <Section aria-labelledby="eh-engagement-detail-title">
@@ -293,7 +295,7 @@ export default function EngagementDetailPage() {
               {withdrawalCopy.withdraw.doneBody}
             </Alert>
           )}
-          {withdrawError != null && (
+          {withdrawError != null && !withdrawing && (
             <Alert tone="error" role="alert">
               {withdrawError}
             </Alert>
@@ -306,201 +308,296 @@ export default function EngagementDetailPage() {
             </Alert>
           )}
 
-          {/* ── F1/AC-1 — the request detail, unchanged ──────────────────── */}
-          <Panel title={content.detailsHeading} titleId="eh-engagement-plan" icon="presentation-01">
-            <PlanDetailsList
-              details={details}
-              content={sharedContent}
-              locale={locale}
-              columns={4}
-            />
-            {/* BUG-042 — the prospectus lives here since the confirmed card
+          {/* P-395 — the four sections as DS Tabs, in the journey's order; the
+              withdrawal card stays below them, reachable from any tab. */}
+          <Tabs
+            label={content.tabsLabel}
+            items={[
+              {
+                id: 'eh-engagement-tab-plan',
+                label: content.detailsHeading,
+                icon: <Icon name="presentation-01" size="sm" decorative />,
+                content: (
+                  <div className={styles.tabPanel}>
+                    {/* ── F1/AC-1 — the request detail, unchanged ──────────────────── */}
+                    <Panel
+                      title={content.detailsHeading}
+                      titleId="eh-engagement-plan"
+                      icon="presentation-01"
+                    >
+                      <PlanDetailsList
+                        details={details}
+                        content={sharedContent}
+                        locale={locale}
+                        columns={4}
+                      />
+                      {/* BUG-042 — the prospectus lives here since the confirmed card
                 went compact (P-395). */}
-            {details?.prospectus != null && (
-              <ProspectusFile prospectus={details.prospectus} content={sharedContent} />
-            )}
-          </Panel>
+                      {details?.prospectus != null && (
+                        <ProspectusFile prospectus={details.prospectus} content={sharedContent} />
+                      )}
+                    </Panel>
 
-          {/* ── F2 — the link, or the venue ──────────────────────────────── */}
-          <Panel
-            title={content.locationHeading}
-            titleId="eh-engagement-location"
-            icon={remote ? 'presentation-online' : 'home-01'}
-          >
-            {remote ? (
-              <div className={styles.location}>
-                <Typography as="p" variant="text-md" weight="bold">
-                  {content.onlineLabel}
-                </Typography>
-                {details?.meetingUrl == null ? (
-                  <Typography as="p" variant="text-sm" color="muted">
-                    {content.meetingUnavailable}
-                  </Typography>
-                ) : (
-                  <Link href={details.meetingUrl}>{content.joinAction}</Link>
-                )}
-              </div>
-            ) : (
-              <div className={styles.location}>
-                <Typography as="p" variant="text-md" weight="bold">
-                  {content.venueLabel}
-                </Typography>
-                {details?.city != null && (
-                  <Typography as="p" variant="text-md">
-                    <bdi>{details.city}</bdi>
-                  </Typography>
-                )}
-                <Typography as="p" variant="text-sm" color="muted">
-                  {content.venueUnavailable}
-                </Typography>
-              </div>
-            )}
-          </Panel>
-
-          {/* ── F3 — the enrollees ───────────────────────────────────────── */}
-          <Panel
-            title={content.enrolmentHeading}
-            titleId="eh-engagement-enrolment"
-            icon="co-present"
-            meta={enrolment.available ? content.enrolmentCount(enrolment.takers.length) : undefined}
-          >
-            {enrolment.available ? (
-              <>
-                {/* F3/AC-2 — the restriction is deliberate, and says so. */}
-                <Typography as="p" variant="text-sm" color="muted">
-                  {content.namesOnlyNote}
-                </Typography>
-                {enrolment.takers.length === 0 ? (
-                  <Typography as="p" variant="text-sm" color="muted">
-                    {content.enrolmentEmpty}
-                  </Typography>
-                ) : (
-                  <ul className={styles.enrollees}>
-                    {enrolment.takers.map((taker, index) => {
-                      const name = locale === 'en' ? taker.nameEn : taker.nameAr;
-                      return (
-                        // F3/AC-2 — keyed positionally: there is no identifier on
-                        // this type, and adding one just to key a list would be
-                        // adding data about a person the journey says we may not hold.
-                        <li key={`${String(index)}-${taker.nameAr}`} className={styles.enrollee}>
-                          <Avatar name={name} size="sm" decorative />
-                          <Typography as="span" variant="text-sm">
-                            <bdi>{name}</bdi>
+                    {/* ── F2 — the link, or the venue ──────────────────────────────── */}
+                    <Panel
+                      title={content.locationHeading}
+                      titleId="eh-engagement-location"
+                      icon={remote ? 'presentation-online' : 'home-01'}
+                    >
+                      {remote ? (
+                        <div className={styles.location}>
+                          <Typography as="p" variant="text-md" weight="bold">
+                            {content.onlineLabel}
                           </Typography>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                <Typography as="p" variant="text-xs" color="muted">
-                  {content.sourceNote}
-                </Typography>
-              </>
-            ) : (
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.enrolmentUnavailable}
-              </Typography>
-            )}
-          </Panel>
-
-          {/* ── F4 — the attendance, per day ─────────────────────────────── */}
-          <Panel
-            title={content.attendanceHeading}
-            titleId="eh-engagement-attendance"
-            icon="task-daily-01"
-            flush={attendance.available && attendance.days.length > 0}
-          >
-            {!attendance.available ? (
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.attendanceUnavailable}
-              </Typography>
-            ) : attendance.days.length === 0 ? (
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.attendanceEmpty}
-              </Typography>
-            ) : (
-              <ul className={styles.rows}>
-                {attendance.days.map((day) => (
-                  <li key={day.date} className={styles.row}>
-                    <Typography as="span" variant="text-md">
-                      {content.attendanceDay(
-                        dates.format(new Date(`${day.date}T00:00:00`)),
-                        decimals.format(day.present),
-                        decimals.format(day.absent)
+                          {details?.meetingUrl == null ? (
+                            <Typography as="p" variant="text-sm" color="muted">
+                              {content.meetingUnavailable}
+                            </Typography>
+                          ) : (
+                            <Link href={details.meetingUrl}>{content.joinAction}</Link>
+                          )}
+                        </div>
+                      ) : (
+                        <div className={styles.location}>
+                          <Typography as="p" variant="text-md" weight="bold">
+                            {content.venueLabel}
+                          </Typography>
+                          {details?.city != null && (
+                            <Typography as="p" variant="text-md">
+                              <bdi>{details.city}</bdi>
+                            </Typography>
+                          )}
+                          <Typography as="p" variant="text-sm" color="muted">
+                            {content.venueUnavailable}
+                          </Typography>
+                        </div>
                       )}
-                    </Typography>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          {/* ── F6 — MTM evaluations, whatever the status ────────────────── */}
-          <Panel
-            title={content.evaluationsHeading}
-            titleId="eh-engagement-evaluations"
-            icon="give-star"
-          >
-            {/* `02D` — raw MTM values, never presented as the calculated rating. */}
-            <div className={styles.infoBox}>
-              <Icon name="information-circle" size="sm" tone="information" decorative />
-              <Typography as="p" variant="text-sm">
-                {content.evaluationsNote}
-              </Typography>
-            </div>
-            {evaluations.available && evaluations.rating?.overall != null && (
-              <Typography as="p" variant="text-md" weight="bold">
-                {content.evaluationRating(
-                  decimals.format(evaluations.rating.overall),
-                  decimals.format(evaluations.rating.responseCount)
-                )}
-              </Typography>
-            )}
-            {!evaluations.available ? (
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.evaluationsUnavailable}
-              </Typography>
-            ) : evaluations.items.length === 0 ? (
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.evaluationsEmpty}
-              </Typography>
-            ) : (
-              <ul className={styles.evaluations}>
-                {evaluations.items.map((evaluation) => (
-                  <li key={evaluation.evaluationId} className={styles.evaluation}>
-                    <Typography as="span" variant="text-md" weight="bold">
-                      {content.evaluationValue(
-                        decimals.format(evaluation.rawValue),
-                        decimals.format(evaluation.scaleLow),
-                        decimals.format(evaluation.scaleHigh)
+                    </Panel>
+                  </div>
+                ),
+              },
+              {
+                id: 'eh-engagement-tab-enrolment',
+                label: content.enrolmentHeading,
+                icon: <Icon name="co-present" size="sm" decorative />,
+                content: (
+                  <div className={styles.tabPanel}>
+                    {/* ── F3 — the enrollees ───────────────────────────────────────── */}
+                    <Panel
+                      title={content.enrolmentHeading}
+                      titleId="eh-engagement-enrolment"
+                      icon="co-present"
+                      meta={
+                        enrolment.available
+                          ? content.enrolmentCount(enrolment.takers.length)
+                          : undefined
+                      }
+                    >
+                      {enrolment.available ? (
+                        <>
+                          {/* F3/AC-2 — the restriction is deliberate, and says so. */}
+                          <Typography as="p" variant="text-sm" color="muted">
+                            {content.namesOnlyNote}
+                          </Typography>
+                          {enrolment.takers.length === 0 ? (
+                            <Typography as="p" variant="text-sm" color="muted">
+                              {content.enrolmentEmpty}
+                            </Typography>
+                          ) : (
+                            <ul className={styles.enrollees}>
+                              {enrolment.takers.map((taker, index) => {
+                                const name = locale === 'en' ? taker.nameEn : taker.nameAr;
+                                return (
+                                  // F3/AC-2 — keyed positionally: there is no identifier on
+                                  // this type, and adding one just to key a list would be
+                                  // adding data about a person the journey says we may not hold.
+                                  <li
+                                    key={`${String(index)}-${taker.nameAr}`}
+                                    className={styles.enrollee}
+                                  >
+                                    <Avatar name={name} size="sm" decorative />
+                                    <Typography as="span" variant="text-sm">
+                                      <bdi>{name}</bdi>
+                                    </Typography>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                          <Typography as="p" variant="text-xs" color="muted">
+                            {content.sourceNote}
+                          </Typography>
+                        </>
+                      ) : (
+                        <Typography as="p" variant="text-sm" color="muted">
+                          {content.enrolmentUnavailable}
+                        </Typography>
                       )}
-                    </Typography>
-                    {/* F6/AC-3 — the programme is on the record, not inferred. */}
-                    <Typography as="span" variant="text-sm" color="muted">
-                      <bdi>{content.evaluationProgram(evaluation.programName)}</bdi>
-                    </Typography>
-                    <Typography as="span" variant="text-xs" color="muted">
-                      {content.evaluationReceived(dates.format(new Date(evaluation.receivedAt)))}
-                    </Typography>
-                    {evaluation.comment != null && (
-                      <Typography as="p" variant="text-sm">
-                        <bdi>{evaluation.comment}</bdi>
-                      </Typography>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+                    </Panel>
+                  </div>
+                ),
+              },
+              {
+                id: 'eh-engagement-tab-attendance',
+                label: content.attendanceHeading,
+                icon: <Icon name="task-daily-01" size="sm" decorative />,
+                content: (
+                  <div className={styles.tabPanel}>
+                    {/* ── F4 — the attendance, per day ─────────────────────────────── */}
+                    <Panel
+                      title={content.attendanceHeading}
+                      titleId="eh-engagement-attendance"
+                      icon="task-daily-01"
+                      flush={attendance.available && attendance.days.length > 0}
+                    >
+                      {!attendance.available ? (
+                        <Typography as="p" variant="text-sm" color="muted">
+                          {content.attendanceUnavailable}
+                        </Typography>
+                      ) : attendance.days.length === 0 ? (
+                        <Typography as="p" variant="text-sm" color="muted">
+                          {content.attendanceEmpty}
+                        </Typography>
+                      ) : (
+                        <ul className={styles.rows}>
+                          {attendance.days.map((day) => (
+                            <li key={day.date} className={styles.row}>
+                              <Typography as="span" variant="text-md">
+                                {content.attendanceDay(
+                                  dates.format(new Date(`${day.date}T00:00:00`)),
+                                  decimals.format(day.present),
+                                  decimals.format(day.absent)
+                                )}
+                              </Typography>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </Panel>
+                  </div>
+                ),
+              },
+              {
+                id: 'eh-engagement-tab-evaluations',
+                label: content.evaluationsHeading,
+                icon: <Icon name="give-star" size="sm" decorative />,
+                content: (
+                  <div className={styles.tabPanel}>
+                    {/* ── F6 — MTM evaluations, whatever the status ────────────────── */}
+                    <Panel
+                      title={content.evaluationsHeading}
+                      titleId="eh-engagement-evaluations"
+                      icon="give-star"
+                    >
+                      {/* `02D` — raw MTM values, never presented as the calculated rating. */}
+                      <div className={styles.infoBox}>
+                        <Icon name="information-circle" size="sm" tone="information" decorative />
+                        <Typography as="p" variant="text-sm">
+                          {content.evaluationsNote}
+                        </Typography>
+                      </div>
+                      {evaluations.available && evaluations.rating?.overall != null && (
+                        <Typography as="p" variant="text-md" weight="bold">
+                          {content.evaluationRating(
+                            decimals.format(evaluations.rating.overall),
+                            decimals.format(evaluations.rating.responseCount)
+                          )}
+                        </Typography>
+                      )}
+                      {!evaluations.available ? (
+                        <Typography as="p" variant="text-sm" color="muted">
+                          {content.evaluationsUnavailable}
+                        </Typography>
+                      ) : evaluations.items.length === 0 ? (
+                        <Typography as="p" variant="text-sm" color="muted">
+                          {content.evaluationsEmpty}
+                        </Typography>
+                      ) : (
+                        <ul className={styles.evaluations}>
+                          {evaluations.items.map((evaluation) => (
+                            <li key={evaluation.evaluationId} className={styles.evaluation}>
+                              <Typography as="span" variant="text-md" weight="bold">
+                                {content.evaluationValue(
+                                  decimals.format(evaluation.rawValue),
+                                  decimals.format(evaluation.scaleLow),
+                                  decimals.format(evaluation.scaleHigh)
+                                )}
+                              </Typography>
+                              {/* F6/AC-3 — the programme is on the record, not inferred. */}
+                              <Typography as="span" variant="text-sm" color="muted">
+                                <bdi>{content.evaluationProgram(evaluation.programName)}</bdi>
+                              </Typography>
+                              <Typography as="span" variant="text-xs" color="muted">
+                                {content.evaluationReceived(
+                                  dates.format(new Date(evaluation.receivedAt))
+                                )}
+                              </Typography>
+                              {evaluation.comment != null && (
+                                <Typography as="p" variant="text-sm">
+                                  <bdi>{evaluation.comment}</bdi>
+                                </Typography>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </Panel>
+                  </div>
+                ),
+              },
+            ]}
+          />
 
           {/* ── J-22/F1 — withdrawing, while there is still time ─────────── */}
-          {canTerminate(engagement.status) && withdrawing ? (
-            /* The design opens a dialog here; the panel is shared with the
-               staff de-linking and stays inline (owner decision), taking the
-               withdrawal card's place while it is open. */
+          <Panel
+            title={withdrawalCopy.withdraw.heading}
+            titleId="eh-engagement-withdraw"
+            icon="logout-03"
+            tone="warning"
+            actions={
+              canTerminate(engagement.status) ? (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => {
+                    setWithdrawError(null);
+                    setWithdrawing(true);
+                  }}
+                >
+                  {withdrawalCopy.withdraw.action}
+                </Button>
+              ) : undefined
+            }
+          >
+            <Typography as="p" variant="text-sm" color="muted">
+              {canTerminate(engagement.status)
+                ? withdrawalCopy.withdraw.intro
+                : withdrawalCopy.withdraw.unavailable}
+            </Typography>
+          </Panel>
+
+          {/* P-395 — the withdrawal is a DS dialog (focus trapped, returned to
+              the card's button on close). The panel inside is the one staff
+              de-linking uses inline, in its opt-in dialog layout. */}
+          <Modal
+            open={canTerminate(engagement.status) && withdrawing}
+            onClose={() => setWithdrawing(false)}
+            title={withdrawalCopy.withdraw.heading}
+            dismissLabel={withdrawalCopy.withdraw.cancel}
+            icon={<Icon name="logout-03" size="sm" decorative />}
+          >
             <TerminationPanel
+              layout="dialog"
               heading={withdrawalCopy.withdraw.heading}
               intro={withdrawalCopy.withdraw.intro}
+              /* A failure the dialog stays open for is said inside it. */
+              before={
+                withdrawError != null ? (
+                  <Alert tone="error" role="alert">
+                    {withdrawError}
+                  </Alert>
+                ) : undefined
+              }
               reasonLegend={withdrawalCopy.withdraw.reasonLegend}
               reasons={TRAINER_WITHDRAWAL_REASONS.map((reason) => ({
                 value: reason,
@@ -520,27 +617,7 @@ export default function EngagementDetailPage() {
               onConfirm={withdraw}
               onCancel={() => setWithdrawing(false)}
             />
-          ) : (
-            <Panel
-              title={withdrawalCopy.withdraw.heading}
-              titleId="eh-engagement-withdraw"
-              icon="logout-03"
-              tone="warning"
-              actions={
-                canTerminate(engagement.status) ? (
-                  <Button variant="secondary" size="md" onClick={() => setWithdrawing(true)}>
-                    {withdrawalCopy.withdraw.action}
-                  </Button>
-                ) : undefined
-              }
-            >
-              <Typography as="p" variant="text-sm" color="muted">
-                {canTerminate(engagement.status)
-                  ? withdrawalCopy.withdraw.intro
-                  : withdrawalCopy.withdraw.unavailable}
-              </Typography>
-            </Panel>
-          )}
+          </Modal>
 
           <div className={styles.actions}>
             <Button

@@ -74,6 +74,9 @@ export interface ExecutionContent {
   /** B-12 — MTM's rating of the trainer on the plan. */
   readonly evaluationRating: (overall: string, responses: string) => string;
 
+  /** P-395 — the sections as tabs. */
+  readonly tabsLabel: string;
+
   readonly errors: {
     readonly loadTitle: string;
     readonly loadBody: string;
@@ -91,6 +94,7 @@ const ar: ExecutionContent = {
   breadcrumbLabel: 'مسار التنقل',
   breadcrumbEngagements: 'ارتباطاتي',
   heading: 'متابعة الارتباط',
+  tabsLabel: 'أقسام الارتباط',
   statusExplanation: {
     upcoming: 'يبدأ التنفيذ في تاريخ بداية الخطة.',
     in_progress: 'التاريخ اليوم يقع داخل فترة تنفيذ الخطة.',
@@ -155,6 +159,7 @@ const en: ExecutionContent = {
   breadcrumbLabel: 'Breadcrumb',
   breadcrumbEngagements: 'My engagements',
   heading: 'Engagement follow-up',
+  tabsLabel: 'Engagement sections',
   statusExplanation: {
     upcoming: 'Delivery begins on the plan’s start date.',
     in_progress: 'Today falls inside the plan’s delivery window.',
