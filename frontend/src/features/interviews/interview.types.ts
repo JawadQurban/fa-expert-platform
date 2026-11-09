@@ -1,3 +1,4 @@
+import type { TimelineStageDto } from '../applications/applicationDetail.types';
 import type { LocalizedText } from '../../shared/types/localizedText';
 import type { ApplicationService } from '../applications/application.types';
 import type { RejectionReasonId } from '../screening/screening.types';
@@ -241,6 +242,12 @@ export interface InterviewDetailDto {
    * undecided — eligible for the committee without an interview result.
    */
   readonly exemptedServices: readonly ApplicationService[];
+  /**
+   * «مراحل الطلب» (P-395) — the application's stages as the server derives them
+   * from its status and stage records (exempted and rejected stages included).
+   * Never mapped on the page.
+   */
+  readonly timeline: readonly TimelineStageDto[];
   /**
    * J-06/F1/AC-3 + F3 — the applicant asked for a different time. `null` when
    * there is no pending request (cleared once staff propose new slots).

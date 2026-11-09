@@ -1600,8 +1600,7 @@ public static class ApplicationEndpoints
             Iso(application.CreatedAt),
             application.SubmittedAt is { } submitted ? Iso(submitted) : null,
             Iso(application.UpdatedAt),
-            Timeline(application.Status, committeeApproved,
-                await InterviewExemptedAsync(db, application.ApplicationId, ct)),
+            await TimelineAsync(db, application, ct),
             [.. serviceRows.Select(s => new PerServiceOutcomeWire(s.Service, s.Outcome))],
             application.Status == ApplicationStatuses.Rejected ? application.RejectionReason : null,
             [.. attachments.Select(a =>
@@ -1729,10 +1728,54 @@ public static class ApplicationEndpoints
             where service.ApplicationId == applicationId && result.Decision == "exempt_interview"
             select result).AnyAsync(ct);
 
+    /// <summary>
+    /// «مراحل الطلب» — one derivation for the applicant's timeline and the staff
+    /// stage pages (P-395), read from the application's stored status and its
+    /// stage records: the committee sequence, the screening results (an
+    /// exempted interview, BUG-034) and, for a rejected application, the stage
+    /// whose decision rejected it. The staff and the applicant never see
+    /// different stages, and nothing is mapped on the page.
+    /// </summary>
+    internal static async Task<IReadOnlyList<TimelineStageWire>> TimelineAsync(
+        ExpertHubDbContext db, Application application, CancellationToken ct)
+    {
+        var committeeApproved = await db.CommitteeSequences.AnyAsync(
+            c => c.ApplicationId == application.ApplicationId
+                && c.Status == CommitteeSequenceStatuses.Approved, ct);
+        return Timeline(application.Status, committeeApproved,
+            await InterviewExemptedAsync(db, application.ApplicationId, ct),
+            application.Status == ApplicationStatuses.Rejected
+                ? await RejectedStageAsync(db, application.ApplicationId, ct)
+                : null);
+    }
+
+    /// <summary>
+    /// The stage whose decision rejected the application: the approval committee
+    /// (J-09), the post-interview decision (J-07/F3), or else screening (J-05).
+    /// </summary>
+    private static async Task<int> RejectedStageAsync(
+        ExpertHubDbContext db, Guid applicationId, CancellationToken ct)
+    {
+        if (await db.CommitteeSequences.AnyAsync(
+            c => c.ApplicationId == applicationId
+                && c.Status == CommitteeSequenceStatuses.Rejected, ct))
+        {
+            return 3;
+        }
+        return await db.Interviews.AnyAsync(
+            i => i.ApplicationId == applicationId
+                && i.DecisionKind == InterviewServiceDecisions.Reject, ct)
+            ? 2
+            : 1;
+    }
+
     /// <summary>The mock's `currentStageIndex`/`buildTimeline`, plus
-    /// `exempted` for a passed interview stage that screening exempted.</summary>
+    /// `exempted` for a passed interview stage that screening exempted, and
+    /// <paramref name="rejectedStage"/> — where a rejection happened (the
+    /// approval stage when it is not given).</summary>
     internal static IReadOnlyList<TimelineStageWire> Timeline(
-        string status, bool committeeApproved = false, bool interviewExempted = false)
+        string status, bool committeeApproved = false, bool interviewExempted = false,
+        int? rejectedStage = null)
     {
         string[] stages = ["submitted", "under-review", "interview", "approval", "agreement", "active"];
         var current = status switch
@@ -1742,7 +1785,8 @@ public static class ApplicationEndpoints
             ApplicationStatuses.Submitted => 0,
             ApplicationStatuses.UnderReview => 1,
             ApplicationStatuses.InterviewScheduled or ApplicationStatuses.InterviewCompleted => 2,
-            ApplicationStatuses.ApprovalInProgress or ApplicationStatuses.Rejected => 3,
+            ApplicationStatuses.Rejected => rejectedStage ?? 3,
+            ApplicationStatuses.ApprovalInProgress => 3,
             ApplicationStatuses.AgreementPending => 4,
             _ => 5,
         };

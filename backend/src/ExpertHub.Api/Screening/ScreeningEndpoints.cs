@@ -103,7 +103,8 @@ internal sealed record ScreeningDetailWire(
     IReadOnlyList<PoolMemberWire> CommitteePool,
     bool DecisionPending,
     ScreeningDecisionSummaryWire? Decision,
-    bool CommitteeApproved);
+    bool CommitteeApproved,
+    IReadOnlyList<TimelineStageWire> Timeline);
 
 /// <remarks><c>Slots</c> and <c>CommitteeMemberIds</c> per service are the
 /// pre-`P-384` shape, still read when <see cref="ScreeningDecisionInputWire.Interview"/>
@@ -809,7 +810,9 @@ public static class ScreeningEndpoints
             // committee page — F-0204, which a staff signer does not hold.
             CommitteeApproved: await db.CommitteeSequences.AnyAsync(
                 s => s.ApplicationId == application.ApplicationId
-                    && s.Status == CommitteeSequenceStatuses.Approved, ct));
+                    && s.Status == CommitteeSequenceStatuses.Approved, ct),
+            // «مراحل الطلب» (P-395) — derived on the server, never on the page.
+            Timeline: await ApplicationEndpoints.TimelineAsync(db, application, ct));
     }
 
     /// <summary>`SLA-0202` — null while its duration is undefined (`DM-GAP-10`,

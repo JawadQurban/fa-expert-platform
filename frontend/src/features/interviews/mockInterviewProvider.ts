@@ -200,6 +200,15 @@ export function createMockInterviewProvider(
       applicantName: row.applicantName,
       acceptedServices: row.services,
       exemptedServices: [],
+      // The server derives this (P-395); the mock serves the interview stage.
+      timeline: [
+        { id: 'submitted', state: 'complete' },
+        { id: 'under-review', state: 'complete' },
+        { id: 'interview', state: 'current' },
+        { id: 'approval', state: 'upcoming' },
+        { id: 'agreement', state: 'upcoming' },
+        { id: 'active', state: 'upcoming' },
+      ],
       rescheduleRequest: null,
       ticket: {
         number: `INT-${row.reference.slice(-5)}`,

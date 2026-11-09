@@ -1,3 +1,4 @@
+import type { TimelineStageDto } from '../applications/applicationDetail.types';
 import { isSlotTooSoon } from '../interviews/interview.types';
 import type { SlaDto } from '../../shared/types/sla';
 import type { LocalizedText } from '../../shared/types/localizedText';
@@ -291,6 +292,12 @@ export interface ScreeningDetailDto {
    *  even though its status is still `approval-in-progress`. */
   readonly committeeApproved: boolean;
   readonly decision: ScreeningDecisionSummaryDto | null;
+  /**
+   * «مراحل الطلب» (P-395) — the application's stages as the server derives them
+   * from its status and stage records (exempted and rejected stages included).
+   * Never mapped on the page.
+   */
+  readonly timeline: readonly TimelineStageDto[];
 }
 
 /* ------------------------------------------------------------------ *

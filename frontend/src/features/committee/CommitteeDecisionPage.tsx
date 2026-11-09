@@ -4,6 +4,8 @@ import { Alert, Loading } from '@ds/composite';
 import { Button, Typography } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
+import { getApplicationDetailContent } from '../applications/applicationDetail.content';
+import { StatusTimeline } from '../applications/components/StatusTimeline';
 import type { Result } from '@/types';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import { expertHubPaths } from '../../app/router/paths';
@@ -52,6 +54,8 @@ type Phase = 'loading' | 'error' | 'not-found' | 'unauthorized' | 'session' | 'r
 export default function CommitteeDecisionPage() {
   const { locale } = useLocale();
   const content = useMemo(() => getCommitteeContent(locale), [locale]);
+  /** «مراحل الطلب» — the applicant timeline's stage names, shared vocabulary. */
+  const stageContent = useMemo(() => getApplicationDetailContent(locale), [locale]);
   const { id = '' } = useParams<{ id: string }>();
 
   const [phase, setPhase] = useState<Phase>('loading');
@@ -250,6 +254,11 @@ export default function CommitteeDecisionPage() {
           },
         ]}
       />
+
+      {/* «مراحل الطلب» (P-395) — the stages as the server derives them. */}
+      <Panel>
+        <StatusTimeline timeline={detail.timeline} content={stageContent} />
+      </Panel>
 
       {submitError != null && (
         <Alert tone="error" surface="tinted" title={content.errors.submitTitle} role="alert">

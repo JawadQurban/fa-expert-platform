@@ -69,6 +69,13 @@ describe('EH-INT-03 — Screening & Initial Decision', () => {
     ).toBeTruthy();
   });
 
+  it('shows «مراحل الطلب» from the server timeline, the current stage marked (P-395)', async () => {
+    await renderScreening();
+    const stages = await screen.findByRole('list', { name: 'مسار مراحل الطلب' });
+    const current = within(stages).getByText('المراجعة').closest('li');
+    expect(current?.querySelector('[aria-current="step"]')).not.toBeNull();
+  });
+
   it('keeps the AI analysis advisory and separate from the score (BR-0202, F4/AC-2)', async () => {
     await renderScreening();
     expect(await screen.findByText(content.insight.advisoryTitle)).toBeInTheDocument();

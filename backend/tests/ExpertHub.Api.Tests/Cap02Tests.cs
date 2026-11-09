@@ -490,6 +490,26 @@ public sealed class Cap02Tests
             context.GetProperty("exemptionReason").GetProperty("ar").GetString());
         Assert.Equal("Expert",
             context.GetProperty("exemptionReason").GetProperty("en").GetString());
+
+        // P-395 — «مراحل الطلب» on the staff stage pages: served from the same
+        // derivation as the applicant's, so the exempted interview reads as
+        // exempted on the screening and committee pages too.
+        var applicantStages = StageStates(detail);
+        Assert.Equal(
+            ["complete", "complete", "exempted", "current", "upcoming", "upcoming"],
+            applicantStages);
+        Assert.Equal(applicantStages, StageStates(screening));
+        Assert.Equal(applicantStages, StageStates(committee));
+    }
+
+    /// <summary>The timeline's stage states, in stage order.</summary>
+    private static string[] StageStates(JsonElement detail)
+    {
+        var stages = detail.GetProperty("timeline").EnumerateArray().ToArray();
+        Assert.Equal(
+            ["submitted", "under-review", "interview", "approval", "agreement", "active"],
+            stages.Select(s => s.GetProperty("id").GetString()!).ToArray());
+        return [.. stages.Select(s => s.GetProperty("state").GetString()!)];
     }
 
     /* ── J-09/F7 — modification pauses; resume is FROM the requester ───────── */
@@ -1346,6 +1366,16 @@ public sealed class Cap02Tests
         // The applicant is told once, for the application.
         Assert.Equal(1, await db.NotificationOccurrences.CountAsync(
             o => o.EventCode == "EV-0210" && o.SourceEntityId == id));
+
+        // P-395 — «مراحل الطلب» names the stage that rejected it: the interview,
+        // read from the post-interview decision, on the staff interview page
+        // and the applicant's timeline alike.
+        var interview = await GetAsync(decider, $"/api/v1/internal/applications/{applicationId}/interview");
+        var applicantDetail = await GetAsync(applicant, $"/api/v1/me/applications/{applicationId}");
+        Assert.Equal(
+            ["complete", "complete", "rejected", "upcoming", "upcoming", "upcoming"],
+            StageStates(interview));
+        Assert.Equal(StageStates(interview), StageStates(applicantDetail));
     }
 
     private static async Task MixedScreeningAsync(

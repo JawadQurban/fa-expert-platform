@@ -345,6 +345,15 @@ export function createMockScreeningProvider(
           decisionPending: PENDING_STATUSES.has(row.status),
           committeeApproved: false,
           decision: null,
+          // The server derives this (P-395); the mock serves the screening stage.
+          timeline: [
+            { id: 'submitted', state: 'complete' },
+            { id: 'under-review', state: 'current' },
+            { id: 'interview', state: 'upcoming' },
+            { id: 'approval', state: 'upcoming' },
+            { id: 'agreement', state: 'upcoming' },
+            { id: 'active', state: 'upcoming' },
+          ],
         },
       };
     },

@@ -5,6 +5,8 @@ import { Button, Tag, Typography } from '@ds/primitives';
 import type { TagVariant } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
+import { getApplicationDetailContent } from '../applications/applicationDetail.content';
+import { StatusTimeline } from '../applications/components/StatusTimeline';
 import { expertHubPaths } from '../../app/router/paths';
 import { getInterviewsContent } from './interviews.content';
 import { getInterviewService } from './interviewService';
@@ -73,6 +75,8 @@ type Ack = 'evaluation' | 'non-attendance' | null;
 export default function InterviewEvaluationPage() {
   const { locale } = useLocale();
   const content = useMemo(() => getInterviewsContent(locale), [locale]);
+  /** «مراحل الطلب» — the applicant timeline's stage names, shared vocabulary. */
+  const stageContent = useMemo(() => getApplicationDetailContent(locale), [locale]);
   const { id = '' } = useParams<{ id: string }>();
 
   const [phase, setPhase] = useState<Phase>('loading');
@@ -285,6 +289,11 @@ export default function InterviewEvaluationPage() {
             },
           ]}
         />
+
+        {/* «مراحل الطلب» (P-395) — the stages as the server derives them. */}
+        <Panel>
+          <StatusTimeline timeline={detail.timeline} content={stageContent} />
+        </Panel>
 
         {/* SR-Int-Forwarded-v2 — a recorded decision is the page's outcome:
             its banner leads, with the onward step in it. */}
