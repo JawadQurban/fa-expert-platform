@@ -36,6 +36,11 @@
   background-color: var(--fads-sys-alert-icon-bg-error);
 }
 
+/* Programmatic focus target only — see PageHead.module.css. */
+.title:focus {
+  outline: none;
+}
+
 .body {
   max-inline-size: var(--fads-sys-container-prose);
 }
