@@ -77,6 +77,23 @@
   background-color: var(--fads-sys-tag-success-bg);
 }
 
+/* The reviewer's note, quoted above the upload panel (`TR-Subs-Changes-v2`). */
+.reviewerNote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border-inline-start: var(--fads-sys-border-width-thick) solid
+    var(--fads-sys-alert-border-tinted-warning);
+  border-radius: var(--fads-sys-radius-sm);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.reviewerNote > p {
+  margin: 0;
+}
+
 .stateText {
   display: flex;
   flex-direction: column;

@@ -276,6 +276,19 @@ export default function MySubmissionsPage() {
                             {content.changesRequestedBody}
                           </StateBox>
                         )}
+                        {/* F2/AC-4 — what was asked for, beside the new upload
+                            control, even with the log folded (P-395). */}
+                        {submission.status === SUBMISSION_STATUS.changesRequested &&
+                          latestNote(submission) != null && (
+                            <div className={styles.reviewerNote}>
+                              <Typography as="p" variant="text-sm" weight="bold">
+                                {content.coordinatorNote}
+                              </Typography>
+                              <Typography as="p" variant="text-sm">
+                                <bdi>{latestNote(submission)}</bdi>
+                              </Typography>
+                            </div>
+                          )}
                         {submission.status === SUBMISSION_STATUS.approved && (
                           <StateBox tone="success" title={content.approvedTitle}>
                             {/* F3/AC-1 vs F5/AC-5 — the two destinations, named. */}
@@ -286,10 +299,12 @@ export default function MySubmissionsPage() {
                           <StateBox tone="success">{content.uploadedBody}</StateBox>
                         )}
 
+                        {/* P-395 — the review log folds under «سجل المراجعة». */}
                         <SubmissionRounds
                           rounds={submission.rounds}
                           content={content}
                           locale={locale}
+                          collapsible
                         />
 
                         {/* F1/AC-1 + F2/AC-4 — open on the first pass, and
@@ -363,6 +378,11 @@ const STATE_ICON = {
  * a full Alert — it is part of the card, not a page message. Announced
  * politely, as the Alerts it replaces were.
  */
+/** The note on the newest round that carries one — the changes last asked for. */
+function latestNote(submission: SubmissionDto): string | null {
+  return [...submission.rounds].reverse().find((round) => round.note != null)?.note ?? null;
+}
+
 function StateBox({
   tone,
   title,

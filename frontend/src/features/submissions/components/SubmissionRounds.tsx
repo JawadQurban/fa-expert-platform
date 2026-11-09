@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { Accordion } from '@ds/composite';
 import { Link, Tag, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { SubmissionsContent } from '../submissions.content';
@@ -52,21 +54,28 @@ export function SubmissionStatusTag({
  *
  * Redesign (`.v2-rounds`): one bordered log with its heading on a ground band,
  * each round a ruled timeline row — a dot, the round and its status, the file
- * and date, the note as a quote, and the file link on the end side. The design
- * collapses the log; it stays open here, because both sides need it in view.
+ * and date, the note as a quote, and the file link on the end side.
+ *
+ * `collapsible` (P-395, the trainer's page only): the log folds under a DS
+ * `Accordion` titled «سجل المراجعة», closed on arrival. The default keeps it
+ * always visible, as the coordinator's review page needs it.
  */
 export function SubmissionRounds({
   rounds,
   content,
   locale,
   showHeading = true,
+  collapsible = false,
 }: {
   readonly rounds: readonly SubmissionRoundDto[];
   readonly content: SubmissionsContent;
   readonly locale: Locale;
   /** Off where the surrounding panel already carries the rounds heading. */
   readonly showHeading?: boolean;
+  /** Fold the log under «سجل المراجعة», closed on arrival. Default: always open. */
+  readonly collapsible?: boolean;
 }) {
+  const accordionId = useId();
   if (rounds.length === 0) {
     return null;
   }
@@ -74,13 +83,8 @@ export function SubmissionRounds({
     dateStyle: 'medium',
   });
 
-  return (
-    <div className={styles.log}>
-      {showHeading && (
-        <Typography as="h3" variant="text-md" weight="bold" className={styles.heading}>
-          {content.roundsHeading}
-        </Typography>
-      )}
+  const body = (
+    <>
       <ol className={styles.rounds}>
         {rounds.map((round) => (
           <li key={round.roundNumber} className={styles.round}>
@@ -135,6 +139,33 @@ export function SubmissionRounds({
           {content.previewUnavailable}
         </Typography>
       )}
+    </>
+  );
+
+  if (collapsible) {
+    return (
+      <Accordion
+        label={content.roundsHeading}
+        defaultExpandedId=""
+        items={[
+          {
+            id: `eh-rounds-${accordionId}`,
+            title: content.roundsHeading,
+            content: <div className={styles.log}>{body}</div>,
+          },
+        ]}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.log}>
+      {showHeading && (
+        <Typography as="h3" variant="text-md" weight="bold" className={styles.heading}>
+          {content.roundsHeading}
+        </Typography>
+      )}
+      {body}
     </div>
   );
 }
