@@ -24,6 +24,9 @@ const TONE_ICON: Record<SystemMessageTone, IconName> = {
  * Rendered inside a layout's `<main>`, so it owns the page's single `<h1>` and
  * nothing more.
  *
+ * The `<h1>` carries `tabIndex={-1}` so a page can move focus to it after a
+ * result (an activation, a submission); this component never focuses it.
+ *
  * Redesign (`.v2-result`): a centred card led by a tinted icon in the message's
  * tone, the title, one paragraph and an actions row. The halo ring around the
  * icon waits for a design-system variant (redesign gap G8); the contained
@@ -45,7 +48,8 @@ export function SystemMessage({
   readonly eyebrow?: string;
   readonly title: string;
   readonly titleId: string;
-  readonly body: string;
+  /** One paragraph of text, or richer content (a link, a list) rendered as a block. */
+  readonly body: ReactNode;
   readonly actionLabel?: string;
   readonly actionHref?: string;
   /**
@@ -105,10 +109,22 @@ export function SystemMessage({
                 {eyebrow}
               </Typography>
             )}
-            <Typography as="h1" id={titleId} variant="display-md" weight="bold">
+            <Typography
+              as="h1"
+              id={titleId}
+              variant="display-md"
+              weight="bold"
+              tabIndex={-1}
+              className={styles.title}
+            >
               {title}
             </Typography>
-            <Typography as="p" variant="text-md" color="muted" className={styles.body}>
+            <Typography
+              as={typeof body === 'string' ? 'p' : 'div'}
+              variant="text-md"
+              color="muted"
+              className={styles.body}
+            >
               {body}
             </Typography>
             {children}
