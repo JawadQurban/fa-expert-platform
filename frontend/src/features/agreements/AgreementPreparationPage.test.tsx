@@ -69,7 +69,7 @@ describe('EH-INT-06a — Agreement Preparation & Internal Approval', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the preparer the applicant’s modification request and the cancelled chain (UAT RUN-015)', async () => {
+  it('shows the preparer the applicant’s modification request, without the cancelled chain (UAT RUN-015, SR-Agr-Changes-v2 / P-395)', async () => {
     injectProvider({
       prepared: true,
       applicantModificationRequest: {
@@ -102,13 +102,11 @@ describe('EH-INT-06a — Agreement Preparation & Internal Approval', () => {
 
     expect(await screen.findByText(content.applicantRequest.title)).toBeInTheDocument();
     expect(screen.getByText('«تعديل البند 3»')).toBeInTheDocument();
-    const previous = within(
-      screen
-        .getByRole('heading', { name: content.previousSequences.heading })
-        .closest('section') as HTMLElement
-    );
-    expect(previous.getByText('الموقّع السابق')).toBeInTheDocument();
-    expect(previous.getByText(content.sequence.states.signed)).toBeInTheDocument();
+    // P-395 — SR-Agr-Changes-v2 lists no cancelled earlier sequences.
+    expect(
+      screen.queryByRole('heading', { name: content.previousSequences.heading })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('الموقّع السابق')).not.toBeInTheDocument();
   });
 
   it('states the agreement covers exactly the approved services (F1/AC-3)', async () => {
