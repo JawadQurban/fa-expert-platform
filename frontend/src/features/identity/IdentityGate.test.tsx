@@ -167,6 +167,10 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
     await screen.findByRole('heading', { level: 2, name: content.heading });
     await verifyWithYaqeen(user, ID_NO_MATCH);
     expect(await screen.findByText(content.outcomes.noMatchTitle)).toBeInTheDocument();
+    // P-395 (J-Identity-NoMatch): the submit endpoint is sign-in only, so the
+    // copy says so — it no longer promises an account created at submission.
+    expect(screen.getByText(content.outcomes.noMatchBody)).toBeInTheDocument();
+    expect(content.outcomes.noMatchBody).toContain('تسجيل الدخول أو إنشاء حساب');
     await user.click(screen.getByRole('button', { name: content.outcomes.continueToForm }));
     expect(await screen.findByText(content.guest.bannerTitle)).toBeInTheDocument();
   });

@@ -157,7 +157,7 @@ const ar: IdentityContent = {
     verifiedTitle: 'تم التحقق من هويتك',
     noMatchTitle: 'لا يوجد حساب سابق',
     noMatchBody:
-      'يمكنك تعبئة الطلب الآن. سيُنشأ حسابك ويُربط ببياناتك عند تقديم الطلب. لحفظ مسودة قبل ذلك يلزم تسجيل الدخول.',
+      'يمكنك تعبئة الطلب الآن. لتقديم الطلب أو حفظ مسودته يلزم تسجيل الدخول أو إنشاء حساب.',
     matchedTitle: 'وجدنا حسابك السابق',
     matchedBody: 'طلبك السابق مُغلق، ويمكنك التقديم من جديد. عبّأنا لك بياناتك الأساسية.',
     blockedTrainerTitle: 'أنت مدرب معتمد لدينا',
@@ -252,7 +252,7 @@ const en: IdentityContent = {
     verifiedTitle: 'Your identity is verified',
     noMatchTitle: 'No existing account',
     noMatchBody:
-      'You can fill in the application now. Your account will be created and linked when you submit. Saving a draft before then requires signing in.',
+      'You can fill in the application now. Submitting it or saving a draft requires signing in or creating an account.',
     matchedTitle: 'We found your previous account',
     matchedBody:
       'Your previous application is closed, so you can apply again. We have filled in your basic details.',
