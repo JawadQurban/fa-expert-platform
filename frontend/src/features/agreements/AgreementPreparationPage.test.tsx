@@ -12,6 +12,7 @@ import { setAgreementServiceForTesting } from './agreementService';
 import { createMockAgreementProvider } from './mockAgreementProvider';
 import type { MockAgreementProviderOptions } from './mockAgreementProvider';
 import { getAgreementsContent } from './agreements.content';
+import { dayButton } from '../interviews/slotTestUtils';
 
 /**
  * EH-INT-06a — Agreement Preparation & Internal Approval (J-10). The tests target
@@ -52,11 +53,7 @@ async function pickDay(
     await user.click(within(picker).getByRole('button', { name: /^اختر السنة/ }));
     await user.click(within(picker).getByRole('option', { name: String(day.getFullYear()) }));
   }
-  await user.click(
-    within(picker).getByRole('button', {
-      name: new Intl.DateTimeFormat('ar', { dateStyle: 'full' }).format(day),
-    })
-  );
+  await user.click(dayButton(picker, day.getDate()));
 }
 
 /** `YYYY-MM-DD` of a local day, as the field stores it. */

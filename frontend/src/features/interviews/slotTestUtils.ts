@@ -10,6 +10,22 @@ function escapeRegex(value: string): string {
 }
 
 /**
+ * The day cell of the visible month in an open DS DatePicker, by its day
+ * number — never a day of the neighbouring months.
+ */
+export function dayButton(picker: HTMLElement, dayOfMonth: number): HTMLElement {
+  const cell = within(within(picker).getByRole('grid'))
+    .getAllByRole('button')
+    .find(
+      (button) => !button.hasAttribute('data-outside') && Number(button.textContent) === dayOfMonth
+    );
+  if (cell == null) {
+    throw new Error(`No day ${String(dayOfMonth)} in the visible month`);
+  }
+  return cell;
+}
+
+/**
  * P-395 — a proposed slot is the DS DatePicker's day plus a time field. Picks
  * a day safely in the future (the 15th of this month next year, through the
  * year menu — in RTL the DS month arrows act opposite to their names) — or today, for the
@@ -34,11 +50,7 @@ export async function fillSlot(
   } else {
     await user.click(within(picker).getByRole('button', { name: /^اختر السنة/ }));
     await user.click(within(picker).getByRole('option', { name: String(day.getFullYear()) }));
-    await user.click(
-      within(picker).getByRole('button', {
-        name: new Intl.DateTimeFormat('ar', { dateStyle: 'full' }).format(day),
-      })
-    );
+    await user.click(dayButton(picker, day.getDate()));
   }
   await user.type(
     within(scope).getByLabelText(new RegExp(escapeRegex(`${labels.slot} — ${labels.time}`))),
