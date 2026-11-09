@@ -1,0 +1,6407 @@
+{
+ "name": "DGA Platforms Code",
+ "version": 1,
+ "meta": {
+  "source": "figma",
+  "file": "Foundations - Platforms Code (Community).fig (uploaded); Components Library - Platforms Code (Community).fig; PC 1.0 Icons.fig",
+  "synced": "2026-10-08"
+ },
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Light"
+   },
+   {
+    "id": "dark",
+    "name": "Dark"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "base-white",
+    "value": {
+     "light": "#ffffff",
+     "dark": "#ffffff"
+    },
+    "usage": "Base scale, step white. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "base-black",
+    "value": {
+     "light": "#161616",
+     "dark": "#161616"
+    },
+    "usage": "Base scale, step black. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-25",
+    "value": {
+     "light": "#f7fdf9",
+     "dark": "#f7fdf9"
+    },
+    "usage": "Primary — SA Flag green scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-50",
+    "value": {
+     "light": "#f3fcf6",
+     "dark": "#f3fcf6"
+    },
+    "usage": "Primary — SA Flag green scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-100",
+    "value": {
+     "light": "#dff6e7",
+     "dark": "#dff6e7"
+    },
+    "usage": "Primary — SA Flag green scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-200",
+    "value": {
+     "light": "#b8eacb",
+     "dark": "#b8eacb"
+    },
+    "usage": "Primary — SA Flag green scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-300",
+    "value": {
+     "light": "#88d8ad",
+     "dark": "#88d8ad"
+    },
+    "usage": "Primary — SA Flag green scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-400",
+    "value": {
+     "light": "#54c08a",
+     "dark": "#54c08a"
+    },
+    "usage": "Primary — SA Flag green scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-500",
+    "value": {
+     "light": "#25935f",
+     "dark": "#25935f"
+    },
+    "usage": "Primary — SA Flag green scale, step 500. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-600",
+    "value": {
+     "light": "#1b8354",
+     "dark": "#1b8354"
+    },
+    "usage": "Primary — SA Flag green scale, step 600. THE brand primary of this scale. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-700",
+    "value": {
+     "light": "#166a45",
+     "dark": "#166a45"
+    },
+    "usage": "Primary — SA Flag green scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-800",
+    "value": {
+     "light": "#14573a",
+     "dark": "#14573a"
+    },
+    "usage": "Primary — SA Flag green scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-900",
+    "value": {
+     "light": "#104631",
+     "dark": "#104631"
+    },
+    "usage": "Primary — SA Flag green scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primary-sa-flag-950",
+    "value": {
+     "light": "#092a1e",
+     "dark": "#092a1e"
+    },
+    "usage": "Primary — SA Flag green scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-25",
+    "value": {
+     "light": "#fffef7",
+     "dark": "#fffef7"
+    },
+    "usage": "Secondary — Gold scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-50",
+    "value": {
+     "light": "#fffef2",
+     "dark": "#fffef2"
+    },
+    "usage": "Secondary — Gold scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-100",
+    "value": {
+     "light": "#fffce6",
+     "dark": "#fffce6"
+    },
+    "usage": "Secondary — Gold scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-200",
+    "value": {
+     "light": "#fcf3bd",
+     "dark": "#fcf3bd"
+    },
+    "usage": "Secondary — Gold scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-300",
+    "value": {
+     "light": "#fae996",
+     "dark": "#fae996"
+    },
+    "usage": "Secondary — Gold scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-400",
+    "value": {
+     "light": "#f7d54d",
+     "dark": "#f7d54d"
+    },
+    "usage": "Secondary — Gold scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-500",
+    "value": {
+     "light": "#f5bd02",
+     "dark": "#f5bd02"
+    },
+    "usage": "Secondary — Gold scale, step 500. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-600",
+    "value": {
+     "light": "#dba102",
+     "dark": "#dba102"
+    },
+    "usage": "Secondary — Gold scale, step 600. THE brand primary of this scale. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-700",
+    "value": {
+     "light": "#b87b02",
+     "dark": "#b87b02"
+    },
+    "usage": "Secondary — Gold scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-800",
+    "value": {
+     "light": "#945c01",
+     "dark": "#945c01"
+    },
+    "usage": "Secondary — Gold scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-900",
+    "value": {
+     "light": "#6e3c00",
+     "dark": "#6e3c00"
+    },
+    "usage": "Secondary — Gold scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "secondary-gold-950",
+    "value": {
+     "light": "#472400",
+     "dark": "#472400"
+    },
+    "usage": "Secondary — Gold scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-25",
+    "value": {
+     "light": "#fefcff",
+     "dark": "#fefcff"
+    },
+    "usage": "Tertiary — Lavender scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-50",
+    "value": {
+     "light": "#f9f5fa",
+     "dark": "#f9f5fa"
+    },
+    "usage": "Tertiary — Lavender scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-100",
+    "value": {
+     "light": "#f2e9f5",
+     "dark": "#f2e9f5"
+    },
+    "usage": "Tertiary — Lavender scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-200",
+    "value": {
+     "light": "#e1cce8",
+     "dark": "#e1cce8"
+    },
+    "usage": "Tertiary — Lavender scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-300",
+    "value": {
+     "light": "#ccadd9",
+     "dark": "#ccadd9"
+    },
+    "usage": "Tertiary — Lavender scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-400",
+    "value": {
+     "light": "#a57bba",
+     "dark": "#a57bba"
+    },
+    "usage": "Tertiary — Lavender scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-500",
+    "value": {
+     "light": "#80519f",
+     "dark": "#80519f"
+    },
+    "usage": "Tertiary — Lavender scale, step 500. THE brand primary of this scale. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-600",
+    "value": {
+     "light": "#6d428f",
+     "dark": "#6d428f"
+    },
+    "usage": "Tertiary — Lavender scale, step 600. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-700",
+    "value": {
+     "light": "#532d75",
+     "dark": "#532d75"
+    },
+    "usage": "Tertiary — Lavender scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-800",
+    "value": {
+     "light": "#3d1d5e",
+     "dark": "#3d1d5e"
+    },
+    "usage": "Tertiary — Lavender scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-900",
+    "value": {
+     "light": "#281047",
+     "dark": "#281047"
+    },
+    "usage": "Tertiary — Lavender scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "tertiary-lavendar-950",
+    "value": {
+     "light": "#16072e",
+     "dark": "#16072e"
+    },
+    "usage": "Tertiary — Lavender scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-25",
+    "value": {
+     "light": "#fcfcfd",
+     "dark": "#fcfcfd"
+    },
+    "usage": "Neutral grey scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-50",
+    "value": {
+     "light": "#f9fafb",
+     "dark": "#f9fafb"
+    },
+    "usage": "Neutral grey scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-100",
+    "value": {
+     "light": "#f3f4f6",
+     "dark": "#f3f4f6"
+    },
+    "usage": "Neutral grey scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-200",
+    "value": {
+     "light": "#e5e7eb",
+     "dark": "#e5e7eb"
+    },
+    "usage": "Neutral grey scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-300",
+    "value": {
+     "light": "#d2d6db",
+     "dark": "#d2d6db"
+    },
+    "usage": "Neutral grey scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-400",
+    "value": {
+     "light": "#9da4ae",
+     "dark": "#9da4ae"
+    },
+    "usage": "Neutral grey scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-500",
+    "value": {
+     "light": "#6c737f",
+     "dark": "#6c737f"
+    },
+    "usage": "Neutral grey scale, step 500. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-600",
+    "value": {
+     "light": "#4d5761",
+     "dark": "#4d5761"
+    },
+    "usage": "Neutral grey scale, step 600. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-700",
+    "value": {
+     "light": "#384250",
+     "dark": "#384250"
+    },
+    "usage": "Neutral grey scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-800",
+    "value": {
+     "light": "#1f2a37",
+     "dark": "#1f2a37"
+    },
+    "usage": "Neutral grey scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-900",
+    "value": {
+     "light": "#111927",
+     "dark": "#111927"
+    },
+    "usage": "Neutral grey scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "neutral-950",
+    "value": {
+     "light": "#0d121c",
+     "dark": "#0d121c"
+    },
+    "usage": "Neutral grey scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-25",
+    "value": {
+     "light": "#f6fef9",
+     "dark": "#f6fef9"
+    },
+    "usage": "Status green (success) scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-25",
+    "value": {
+     "light": "#f5faff",
+     "dark": "#f5faff"
+    },
+    "usage": "Status blue (info) scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-50",
+    "value": {
+     "light": "#eff8ff",
+     "dark": "#eff8ff"
+    },
+    "usage": "Status blue (info) scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-100",
+    "value": {
+     "light": "#d1e9ff",
+     "dark": "#d1e9ff"
+    },
+    "usage": "Status blue (info) scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-200",
+    "value": {
+     "light": "#b2ddff",
+     "dark": "#b2ddff"
+    },
+    "usage": "Status blue (info) scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-300",
+    "value": {
+     "light": "#84caff",
+     "dark": "#84caff"
+    },
+    "usage": "Status blue (info) scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-400",
+    "value": {
+     "light": "#53b1fd",
+     "dark": "#53b1fd"
+    },
+    "usage": "Status blue (info) scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-500",
+    "value": {
+     "light": "#2e90fa",
+     "dark": "#2e90fa"
+    },
+    "usage": "Status blue (info) scale, step 500. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-600",
+    "value": {
+     "light": "#1570ef",
+     "dark": "#1570ef"
+    },
+    "usage": "Status blue (info) scale, step 600. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-700",
+    "value": {
+     "light": "#175cd3",
+     "dark": "#175cd3"
+    },
+    "usage": "Status blue (info) scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-800",
+    "value": {
+     "light": "#1849a9",
+     "dark": "#1849a9"
+    },
+    "usage": "Status blue (info) scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-900",
+    "value": {
+     "light": "#194185",
+     "dark": "#194185"
+    },
+    "usage": "Status blue (info) scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "blue-950",
+    "value": {
+     "light": "#102a56",
+     "dark": "#102a56"
+    },
+    "usage": "Status blue (info) scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-50",
+    "value": {
+     "light": "#ecfdf3",
+     "dark": "#ecfdf3"
+    },
+    "usage": "Status green (success) scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-100",
+    "value": {
+     "light": "#dcfae6",
+     "dark": "#dcfae6"
+    },
+    "usage": "Status green (success) scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-200",
+    "value": {
+     "light": "#abefc6",
+     "dark": "#abefc6"
+    },
+    "usage": "Status green (success) scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-300",
+    "value": {
+     "light": "#75e0a7",
+     "dark": "#75e0a7"
+    },
+    "usage": "Status green (success) scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-400",
+    "value": {
+     "light": "#47cd89",
+     "dark": "#47cd89"
+    },
+    "usage": "Status green (success) scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-500",
+    "value": {
+     "light": "#17b26a",
+     "dark": "#17b26a"
+    },
+    "usage": "Status green (success) scale, step 500. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-600",
+    "value": {
+     "light": "#079455",
+     "dark": "#079455"
+    },
+    "usage": "Status green (success) scale, step 600. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-700",
+    "value": {
+     "light": "#067647",
+     "dark": "#067647"
+    },
+    "usage": "Status green (success) scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-800",
+    "value": {
+     "light": "#085d3a",
+     "dark": "#085d3a"
+    },
+    "usage": "Status green (success) scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-900",
+    "value": {
+     "light": "#074d31",
+     "dark": "#074d31"
+    },
+    "usage": "Status green (success) scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "green-950",
+    "value": {
+     "light": "#053321",
+     "dark": "#053321"
+    },
+    "usage": "Status green (success) scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-25",
+    "value": {
+     "light": "#fffcf5",
+     "dark": "#fffcf5"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-50",
+    "value": {
+     "light": "#fffaeb",
+     "dark": "#fffaeb"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-100",
+    "value": {
+     "light": "#fef0c7",
+     "dark": "#fef0c7"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-200",
+    "value": {
+     "light": "#fedf89",
+     "dark": "#fedf89"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-300",
+    "value": {
+     "light": "#fec84b",
+     "dark": "#fec84b"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-400",
+    "value": {
+     "light": "#fdb022",
+     "dark": "#fdb022"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-500",
+    "value": {
+     "light": "#f79009",
+     "dark": "#f79009"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 500. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-600",
+    "value": {
+     "light": "#dc6803",
+     "dark": "#dc6803"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 600. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-700",
+    "value": {
+     "light": "#b54708",
+     "dark": "#b54708"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-800",
+    "value": {
+     "light": "#93370d",
+     "dark": "#93370d"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-900",
+    "value": {
+     "light": "#7a2e0e",
+     "dark": "#7a2e0e"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "yellow-950",
+    "value": {
+     "light": "#4e1d09",
+     "dark": "#4e1d09"
+    },
+    "usage": "Status yellow/orange (warning) scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-25",
+    "value": {
+     "light": "#fffbfa",
+     "dark": "#fffbfa"
+    },
+    "usage": "Status red (error) scale, step 25. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-50",
+    "value": {
+     "light": "#fef3f2",
+     "dark": "#fef3f2"
+    },
+    "usage": "Status red (error) scale, step 50. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-100",
+    "value": {
+     "light": "#fee4e2",
+     "dark": "#fee4e2"
+    },
+    "usage": "Status red (error) scale, step 100. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-200",
+    "value": {
+     "light": "#fecdca",
+     "dark": "#fecdca"
+    },
+    "usage": "Status red (error) scale, step 200. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-300",
+    "value": {
+     "light": "#fda29b",
+     "dark": "#fda29b"
+    },
+    "usage": "Status red (error) scale, step 300. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-400",
+    "value": {
+     "light": "#f97066",
+     "dark": "#f97066"
+    },
+    "usage": "Status red (error) scale, step 400. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-500",
+    "value": {
+     "light": "#f04438",
+     "dark": "#f04438"
+    },
+    "usage": "Status red (error) scale, step 500. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-600",
+    "value": {
+     "light": "#d92d20",
+     "dark": "#d92d20"
+    },
+    "usage": "Status red (error) scale, step 600. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-700",
+    "value": {
+     "light": "#b42318",
+     "dark": "#b42318"
+    },
+    "usage": "Status red (error) scale, step 700. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-800",
+    "value": {
+     "light": "#912018",
+     "dark": "#912018"
+    },
+    "usage": "Status red (error) scale, step 800. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-900",
+    "value": {
+     "light": "#7a271a",
+     "dark": "#7a271a"
+    },
+    "usage": "Status red (error) scale, step 900. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "red-950",
+    "value": {
+     "light": "#55160c",
+     "dark": "#55160c"
+    },
+    "usage": "Status red (error) scale, step 950. Primitive: components use the semantic tokens that alias it."
+   },
+   {
+    "name": "primitive-alpha-white-0",
+    "value": {
+     "light": "#ffffff00",
+     "dark": "#ffffff00"
+    },
+    "usage": "Primitive alpha tint (alpha-white-0). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-10",
+    "value": {
+     "light": "#ffffff1a",
+     "dark": "#ffffff1a"
+    },
+    "usage": "Primitive alpha tint (alpha-white-10). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-20",
+    "value": {
+     "light": "#ffffff33",
+     "dark": "#ffffff33"
+    },
+    "usage": "Primitive alpha tint (alpha-white-20). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-30",
+    "value": {
+     "light": "#ffffff4d",
+     "dark": "#ffffff4d"
+    },
+    "usage": "Primitive alpha tint (alpha-white-30). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-40",
+    "value": {
+     "light": "#ffffff66",
+     "dark": "#ffffff66"
+    },
+    "usage": "Primitive alpha tint (alpha-white-40). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-50",
+    "value": {
+     "light": "#ffffff80",
+     "dark": "#ffffff80"
+    },
+    "usage": "Primitive alpha tint (alpha-white-50). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-60",
+    "value": {
+     "light": "#ffffff99",
+     "dark": "#ffffff99"
+    },
+    "usage": "Primitive alpha tint (alpha-white-60). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-70",
+    "value": {
+     "light": "#ffffffb2",
+     "dark": "#ffffffb2"
+    },
+    "usage": "Primitive alpha tint (alpha-white-70). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-80",
+    "value": {
+     "light": "#ffffffcc",
+     "dark": "#ffffffcc"
+    },
+    "usage": "Primitive alpha tint (alpha-white-80). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-90",
+    "value": {
+     "light": "#ffffffe5",
+     "dark": "#ffffffe5"
+    },
+    "usage": "Primitive alpha tint (alpha-white-90). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-white-100",
+    "value": {
+     "light": "#ffffff",
+     "dark": "#ffffff"
+    },
+    "usage": "Primitive alpha tint (alpha-white-100). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-0",
+    "value": {
+     "light": "#16161600",
+     "dark": "#16161600"
+    },
+    "usage": "Primitive alpha tint (alpha-black-0). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-10",
+    "value": {
+     "light": "#1616161a",
+     "dark": "#1616161a"
+    },
+    "usage": "Primitive alpha tint (alpha-black-10). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-20",
+    "value": {
+     "light": "#16161633",
+     "dark": "#16161633"
+    },
+    "usage": "Primitive alpha tint (alpha-black-20). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-30",
+    "value": {
+     "light": "#1616164d",
+     "dark": "#1616164d"
+    },
+    "usage": "Primitive alpha tint (alpha-black-30). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-40",
+    "value": {
+     "light": "#16161666",
+     "dark": "#16161666"
+    },
+    "usage": "Primitive alpha tint (alpha-black-40). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-50",
+    "value": {
+     "light": "#16161680",
+     "dark": "#16161680"
+    },
+    "usage": "Primitive alpha tint (alpha-black-50). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-60",
+    "value": {
+     "light": "#16161699",
+     "dark": "#16161699"
+    },
+    "usage": "Primitive alpha tint (alpha-black-60). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-70",
+    "value": {
+     "light": "#161616b2",
+     "dark": "#161616b2"
+    },
+    "usage": "Primitive alpha tint (alpha-black-70). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-80",
+    "value": {
+     "light": "#161616cc",
+     "dark": "#161616cc"
+    },
+    "usage": "Primitive alpha tint (alpha-black-80). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-90",
+    "value": {
+     "light": "#161616e5",
+     "dark": "#161616e5"
+    },
+    "usage": "Primitive alpha tint (alpha-black-90). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-black-100",
+    "value": {
+     "light": "#161616",
+     "dark": "#161616"
+    },
+    "usage": "Primitive alpha tint (alpha-black-100). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-10",
+    "value": {
+     "light": "#1b83541a",
+     "dark": "#1b83541a"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-10). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-20",
+    "value": {
+     "light": "#1b835433",
+     "dark": "#1b835433"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-20). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-30",
+    "value": {
+     "light": "#1b83544d",
+     "dark": "#1b83544d"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-30). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-40",
+    "value": {
+     "light": "#1b835466",
+     "dark": "#1b835466"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-40). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-50",
+    "value": {
+     "light": "#1b835480",
+     "dark": "#1b835480"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-50). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-60",
+    "value": {
+     "light": "#1b835499",
+     "dark": "#1b835499"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-60). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-70",
+    "value": {
+     "light": "#1b8354b2",
+     "dark": "#1b8354b2"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-70). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-80",
+    "value": {
+     "light": "#1b8354cc",
+     "dark": "#1b8354cc"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-80). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-90",
+    "value": {
+     "light": "#1b8354e5",
+     "dark": "#1b8354e5"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-90). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-600-primary-100",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Primitive alpha tint (alpha-600-primary-100). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-yellow-10",
+    "value": {
+     "light": "#dc68031a",
+     "dark": "#dc68031a"
+    },
+    "usage": "Primitive alpha tint (Alpha-yellow-10). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-yellow-20",
+    "value": {
+     "light": "#dc680333",
+     "dark": "#dc680333"
+    },
+    "usage": "Primitive alpha tint (Alpha-yellow-20). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-red-10",
+    "value": {
+     "light": "#d92d201a",
+     "dark": "#d92d201a"
+    },
+    "usage": "Primitive alpha tint (alpha-red-10). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-red-20",
+    "value": {
+     "light": "#d92d2033",
+     "dark": "#d92d2033"
+    },
+    "usage": "Primitive alpha tint (alpha-red-20). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-blue-10",
+    "value": {
+     "light": "#1570ef1a",
+     "dark": "#1570ef1a"
+    },
+    "usage": "Primitive alpha tint (alpha-blue-10). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-blue-20",
+    "value": {
+     "light": "#1570ef33",
+     "dark": "#1570ef33"
+    },
+    "usage": "Primitive alpha tint (alpha-blue-20). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-green-10",
+    "value": {
+     "light": "#0794551a",
+     "dark": "#0794551a"
+    },
+    "usage": "Primitive alpha tint (alpha-green-10). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "primitive-alpha-green-20",
+    "value": {
+     "light": "#07945533",
+     "dark": "#07945533"
+    },
+    "usage": "Primitive alpha tint (alpha-green-20). Reference through the semantic alpha-* / background-* tokens, not directly."
+   },
+   {
+    "name": "background-white",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{neutral-950}"
+    },
+    "usage": "Page and card ground in Light (white); neutral-950 in Dark. Text: text-default, text-display, text-primary-paragraph, text-secondary-paragraph."
+   },
+   {
+    "name": "background-body",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Default app/page body behind cards (neutral-50 / neutral-900)."
+   },
+   {
+    "name": "background-menu",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Surface fill: background menu."
+   },
+   {
+    "name": "background-card",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Card and panel surface (white / neutral-800)."
+   },
+   {
+    "name": "surface-oncolor",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-white}"
+    },
+    "usage": "Surface fill: surface oncolor."
+   },
+   {
+    "name": "background-black",
+    "value": {
+     "light": "{base-black}",
+     "dark": "{base-white}"
+    },
+    "usage": "Surface fill: background black."
+   },
+   {
+    "name": "background-neutral-800",
+    "value": {
+     "light": "{neutral-800}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Surface fill: background neutral 800."
+   },
+   {
+    "name": "background-neutral-400",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Surface fill: background neutral 400."
+   },
+   {
+    "name": "background-neutral-300",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Surface fill: background neutral 300."
+   },
+   {
+    "name": "background-neutral-200",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Surface fill: background neutral 200."
+   },
+   {
+    "name": "background-neutral-100",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Surface fill: background neutral 100."
+   },
+   {
+    "name": "background-neutral-50",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Surface fill: background neutral 50."
+   },
+   {
+    "name": "background-neutral-25",
+    "value": {
+     "light": "{neutral-25}",
+     "dark": "{neutral-950}"
+    },
+    "usage": "Surface fill: background neutral 25."
+   },
+   {
+    "name": "background-primary",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Solid brand fill (SA Flag 600). Put text-oncolor-primary on it."
+   },
+   {
+    "name": "background-primary-400",
+    "value": {
+     "light": "{primary-sa-flag-400}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Surface fill: background primary 400."
+   },
+   {
+    "name": "background-primary-200",
+    "value": {
+     "light": "{primary-sa-flag-200}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Surface fill: background primary 200."
+   },
+   {
+    "name": "background-primary-50",
+    "value": {
+     "light": "{primary-sa-flag-50}",
+     "dark": "{primitive-alpha-600-primary-10}"
+    },
+    "usage": "Surface fill: background primary 50."
+   },
+   {
+    "name": "background-primary-25",
+    "value": {
+     "light": "{primary-sa-flag-25}",
+     "dark": "{primary-sa-flag-950}"
+    },
+    "usage": "Surface fill: background primary 25."
+   },
+   {
+    "name": "background-secondary-50",
+    "value": {
+     "light": "{secondary-gold-50}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Surface fill: background secondary 50."
+   },
+   {
+    "name": "background-secondary-25",
+    "value": {
+     "light": "{secondary-gold-25}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Surface fill: background secondary 25."
+   },
+   {
+    "name": "background-tertiary-50",
+    "value": {
+     "light": "{tertiary-lavendar-50}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Surface fill: background tertiary 50."
+   },
+   {
+    "name": "background-tertiary-25",
+    "value": {
+     "light": "{tertiary-lavendar-25}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Surface fill: background tertiary 25."
+   },
+   {
+    "name": "background-success",
+    "value": {
+     "light": "{green-600}",
+     "dark": "{green-600}"
+    },
+    "usage": "Surface fill: background success."
+   },
+   {
+    "name": "background-success-50",
+    "value": {
+     "light": "{green-50}",
+     "dark": "{alpha-success-20}"
+    },
+    "usage": "Surface fill: background success 50."
+   },
+   {
+    "name": "background-success-25",
+    "value": {
+     "light": "{green-25}",
+     "dark": "{alpha-success-10}"
+    },
+    "usage": "Surface fill: background success 25."
+   },
+   {
+    "name": "background-info",
+    "value": {
+     "light": "{blue-600}",
+     "dark": "{blue-600}"
+    },
+    "usage": "Surface fill: background info."
+   },
+   {
+    "name": "background-info-50",
+    "value": {
+     "light": "{blue-50}",
+     "dark": "{alpha-info-20}"
+    },
+    "usage": "Surface fill: background info 50."
+   },
+   {
+    "name": "background-info-25",
+    "value": {
+     "light": "{blue-25}",
+     "dark": "{alpha-info-10}"
+    },
+    "usage": "Surface fill: background info 25."
+   },
+   {
+    "name": "background-warning",
+    "value": {
+     "light": "{yellow-600}",
+     "dark": "{yellow-600}"
+    },
+    "usage": "Surface fill: background warning."
+   },
+   {
+    "name": "background-warning-50",
+    "value": {
+     "light": "{yellow-50}",
+     "dark": "{alpha-warning-20}"
+    },
+    "usage": "Surface fill: background warning 50."
+   },
+   {
+    "name": "background-warning-25",
+    "value": {
+     "light": "{yellow-25}",
+     "dark": "{alpha-warning-10}"
+    },
+    "usage": "Surface fill: background warning 25."
+   },
+   {
+    "name": "background-error",
+    "value": {
+     "light": "{red-600}",
+     "dark": "{red-600}"
+    },
+    "usage": "Surface fill: background error."
+   },
+   {
+    "name": "background-error-50",
+    "value": {
+     "light": "{red-50}",
+     "dark": "{alpha-error-20}"
+    },
+    "usage": "Surface fill: background error 50."
+   },
+   {
+    "name": "background-error-25",
+    "value": {
+     "light": "{red-25}",
+     "dark": "{alpha-error-10}"
+    },
+    "usage": "Surface fill: background error 25."
+   },
+   {
+    "name": "background-sa-flag",
+    "value": {
+     "light": "{green-900}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Deep national green band (green-900 / SA Flag 600), e.g. footer \"Dark green\" variant."
+   },
+   {
+    "name": "background-sa-flag-50",
+    "value": {
+     "light": "{green-50}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Surface fill: background sa flag 50."
+   },
+   {
+    "name": "background-sa-flag-25",
+    "value": {
+     "light": "{green-25}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Surface fill: background sa flag 25."
+   },
+   {
+    "name": "background-notification-white",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Surface fill: background notification white."
+   },
+   {
+    "name": "background-nav-header",
+    "value": {
+     "light": "{primary-sa-flag-800}",
+     "dark": "{primary-sa-flag-800}"
+    },
+    "usage": "Nav header bar (SA Flag 800) — white text on it."
+   },
+   {
+    "name": "text-default",
+    "value": {
+     "light": "{base-black}",
+     "dark": "{base-white}"
+    },
+    "usage": "Highest-emphasis text and icons (black / white). On background-white, background-body, background-card."
+   },
+   {
+    "name": "text-primary",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Brand-green text, links and emphasis (SA Flag 600 / 400). On background-white, background-body."
+   },
+   {
+    "name": "text-primary-sa-flag",
+    "value": {
+     "light": "{primary-sa-flag-800}",
+     "dark": "{primary-sa-flag-100}"
+    },
+    "usage": "Text colour: text primary sa flag."
+   },
+   {
+    "name": "text-display",
+    "value": {
+     "light": "{neutral-800}",
+     "dark": "{neutral-50}"
+    },
+    "usage": "Headings and display type (neutral-800 / neutral-50). On background-white, background-body, background-card."
+   },
+   {
+    "name": "text-primary-paragraph",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-100}"
+    },
+    "usage": "Body copy (neutral-700 / neutral-100). On background-white, background-body, background-card."
+   },
+   {
+    "name": "text-secondary-paragraph",
+    "value": {
+     "light": "{neutral-500}",
+     "dark": "{neutral-200}"
+    },
+    "usage": "Supporting/meta text (neutral-500 / neutral-200). On background-white and background-card; 4.6:1 on white — do not use below 12px."
+   },
+   {
+    "name": "text-oncolor-primary",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-white}"
+    },
+    "usage": "Text on solid brand, status and dark fills (white in both themes)."
+   },
+   {
+    "name": "text-oncolor-secondary",
+    "value": {
+     "light": "{alpha-white-80}",
+     "dark": "{alpha-white-80}"
+    },
+    "usage": "Text colour: text oncolor secondary."
+   },
+   {
+    "name": "text-oncolor-tertiary",
+    "value": {
+     "light": "{alpha-white-70}",
+     "dark": "{alpha-white-70}"
+    },
+    "usage": "Text colour: text oncolor tertiary."
+   },
+   {
+    "name": "text-success",
+    "value": {
+     "light": "{green-700}",
+     "dark": "{green-400}"
+    },
+    "usage": "Success text (green-700 / green-400)."
+   },
+   {
+    "name": "text-info",
+    "value": {
+     "light": "{blue-700}",
+     "dark": "{blue-400}"
+    },
+    "usage": "Info text (blue-700 / blue-400)."
+   },
+   {
+    "name": "text-warning",
+    "value": {
+     "light": "{yellow-700}",
+     "dark": "{yellow-400}"
+    },
+    "usage": "Warning text (yellow-700 / yellow-400)."
+   },
+   {
+    "name": "text-error",
+    "value": {
+     "light": "{red-700}",
+     "dark": "{red-400}"
+    },
+    "usage": "Error text and messages (red-700 / red-400)."
+   },
+   {
+    "name": "text-primary-light",
+    "value": {
+     "light": "{primary-sa-flag-300}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Light brand-green text for dark/brand grounds only (SA Flag 300 / 400) — 1.7:1 on white, never on light surfaces."
+   },
+   {
+    "name": "text-default-disabled",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Shared state colour: text default — disabled state."
+   },
+   {
+    "name": "text-default-oncolor-disabled",
+    "value": {
+     "light": "{alpha-white-40}",
+     "dark": "{alpha-black-40}"
+    },
+    "usage": "Shared state colour: text default oncolor — disabled state."
+   },
+   {
+    "name": "border-white",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-black}"
+    },
+    "usage": "Border/stroke colour: border white."
+   },
+   {
+    "name": "border-white-40",
+    "value": {
+     "light": "{alpha-white-40}",
+     "dark": "{alpha-white-40}"
+    },
+    "usage": "Border/stroke colour: border white 40."
+   },
+   {
+    "name": "button-background-black-default",
+    "value": {
+     "light": "{neutral-950}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Neutral (black) button fill; label text-oncolor-primary. Dark value raised to neutral-500 (source neutral-950) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-black-hovered",
+    "value": {
+     "light": "{neutral-800}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Button: button background black — hovered state. Dark value raised to neutral-600 (source neutral-800) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-black-pressed",
+    "value": {
+     "light": "{neutral-600}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Button: button background black — pressed state. Dark value raised to neutral-800 (source neutral-600) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-black-selected",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Button: button background black — selected state. Dark value raised to neutral-700 (source neutral-700) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-black-focused",
+    "value": {
+     "light": "{neutral-950}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Button: button background black — focused state. Dark value raised to neutral-500 (source neutral-950) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-primary-default",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Primary button fill (SA Flag 600). Label: text-oncolor-primary."
+   },
+   {
+    "name": "button-background-primary-hovered",
+    "value": {
+     "light": "{primary-sa-flag-700}",
+     "dark": "{primary-sa-flag-700}"
+    },
+    "usage": "Button: button background primary — hovered state."
+   },
+   {
+    "name": "button-background-primary-pressed",
+    "value": {
+     "light": "{primary-sa-flag-900}",
+     "dark": "{primary-sa-flag-900}"
+    },
+    "usage": "Button: button background primary — pressed state."
+   },
+   {
+    "name": "button-background-primary-selected",
+    "value": {
+     "light": "{primary-sa-flag-800}",
+     "dark": "{primary-sa-flag-800}"
+    },
+    "usage": "Button: button background primary — selected state."
+   },
+   {
+    "name": "button-background-primary-focused",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Button: button background primary — focused state."
+   },
+   {
+    "name": "button-background-neutral-default",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Button: button background neutral default."
+   },
+   {
+    "name": "button-background-neutral-hovered",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Button: button background neutral — hovered state."
+   },
+   {
+    "name": "button-background-neutral-pressed",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Button: button background neutral — pressed state."
+   },
+   {
+    "name": "button-background-neutral-selected",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Button: button background neutral — selected state."
+   },
+   {
+    "name": "button-background-neutral-focused",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Button: button background neutral — focused state."
+   },
+   {
+    "name": "button-background-danger-primary-default",
+    "value": {
+     "light": "{red-600}",
+     "dark": "{red-600}"
+    },
+    "usage": "Button: button background danger primary default."
+   },
+   {
+    "name": "button-background-danger-primary-hovered",
+    "value": {
+     "light": "{red-700}",
+     "dark": "{red-700}"
+    },
+    "usage": "Button: button background danger primary — hovered state."
+   },
+   {
+    "name": "button-background-danger-primary-pressed",
+    "value": {
+     "light": "{red-900}",
+     "dark": "{red-900}"
+    },
+    "usage": "Button: button background danger primary — pressed state."
+   },
+   {
+    "name": "button-background-danger-primary-selected",
+    "value": {
+     "light": "{red-800}",
+     "dark": "{red-800}"
+    },
+    "usage": "Button: button background danger primary — selected state."
+   },
+   {
+    "name": "button-background-danger-primary-focused",
+    "value": {
+     "light": "{red-600}",
+     "dark": "{red-600}"
+    },
+    "usage": "Button: button background danger primary — focused state."
+   },
+   {
+    "name": "button-label-danger-primary-default-oncolor",
+    "value": {
+     "light": "{red-200}",
+     "dark": "{red-200}"
+    },
+    "usage": "Button: button label danger primary default oncolor."
+   },
+   {
+    "name": "button-label-danger-primary-hovered-oncolor",
+    "value": {
+     "light": "{red-300}",
+     "dark": "{red-300}"
+    },
+    "usage": "Button: button label danger primary — hovered state oncolor."
+   },
+   {
+    "name": "button-label-danger-primary-pressed-oncolor",
+    "value": {
+     "light": "{red-400}",
+     "dark": "{red-400}"
+    },
+    "usage": "Button: button label danger primary — pressed state oncolor."
+   },
+   {
+    "name": "button-background-danger-secondary-default",
+    "value": {
+     "light": "{red-50}",
+     "dark": "{primitive-alpha-red-10}"
+    },
+    "usage": "Button: button background danger secondary default. Dark value raised to primitive-alpha-red-10 (source red-50) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-danger-secondary-hovered",
+    "value": {
+     "light": "{red-100}",
+     "dark": "{primitive-alpha-red-20}"
+    },
+    "usage": "Button: button background danger secondary — hovered state. Dark value raised to primitive-alpha-red-20 (source red-100) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-danger-secondary-pressed",
+    "value": {
+     "light": "{red-200}",
+     "dark": "{red-950}"
+    },
+    "usage": "Button: button background danger secondary — pressed state. Dark value raised to red-950 (source red-200) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-danger-secondary-selected",
+    "value": {
+     "light": "{red-50}",
+     "dark": "{primitive-alpha-red-20}"
+    },
+    "usage": "Button: button background danger secondary — selected state. Dark value raised to primitive-alpha-red-20 (source red-50) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-danger-secondary-focused",
+    "value": {
+     "light": "{red-50}",
+     "dark": "{primitive-alpha-red-10}"
+    },
+    "usage": "Button: button background danger secondary — focused state. Dark value raised to primitive-alpha-red-10 (source red-50) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "button-background-oncolor-default",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-black}"
+    },
+    "usage": "Button: button background oncolor default."
+   },
+   {
+    "name": "button-background-oncolor-hovered",
+    "value": {
+     "light": "{alpha-white-80}",
+     "dark": "{alpha-white-80}"
+    },
+    "usage": "Button: button background oncolor — hovered state."
+   },
+   {
+    "name": "button-background-oncolor-pressed",
+    "value": {
+     "light": "{alpha-white-60}",
+     "dark": "{alpha-white-60}"
+    },
+    "usage": "Button: button background oncolor — pressed state."
+   },
+   {
+    "name": "button-background-oncolor-selected",
+    "value": {
+     "light": "{alpha-white-70}",
+     "dark": "{alpha-white-70}"
+    },
+    "usage": "Button: button background oncolor — selected state."
+   },
+   {
+    "name": "button-background-oncolor-focused",
+    "value": {
+     "light": "{alpha-white-100}",
+     "dark": "{alpha-white-100}"
+    },
+    "usage": "Button: button background oncolor — focused state."
+   },
+   {
+    "name": "button-background-transparent-default",
+    "value": {
+     "light": "{alpha-white-0}",
+     "dark": "{alpha-white-0}"
+    },
+    "usage": "Button: button background transparent default."
+   },
+   {
+    "name": "button-background-transparent-hovered",
+    "value": {
+     "light": "{alpha-white-20}",
+     "dark": "{alpha-white-20}"
+    },
+    "usage": "Button: button background transparent — hovered state."
+   },
+   {
+    "name": "button-background-transparent-pressed",
+    "value": {
+     "light": "{alpha-white-40}",
+     "dark": "{alpha-white-40}"
+    },
+    "usage": "Button: button background transparent — pressed state."
+   },
+   {
+    "name": "button-background-transparent-selected",
+    "value": {
+     "light": "{alpha-white-30}",
+     "dark": "{alpha-white-30}"
+    },
+    "usage": "Button: button background transparent — selected state."
+   },
+   {
+    "name": "button-background-transparent-focused",
+    "value": {
+     "light": "{alpha-white-0}",
+     "dark": "{alpha-white-0}"
+    },
+    "usage": "Button: button background transparent — focused state."
+   },
+   {
+    "name": "button-background-disabled-on-color",
+    "value": {
+     "light": "{alpha-white-20}",
+     "dark": "{alpha-white-20}"
+    },
+    "usage": "Button: button background — disabled state on color."
+   },
+   {
+    "name": "border-black",
+    "value": {
+     "light": "{base-black}",
+     "dark": "{base-white}"
+    },
+    "usage": "Focus ring colour (2px) for buttons, checkboxes, cards (black / white)."
+   },
+   {
+    "name": "button-label-transparent-hovered-on-color",
+    "value": {
+     "light": "{primary-sa-flag-400}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Button: button label transparent — hovered state on color."
+   },
+   {
+    "name": "border-primary",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Border/stroke colour: border primary."
+   },
+   {
+    "name": "border-primary-light",
+    "value": {
+     "light": "{primary-sa-flag-200}",
+     "dark": "{green-200}"
+    },
+    "usage": "Border/stroke colour: border primary light."
+   },
+   {
+    "name": "border-neutral-primary",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Default control/divider border (neutral-300 / neutral-500). Decorative only — form fields use field-border-default."
+   },
+   {
+    "name": "border-neutral-secondary",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Border/stroke colour: border neutral secondary."
+   },
+   {
+    "name": "border-neutral-tertiary",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Border/stroke colour: border neutral tertiary."
+   },
+   {
+    "name": "border-background-white",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Border/stroke colour: border background white."
+   },
+   {
+    "name": "border-background-neutral",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Border/stroke colour: border background neutral."
+   },
+   {
+    "name": "border-transparent-10",
+    "value": {
+     "light": "{alpha-white-10}",
+     "dark": "{alpha-white-10}"
+    },
+    "usage": "Border/stroke colour: border transparent 10."
+   },
+   {
+    "name": "border-oncolor-transparent-30",
+    "value": {
+     "light": "{primitive-alpha-white-30}",
+     "dark": "{primitive-alpha-white-30}"
+    },
+    "usage": "Border/stroke colour: border oncolor transparent 30."
+   },
+   {
+    "name": "border-success",
+    "value": {
+     "light": "{green-700}",
+     "dark": "{green-500}"
+    },
+    "usage": "Border/stroke colour: border success."
+   },
+   {
+    "name": "button-label-transparent-pressed-on-color",
+    "value": {
+     "light": "{primary-sa-flag-300}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Button: button label transparent — pressed state on color."
+   },
+   {
+    "name": "border-success-light",
+    "value": {
+     "light": "{green-200}",
+     "dark": "{green-200}"
+    },
+    "usage": "Border/stroke colour: border success light."
+   },
+   {
+    "name": "border-info",
+    "value": {
+     "light": "{blue-700}",
+     "dark": "{blue-700}"
+    },
+    "usage": "Border/stroke colour: border info."
+   },
+   {
+    "name": "button-label-transparent-selected-on-color",
+    "value": {
+     "light": "{primary-sa-flag-400}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Button: button label transparent — selected state on color."
+   },
+   {
+    "name": "border-info-light",
+    "value": {
+     "light": "{blue-200}",
+     "dark": "{blue-200}"
+    },
+    "usage": "Border/stroke colour: border info light."
+   },
+   {
+    "name": "border-warning",
+    "value": {
+     "light": "{yellow-700}",
+     "dark": "{yellow-700}"
+    },
+    "usage": "Border/stroke colour: border warning."
+   },
+   {
+    "name": "button-icon-transparent-hovered-on-color",
+    "value": {
+     "light": "{background-primary-400}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Button: button icon transparent — hovered state on color."
+   },
+   {
+    "name": "border-warning-light",
+    "value": {
+     "light": "{yellow-200}",
+     "dark": "{yellow-200}"
+    },
+    "usage": "Border/stroke colour: border warning light."
+   },
+   {
+    "name": "border-error",
+    "value": {
+     "light": "{red-700}",
+     "dark": "{red-700}"
+    },
+    "usage": "Border/stroke colour: border error."
+   },
+   {
+    "name": "button-icon-transparent-pressed-on-color",
+    "value": {
+     "light": "{primary-sa-flag-300}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Button: button icon transparent — pressed state on color."
+   },
+   {
+    "name": "border-error-light",
+    "value": {
+     "light": "{red-200}",
+     "dark": "{red-200}"
+    },
+    "usage": "Border/stroke colour: border error light."
+   },
+   {
+    "name": "button-icon-transparent-selected-on-color",
+    "value": {
+     "light": "{primary-sa-flag-400}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Button: button icon transparent — selected state on color."
+   },
+   {
+    "name": "global-border-disabled",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Shared state colour: global border — disabled state."
+   },
+   {
+    "name": "chip-background-neutral-default",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Chip: chip background neutral default."
+   },
+   {
+    "name": "chip-background-neutral-hovered",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Chip: chip background neutral — hovered state."
+   },
+   {
+    "name": "chip-background-neutral-selected",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Chip: chip background neutral — selected state."
+   },
+   {
+    "name": "chip-background-neutral-focused",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Chip: chip background neutral — focused state."
+   },
+   {
+    "name": "chip-background-primary-focused",
+    "value": {
+     "light": "{primary-sa-flag-100}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Chip: chip background primary — focused state."
+   },
+   {
+    "name": "chip-background-on-color-default",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-black}"
+    },
+    "usage": "Chip: chip background on color default."
+   },
+   {
+    "name": "chip-background-on-color-hovered",
+    "value": {
+     "light": "{alpha-white-80}",
+     "dark": "{alpha-white-80}"
+    },
+    "usage": "Chip: chip background on color — hovered state."
+   },
+   {
+    "name": "chip-background-on-color-pressed",
+    "value": {
+     "light": "{alpha-white-60}",
+     "dark": "{alpha-white-60}"
+    },
+    "usage": "Chip: chip background on color — pressed state."
+   },
+   {
+    "name": "chip-background-on-color-selected",
+    "value": {
+     "light": "{alpha-white-70}",
+     "dark": "{alpha-white-70}"
+    },
+    "usage": "Chip: chip background on color — selected state."
+   },
+   {
+    "name": "chip-background-on-color-focused",
+    "value": {
+     "light": "{alpha-white-100}",
+     "dark": "{alpha-white-100}"
+    },
+    "usage": "Chip: chip background on color — focused state."
+   },
+   {
+    "name": "chip-background-on-color-diabled",
+    "value": {
+     "light": "{alpha-white-20}",
+     "dark": "{alpha-white-20}"
+    },
+    "usage": "Chip: chip background on color diabled."
+   },
+   {
+    "name": "link-primary",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Primary link text (SA Flag 600 in Light). Dark value raised to primary-sa-flag-400 (source primary-sa-flag-600) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-primary-hovered",
+    "value": {
+     "light": "{primary-sa-flag-400}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Link: link primary — hovered state. Dark value raised to primary-sa-flag-300 (source primary-sa-flag-400) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-primary-pressed",
+    "value": {
+     "light": "{primary-sa-flag-300}",
+     "dark": "{primary-sa-flag-200}"
+    },
+    "usage": "Link: link primary — pressed state. Dark value raised to primary-sa-flag-200 (source primary-sa-flag-300) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-primary-focused",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Link: link primary — focused state. Dark value raised to primary-sa-flag-400 (source primary-sa-flag-600) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-primary-visited",
+    "value": {
+     "light": "{primary-sa-flag-800}",
+     "dark": "{primary-sa-flag-200}"
+    },
+    "usage": "Link: link primary — visited state. Dark value raised to primary-sa-flag-200 (source primary-sa-flag-800) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-icon-primary-hovered",
+    "value": {
+     "light": "{primary-sa-flag-400}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Link: link icon primary — hovered state. Dark value raised to primary-sa-flag-300 (source primary-sa-flag-400) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-icon-primary-pressed",
+    "value": {
+     "light": "{primary-sa-flag-300}",
+     "dark": "{primary-sa-flag-200}"
+    },
+    "usage": "Link: link icon primary — pressed state. Dark value raised to primary-sa-flag-200 (source primary-sa-flag-300) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-icon-primary-focused",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Link: link icon primary — focused state. Dark value raised to primary-sa-flag-400 (source primary-sa-flag-600) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-icon-primary-visited",
+    "value": {
+     "light": "{primary-sa-flag-800}",
+     "dark": "{primary-sa-flag-200}"
+    },
+    "usage": "Link: link icon primary — visited state. Dark value raised to primary-sa-flag-200 (source primary-sa-flag-800) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "link-neutral",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-200}"
+    },
+    "usage": "Link: link neutral."
+   },
+   {
+    "name": "link-neutral-hovered",
+    "value": {
+     "light": "{neutral-500}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Link: link neutral — hovered state."
+   },
+   {
+    "name": "link-icon-neutral-hovered",
+    "value": {
+     "light": "{neutral-500}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Link: link icon neutral — hovered state."
+   },
+   {
+    "name": "link-neutral-pressed",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Link: link neutral — pressed state."
+   },
+   {
+    "name": "link-icon-neutral-pressed",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Link: link icon neutral — pressed state."
+   },
+   {
+    "name": "link-neutral-focused",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-200}"
+    },
+    "usage": "Link: link neutral — focused state."
+   },
+   {
+    "name": "link-icon-neutral-focused",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-200}"
+    },
+    "usage": "Link: link icon neutral — focused state."
+   },
+   {
+    "name": "link-neutral-visited",
+    "value": {
+     "light": "{neutral-600}",
+     "dark": "{neutral-300}"
+    },
+    "usage": "Link: link neutral — visited state."
+   },
+   {
+    "name": "link-icon-neutral-visited",
+    "value": {
+     "light": "{neutral-600}",
+     "dark": "{neutral-300}"
+    },
+    "usage": "Link: link icon neutral — visited state."
+   },
+   {
+    "name": "link-danger",
+    "value": {
+     "light": "{red-600}",
+     "dark": "{red-600}"
+    },
+    "usage": "Link: link danger."
+   },
+   {
+    "name": "link-danger-hovered",
+    "value": {
+     "light": "{red-700}",
+     "dark": "{red-700}"
+    },
+    "usage": "Link: link danger — hovered state."
+   },
+   {
+    "name": "link-icon-danger-hovered",
+    "value": {
+     "light": "{red-700}",
+     "dark": "{red-700}"
+    },
+    "usage": "Link: link icon danger — hovered state."
+   },
+   {
+    "name": "link-danger-pressed",
+    "value": {
+     "light": "{red-900}",
+     "dark": "{red-900}"
+    },
+    "usage": "Link: link danger — pressed state."
+   },
+   {
+    "name": "link-icon-danger-pressed",
+    "value": {
+     "light": "{red-900}",
+     "dark": "{red-900}"
+    },
+    "usage": "Link: link icon danger — pressed state."
+   },
+   {
+    "name": "link-danger-focused",
+    "value": {
+     "light": "{red-600}",
+     "dark": "{red-600}"
+    },
+    "usage": "Link: link danger — focused state."
+   },
+   {
+    "name": "link-icon-danger-focused",
+    "value": {
+     "light": "{red-600}",
+     "dark": "{red-600}"
+    },
+    "usage": "Link: link icon danger — focused state."
+   },
+   {
+    "name": "link-danger-visited",
+    "value": {
+     "light": "{red-800}",
+     "dark": "{red-800}"
+    },
+    "usage": "Link: link danger — visited state."
+   },
+   {
+    "name": "link-icon-danger-visited",
+    "value": {
+     "light": "{red-800}",
+     "dark": "{red-800}"
+    },
+    "usage": "Link: link icon danger — visited state."
+   },
+   {
+    "name": "link-oncolor",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-white}"
+    },
+    "usage": "Link: link oncolor."
+   },
+   {
+    "name": "link-oncolor-hovered",
+    "value": {
+     "light": "{primitive-alpha-white-80}",
+     "dark": "{primitive-alpha-white-80}"
+    },
+    "usage": "Link: link oncolor — hovered state."
+   },
+   {
+    "name": "link-icon-oncolor-hovered",
+    "value": {
+     "light": "{alpha-white-80}",
+     "dark": "{alpha-white-80}"
+    },
+    "usage": "Link: link icon oncolor — hovered state."
+   },
+   {
+    "name": "link-oncolor-pressed",
+    "value": {
+     "light": "{primitive-alpha-white-60}",
+     "dark": "{primitive-alpha-white-60}"
+    },
+    "usage": "Link: link oncolor — pressed state."
+   },
+   {
+    "name": "link-icon-oncolor-pressed",
+    "value": {
+     "light": "{alpha-white-60}",
+     "dark": "{alpha-white-60}"
+    },
+    "usage": "Link: link icon oncolor — pressed state."
+   },
+   {
+    "name": "link-oncolor-focused",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-white}"
+    },
+    "usage": "Link: link oncolor — focused state."
+   },
+   {
+    "name": "link-link-oncolor-focused",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-white}"
+    },
+    "usage": "Link: link link oncolor — focused state."
+   },
+   {
+    "name": "link-oncolor-visited",
+    "value": {
+     "light": "{primitive-alpha-white-90}",
+     "dark": "{primitive-alpha-white-90}"
+    },
+    "usage": "Link: link oncolor — visited state."
+   },
+   {
+    "name": "link-icon-oncolor-visited",
+    "value": {
+     "light": "{alpha-white-90}",
+     "dark": "{alpha-white-90}"
+    },
+    "usage": "Link: link icon oncolor — visited state."
+   },
+   {
+    "name": "link-oncolor-disabled",
+    "value": {
+     "light": "{primitive-alpha-white-30}",
+     "dark": "{primitive-alpha-white-30}"
+    },
+    "usage": "Link: link oncolor — disabled state."
+   },
+   {
+    "name": "link-icon-oncolor-disabled",
+    "value": {
+     "light": "{alpha-white-30}",
+     "dark": "{alpha-white-30}"
+    },
+    "usage": "Link: link icon oncolor — disabled state."
+   },
+   {
+    "name": "icon-oncolor",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-white}"
+    },
+    "usage": "Icon colour: icon oncolor."
+   },
+   {
+    "name": "tag-background-neutral",
+    "value": {
+     "light": "{neutral-600}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Tag: tag background neutral."
+   },
+   {
+    "name": "tag-background-neutral-light",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Tag: tag background neutral light."
+   },
+   {
+    "name": "tag-background-on-color",
+    "value": {
+     "light": "{primitive-alpha-white-20}",
+     "dark": "{primitive-alpha-white-20}"
+    },
+    "usage": "Tag: tag background on color."
+   },
+   {
+    "name": "tag-text-neutral",
+    "value": {
+     "light": "{neutral-800}",
+     "dark": "{neutral-100}"
+    },
+    "usage": "Tag: tag text neutral."
+   },
+   {
+    "name": "tag-text-success",
+    "value": {
+     "light": "{green-800}",
+     "dark": "{green-400}"
+    },
+    "usage": "Success tag label (green-800 / green-400) on tag-background-success-light; 7.5:1 Light, 6.6:1 Dark over a card."
+   },
+   {
+    "name": "tag-text-info",
+    "value": {
+     "light": "{blue-800}",
+     "dark": "{blue-400}"
+    },
+    "usage": "Info tag label (blue-800 / blue-400) on tag-background-info-light; 7.6:1 Light, 5.8:1 Dark."
+   },
+   {
+    "name": "tag-text-warning",
+    "value": {
+     "light": "{yellow-800}",
+     "dark": "{yellow-400}"
+    },
+    "usage": "Warning tag label (yellow-800 / yellow-400) on tag-background-warning-light; 7.2:1 Light, 7.4:1 Dark."
+   },
+   {
+    "name": "tag-text-error",
+    "value": {
+     "light": "{red-800}",
+     "dark": "{red-400}"
+    },
+    "usage": "Error tag label (red-800 / red-400) on tag-background-error-light; 8:1 Light, 5:1 Dark over a card."
+   },
+   {
+    "name": "tag-icon-neutral",
+    "value": {
+     "light": "{neutral-800}",
+     "dark": "{neutral-100}"
+    },
+    "usage": "Tag: tag icon neutral."
+   },
+   {
+    "name": "tag-icon-success",
+    "value": {
+     "light": "{green-800}",
+     "dark": "{green-400}"
+    },
+    "usage": "Tag: tag icon success."
+   },
+   {
+    "name": "tag-icon-info",
+    "value": {
+     "light": "{blue-800}",
+     "dark": "{blue-400}"
+    },
+    "usage": "Tag: tag icon info."
+   },
+   {
+    "name": "tag-icon-warning",
+    "value": {
+     "light": "{yellow-800}",
+     "dark": "{yellow-400}"
+    },
+    "usage": "Tag: tag icon warning."
+   },
+   {
+    "name": "tag-icon-error",
+    "value": {
+     "light": "{red-800}",
+     "dark": "{red-400}"
+    },
+    "usage": "Tag: tag icon error."
+   },
+   {
+    "name": "tag-background-success",
+    "value": {
+     "light": "{green-700}",
+     "dark": "{green-700}"
+    },
+    "usage": "Tag: tag background success."
+   },
+   {
+    "name": "tag-background-success-light",
+    "value": {
+     "light": "{green-50}",
+     "dark": "{alpha-success-10}"
+    },
+    "usage": "Tag: tag background success light."
+   },
+   {
+    "name": "tag-background-info",
+    "value": {
+     "light": "{blue-600}",
+     "dark": "{blue-600}"
+    },
+    "usage": "Tag: tag background info."
+   },
+   {
+    "name": "tag-background-info-light",
+    "value": {
+     "light": "{blue-50}",
+     "dark": "{alpha-info-10}"
+    },
+    "usage": "Tag: tag background info light."
+   },
+   {
+    "name": "tag-background-warning",
+    "value": {
+     "light": "{yellow-700}",
+     "dark": "{yellow-700}"
+    },
+    "usage": "Tag: tag background warning."
+   },
+   {
+    "name": "tag-background-warning-light",
+    "value": {
+     "light": "{yellow-50}",
+     "dark": "{alpha-warning-10}"
+    },
+    "usage": "Tag: tag background warning light."
+   },
+   {
+    "name": "tag-background-error",
+    "value": {
+     "light": "{red-600}",
+     "dark": "{red-600}"
+    },
+    "usage": "Tag: tag background error."
+   },
+   {
+    "name": "tag-background-error-light",
+    "value": {
+     "light": "{red-50}",
+     "dark": "{alpha-error-10}"
+    },
+    "usage": "Tag: tag background error light."
+   },
+   {
+    "name": "tag-border-neutral",
+    "value": {
+     "light": "{neutral-600}",
+     "dark": "{neutral-300}"
+    },
+    "usage": "Tag: tag border neutral."
+   },
+   {
+    "name": "tag-border-neutral-light",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Tag: tag border neutral light."
+   },
+   {
+    "name": "tag-border-on-color",
+    "value": {
+     "light": "{primitive-alpha-white-60}",
+     "dark": "{primitive-alpha-white-60}"
+    },
+    "usage": "Tag: tag border on color."
+   },
+   {
+    "name": "tag-border-success",
+    "value": {
+     "light": "{green-700}",
+     "dark": "{green-300}"
+    },
+    "usage": "Tag: tag border success."
+   },
+   {
+    "name": "tag-border-success-light",
+    "value": {
+     "light": "{green-200}",
+     "dark": "{green-200}"
+    },
+    "usage": "Tag: tag border success light."
+   },
+   {
+    "name": "tag-border-info",
+    "value": {
+     "light": "{blue-700}",
+     "dark": "{blue-300}"
+    },
+    "usage": "Tag: tag border info."
+   },
+   {
+    "name": "tag-border-info-light",
+    "value": {
+     "light": "{blue-200}",
+     "dark": "{blue-200}"
+    },
+    "usage": "Tag: tag border info light."
+   },
+   {
+    "name": "tag-border-warning",
+    "value": {
+     "light": "{yellow-700}",
+     "dark": "{yellow-300}"
+    },
+    "usage": "Tag: tag border warning."
+   },
+   {
+    "name": "tag-border-warning-light",
+    "value": {
+     "light": "{yellow-200}",
+     "dark": "{yellow-200}"
+    },
+    "usage": "Tag: tag border warning light."
+   },
+   {
+    "name": "tag-border-error",
+    "value": {
+     "light": "{red-700}",
+     "dark": "{red-300}"
+    },
+    "usage": "Tag: tag border error."
+   },
+   {
+    "name": "tag-border-error-light",
+    "value": {
+     "light": "{red-200}",
+     "dark": "{red-200}"
+    },
+    "usage": "Tag: tag border error light."
+   },
+   {
+    "name": "tag-dot",
+    "value": {
+     "light": "{primitive-alpha-white-60}",
+     "dark": "{primitive-alpha-white-60}"
+    },
+    "usage": "Tag: tag dot."
+   },
+   {
+    "name": "text-form-title",
+    "value": {
+     "light": "{text-default}",
+     "dark": "{text-default}"
+    },
+    "usage": "Form field: text form title."
+   },
+   {
+    "name": "control-primary",
+    "value": {
+     "light": "{alpha-white-0}",
+     "dark": "{alpha-white-0}"
+    },
+    "usage": "Checkbox/radio/switch control: control primary."
+   },
+   {
+    "name": "table-cell-border",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Table: table cell border."
+   },
+   {
+    "name": "table-cell-border-inverse",
+    "value": {
+     "light": "{border-black}",
+     "dark": "{border-black}"
+    },
+    "usage": "Table: table cell border inverse."
+   },
+   {
+    "name": "table-text-head",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-300}"
+    },
+    "usage": "Table: table text head."
+   },
+   {
+    "name": "table-text-body",
+    "value": {
+     "light": "{text-default}",
+     "dark": "{text-default}"
+    },
+    "usage": "Table: table text body."
+   },
+   {
+    "name": "table-background-disabled",
+    "value": {
+     "light": "{background-disabled}",
+     "dark": "{background-disabled}"
+    },
+    "usage": "Table: table background — disabled state."
+   },
+   {
+    "name": "table-background-hover-selected",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Table: table background hover — selected state."
+   },
+   {
+    "name": "table-background-header",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Table: table background header."
+   },
+   {
+    "name": "table-background-row",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Table: table background row."
+   },
+   {
+    "name": "control-primary-checked",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Checked checkbox/radio fill, Primary style (SA Flag 600)."
+   },
+   {
+    "name": "control-primary-hovered",
+    "value": {
+     "light": "{primary-sa-flag-800}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Checkbox/radio/switch control: control primary — hovered state."
+   },
+   {
+    "name": "control-primary-pressed",
+    "value": {
+     "light": "{primary-sa-flag-900}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Checkbox/radio/switch control: control primary — pressed state."
+   },
+   {
+    "name": "control-primary-focused",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Checkbox/radio/switch control: control primary — focused state."
+   },
+   {
+    "name": "control-neutral-checked",
+    "value": {
+     "light": "{neutral-950}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Checkbox/radio/switch control: control neutral checked. Dark value raised to neutral-500 (source neutral-600) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "control-neutral-hovered",
+    "value": {
+     "light": "{neutral-600}",
+     "dark": "{neutral-300}"
+    },
+    "usage": "Checkbox/radio/switch control: control neutral — hovered state. Dark value raised to neutral-300 (source neutral-400) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "control-neutral-pressed",
+    "value": {
+     "light": "{neutral-500}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Checkbox/radio/switch control: control neutral — pressed state. Dark value raised to neutral-400 (source neutral-400) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "control-neutral-focused",
+    "value": {
+     "light": "{neutral-950}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Checkbox/radio/switch control: control neutral — focused state. Dark value raised to neutral-500 (source neutral-600) so it stays visible on Dark grounds."
+   },
+   {
+    "name": "control-primary-readonly",
+    "value": {
+     "light": "{alpha-white-0}",
+     "dark": "{alpha-white-0}"
+    },
+    "usage": "Checkbox/radio/switch control: control primary readonly."
+   },
+   {
+    "name": "control-pressed",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Checkbox/radio/switch control: control — pressed state."
+   },
+   {
+    "name": "control-ripple-effect",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Checkbox/radio/switch control: control ripple effect."
+   },
+   {
+    "name": "control-border",
+    "value": {
+     "light": "{neutral-500}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Unchecked checkbox/radio border (neutral-500)."
+   },
+   {
+    "name": "text-form-paragraph",
+    "value": {
+     "light": "{text-secondary-paragraph}",
+     "dark": "{text-secondary-paragraph}"
+    },
+    "usage": "Form field: text form paragraph."
+   },
+   {
+    "name": "table-background-row-selected-hovered",
+    "value": {
+     "light": "{primary-sa-flag-50}",
+     "dark": "{primary-sa-flag-50}"
+    },
+    "usage": "Table: table background row — selected state — hovered state."
+   },
+   {
+    "name": "table-boarder-row-selected-hovered",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-100}"
+    },
+    "usage": "Table: table boarder row — selected state — hovered state."
+   },
+   {
+    "name": "field-text-label",
+    "value": {
+     "light": "{text-default}",
+     "dark": "{text-default}"
+    },
+    "usage": "Form field: field text label."
+   },
+   {
+    "name": "table-background-row-select",
+    "value": {
+     "light": "{primary-sa-flag-50}",
+     "dark": "{primary-sa-flag-50}"
+    },
+    "usage": "Table: table background row select."
+   },
+   {
+    "name": "table-background-row-hovered",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-100}"
+    },
+    "usage": "Table: table background row — hovered state."
+   },
+   {
+    "name": "table-background-row-alt",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "#ffffff"
+    },
+    "usage": "Table: table background row alt."
+   },
+   {
+    "name": "field-text-placeholder",
+    "value": {
+     "light": "{text-secondary-paragraph}",
+     "dark": "{text-secondary-paragraph}"
+    },
+    "usage": "Placeholder text in fields (neutral-500)."
+   },
+   {
+    "name": "field-text-hovered",
+    "value": {
+     "light": "{text-default}",
+     "dark": "{text-default}"
+    },
+    "usage": "Form field: field text — hovered state."
+   },
+   {
+    "name": "stepper-button-completed",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{green-600}"
+    },
+    "usage": "Stepper / progress indicator: stepper button completed."
+   },
+   {
+    "name": "tooltip-background-light",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Tooltip: tooltip background light."
+   },
+   {
+    "name": "charts-blue",
+    "value": {
+     "light": "{blue-400}",
+     "dark": "{blue-400}"
+    },
+    "usage": "Chart series colour: charts blue."
+   },
+   {
+    "name": "progress-bar-neutral",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Progress bar: progress bar neutral."
+   },
+   {
+    "name": "charts-lavendar",
+    "value": {
+     "light": "{tertiary-lavendar-500}",
+     "dark": "{tertiary-lavendar-500}"
+    },
+    "usage": "Chart series colour: charts lavendar."
+   },
+   {
+    "name": "tooltip-text-heading-light",
+    "value": {
+     "light": "{text-display}",
+     "dark": "{text-display}"
+    },
+    "usage": "Tooltip: tooltip text heading light."
+   },
+   {
+    "name": "charts-green",
+    "value": {
+     "light": "{primary-sa-flag-300}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Chart series colour: charts green."
+   },
+   {
+    "name": "tooltip-text-paragraph-light",
+    "value": {
+     "light": "{text-primary-paragraph}",
+     "dark": "{text-primary-paragraph}"
+    },
+    "usage": "Tooltip: tooltip text paragraph light."
+   },
+   {
+    "name": "charts-gold",
+    "value": {
+     "light": "{secondary-gold-400}",
+     "dark": "{secondary-gold-400}"
+    },
+    "usage": "Chart series colour: charts gold."
+   },
+   {
+    "name": "tooltip-background-dark",
+    "value": {
+     "light": "{neutral-800}",
+     "dark": "{base-white}"
+    },
+    "usage": "Tooltip: tooltip background dark."
+   },
+   {
+    "name": "charts-red",
+    "value": {
+     "light": "{red-400}",
+     "dark": "{red-400}"
+    },
+    "usage": "Chart series colour: charts red."
+   },
+   {
+    "name": "charts-yellow",
+    "value": {
+     "light": "{yellow-400}",
+     "dark": "{yellow-400}"
+    },
+    "usage": "Chart series colour: charts yellow."
+   },
+   {
+    "name": "charts-green-primary-200",
+    "value": {
+     "light": "{primary-sa-flag-200}",
+     "dark": "{primary-sa-flag-200}"
+    },
+    "usage": "Chart series colour: charts green primary 200."
+   },
+   {
+    "name": "tooltip-text-heading-dark",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Tooltip: tooltip text heading dark."
+   },
+   {
+    "name": "tooltip-text-paragraph-dark",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Tooltip: tooltip text paragraph dark."
+   },
+   {
+    "name": "alpha-white-0",
+    "value": {
+     "light": "{primitive-alpha-white-0}",
+     "dark": "{primitive-alpha-black-10}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 0."
+   },
+   {
+    "name": "alpha-white-10",
+    "value": {
+     "light": "{primitive-alpha-white-10}",
+     "dark": "{primitive-alpha-black-10}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 10."
+   },
+   {
+    "name": "alpha-white-20",
+    "value": {
+     "light": "{primitive-alpha-white-20}",
+     "dark": "{primitive-alpha-black-20}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 20."
+   },
+   {
+    "name": "alpha-white-30",
+    "value": {
+     "light": "{primitive-alpha-white-30}",
+     "dark": "{primitive-alpha-black-30}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 30."
+   },
+   {
+    "name": "alpha-white-40",
+    "value": {
+     "light": "{primitive-alpha-white-40}",
+     "dark": "{primitive-alpha-black-40}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 40."
+   },
+   {
+    "name": "alpha-white-50",
+    "value": {
+     "light": "{primitive-alpha-white-50}",
+     "dark": "{primitive-alpha-black-50}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 50."
+   },
+   {
+    "name": "alpha-white-60",
+    "value": {
+     "light": "{primitive-alpha-white-60}",
+     "dark": "{primitive-alpha-black-60}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 60."
+   },
+   {
+    "name": "alpha-white-70",
+    "value": {
+     "light": "{primitive-alpha-white-70}",
+     "dark": "{primitive-alpha-black-70}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 70."
+   },
+   {
+    "name": "alpha-white-80",
+    "value": {
+     "light": "{primitive-alpha-white-80}",
+     "dark": "{primitive-alpha-black-80}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 80."
+   },
+   {
+    "name": "alpha-white-90",
+    "value": {
+     "light": "{primitive-alpha-white-90}",
+     "dark": "{primitive-alpha-black-90}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 90."
+   },
+   {
+    "name": "alpha-white-100",
+    "value": {
+     "light": "{primitive-alpha-white-100}",
+     "dark": "{primitive-alpha-black-100}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha white 100."
+   },
+   {
+    "name": "alpha-black-0",
+    "value": {
+     "light": "{primitive-alpha-black-0}",
+     "dark": "{primitive-alpha-white-10}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 0."
+   },
+   {
+    "name": "alpha-black-10",
+    "value": {
+     "light": "{primitive-alpha-black-10}",
+     "dark": "{primitive-alpha-white-10}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 10."
+   },
+   {
+    "name": "alpha-black-20",
+    "value": {
+     "light": "{primitive-alpha-black-20}",
+     "dark": "{primitive-alpha-white-20}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 20."
+   },
+   {
+    "name": "alpha-black-30",
+    "value": {
+     "light": "{primitive-alpha-black-30}",
+     "dark": "{primitive-alpha-white-30}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 30."
+   },
+   {
+    "name": "alpha-black-40",
+    "value": {
+     "light": "{primitive-alpha-black-40}",
+     "dark": "{primitive-alpha-white-40}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 40."
+   },
+   {
+    "name": "alpha-black-50",
+    "value": {
+     "light": "{primitive-alpha-black-50}",
+     "dark": "{primitive-alpha-white-50}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 50."
+   },
+   {
+    "name": "alpha-black-60",
+    "value": {
+     "light": "{primitive-alpha-black-60}",
+     "dark": "{primitive-alpha-white-60}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 60."
+   },
+   {
+    "name": "alpha-black-70",
+    "value": {
+     "light": "{primitive-alpha-black-70}",
+     "dark": "{primitive-alpha-white-70}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 70."
+   },
+   {
+    "name": "alpha-black-80",
+    "value": {
+     "light": "{primitive-alpha-black-80}",
+     "dark": "{primitive-alpha-white-80}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 80."
+   },
+   {
+    "name": "alpha-black-90",
+    "value": {
+     "light": "{primitive-alpha-black-90}",
+     "dark": "{primitive-alpha-white-90}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 90."
+   },
+   {
+    "name": "alpha-black-100",
+    "value": {
+     "light": "{primitive-alpha-black-100}",
+     "dark": "{primitive-alpha-white-100}"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha black 100."
+   },
+   {
+    "name": "background-disabled",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Shared state colour: background — disabled state."
+   },
+   {
+    "name": "background-disabled-primary",
+    "value": {
+     "light": "{primary-sa-flag-200}",
+     "dark": "{primary-sa-flag-700}"
+    },
+    "usage": "Shared state colour: background — disabled state primary."
+   },
+   {
+    "name": "background-inverse-disabled",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Shared state colour: background inverse — disabled state."
+   },
+   {
+    "name": "stepper-button-completed-hovered",
+    "value": {
+     "light": "{primary-sa-flag-700}",
+     "dark": "{primary-sa-flag-700}"
+    },
+    "usage": "Stepper / progress indicator: stepper button completed — hovered state."
+   },
+   {
+    "name": "stepper-button-current",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{green-600}"
+    },
+    "usage": "Stepper / progress indicator: stepper button current."
+   },
+   {
+    "name": "stepper-button-current-hovered",
+    "value": {
+     "light": "{primary-sa-flag-700}",
+     "dark": "{primary-sa-flag-700}"
+    },
+    "usage": "Stepper / progress indicator: stepper button current — hovered state."
+   },
+   {
+    "name": "stepper-button-upcomming",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Stepper / progress indicator: stepper button upcomming."
+   },
+   {
+    "name": "stepper-button-upcomming-hovered",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Stepper / progress indicator: stepper button upcomming — hovered state."
+   },
+   {
+    "name": "stepper-button-background",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{base-white}"
+    },
+    "usage": "Stepper / progress indicator: stepper button background."
+   },
+   {
+    "name": "stepper-text-primary",
+    "value": {
+     "light": "{text-display}",
+     "dark": "{text-default}"
+    },
+    "usage": "Stepper / progress indicator: stepper text primary."
+   },
+   {
+    "name": "stepper-text-secondary",
+    "value": {
+     "light": "{text-primary-paragraph}",
+     "dark": "{text-primary-paragraph}"
+    },
+    "usage": "Stepper / progress indicator: stepper text secondary."
+   },
+   {
+    "name": "stepper-text-tertiary",
+    "value": {
+     "light": "{text-secondary-paragraph}",
+     "dark": "{text-secondary-paragraph}"
+    },
+    "usage": "Stepper / progress indicator: stepper text tertiary."
+   },
+   {
+    "name": "stepper-line-completed",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Stepper / progress indicator: stepper line completed."
+   },
+   {
+    "name": "stepper-line-completed-hovered",
+    "value": {
+     "light": "{primary-sa-flag-700}",
+     "dark": "{primary-sa-flag-700}"
+    },
+    "usage": "Stepper / progress indicator: stepper line completed — hovered state."
+   },
+   {
+    "name": "stepper-line-current",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Stepper / progress indicator: stepper line current."
+   },
+   {
+    "name": "stepper-line-upcomming",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Stepper / progress indicator: stepper line upcomming."
+   },
+   {
+    "name": "stepper-line-upcomming-hovered",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Stepper / progress indicator: stepper line upcomming — hovered state."
+   },
+   {
+    "name": "field-text-focused",
+    "value": {
+     "light": "{text-primary-paragraph}",
+     "dark": "{text-primary-paragraph}"
+    },
+    "usage": "Form field: field text — focused state."
+   },
+   {
+    "name": "field-text-pressed",
+    "value": {
+     "light": "{text-primary-paragraph}",
+     "dark": "{text-primary-paragraph}"
+    },
+    "usage": "Form field: field text — pressed state."
+   },
+   {
+    "name": "field-text-filled",
+    "value": {
+     "light": "{text-default}",
+     "dark": "{text-default}"
+    },
+    "usage": "Form field: field text filled."
+   },
+   {
+    "name": "field-text-readonly",
+    "value": {
+     "light": "{text-default}",
+     "dark": "{text-default}"
+    },
+    "usage": "Form field: field text readonly."
+   },
+   {
+    "name": "field-text-helper",
+    "value": {
+     "light": "{text-secondary-paragraph}",
+     "dark": "{text-secondary-paragraph}"
+    },
+    "usage": "Form field: field text helper."
+   },
+   {
+    "name": "field-background-default",
+    "value": {
+     "light": "{background-card}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Text-input fill, Default style."
+   },
+   {
+    "name": "field-background-lighter",
+    "value": {
+     "light": "{neutral-25}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Form field: field background lighter."
+   },
+   {
+    "name": "field-background-darker",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-800}"
+    },
+    "usage": "Form field: field background darker."
+   },
+   {
+    "name": "field-background-pressed",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "#4d5761"
+    },
+    "usage": "Form field: field background — pressed state."
+   },
+   {
+    "name": "field-border-default",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Resting text-input border (neutral-400). Source value: 2.5:1 on white in Light (below the 3:1 non-text floor) — kept exact; the label and hover border carry the affordance."
+   },
+   {
+    "name": "field-border-hovered",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-200}"
+    },
+    "usage": "Text-input border on hover (neutral-700)."
+   },
+   {
+    "name": "field-border-pressed",
+    "value": {
+     "light": "{neutral-950}",
+     "dark": "{neutral-25}"
+    },
+    "usage": "Form field: field border — pressed state."
+   },
+   {
+    "name": "field-border-error",
+    "value": {
+     "light": "{border-error}",
+     "dark": "{border-error}"
+    },
+    "usage": "Form field: field border error."
+   },
+   {
+    "name": "option-background-hover",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Form field: option background hover."
+   },
+   {
+    "name": "option-background-pressed",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Form field: option background — pressed state."
+   },
+   {
+    "name": "datecell-background-default",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Form field: datecell background default."
+   },
+   {
+    "name": "datecell-background-hovered",
+    "value": {
+     "light": "{primary-sa-flag-700}",
+     "dark": "{primary-sa-flag-700}"
+    },
+    "usage": "Form field: datecell background — hovered state."
+   },
+   {
+    "name": "icon-default",
+    "value": {
+     "light": "{base-black}",
+     "dark": "{base-white}"
+    },
+    "usage": "Icon colour: icon default."
+   },
+   {
+    "name": "datecell-background-pressed",
+    "value": {
+     "light": "{primary-sa-flag-900}",
+     "dark": "{primary-sa-flag-900}"
+    },
+    "usage": "Form field: datecell background — pressed state."
+   },
+   {
+    "name": "datecell-background-focused",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Form field: datecell background — focused state."
+   },
+   {
+    "name": "datecell-today-background-default",
+    "value": {
+     "light": "{alpha-white-0}",
+     "dark": "{alpha-white-0}"
+    },
+    "usage": "Form field: datecell today background default."
+   },
+   {
+    "name": "datecell-today-background-hovered",
+    "value": {
+     "light": "{neutral-200}",
+     "dark": "{neutral-700}"
+    },
+    "usage": "Form field: datecell today background — hovered state."
+   },
+   {
+    "name": "icon-default-500",
+    "value": {
+     "light": "{neutral-500}",
+     "dark": "{neutral-200}"
+    },
+    "usage": "Icon colour: icon default 500."
+   },
+   {
+    "name": "datecell-today-background-pressed",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Form field: datecell today background — pressed state."
+   },
+   {
+    "name": "datecell-today-background-focused",
+    "value": {
+     "light": "{alpha-white-0}",
+     "dark": "{alpha-white-0}"
+    },
+    "usage": "Form field: datecell today background — focused state."
+   },
+   {
+    "name": "datecell-background-disabled",
+    "value": {
+     "light": "#ffffff",
+     "dark": "#ffffff"
+    },
+    "usage": "Form field: datecell background — disabled state."
+   },
+   {
+    "name": "datecell-background-600",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-600}"
+    },
+    "usage": "Form field: datecell background 600."
+   },
+   {
+    "name": "datecell-background-300",
+    "value": {
+     "light": "{primary-sa-flag-300}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Form field: datecell background 300."
+   },
+   {
+    "name": "datecell-background-200",
+    "value": {
+     "light": "{primary-sa-flag-200}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Form field: datecell background 200."
+   },
+   {
+    "name": "datecell-background-100",
+    "value": {
+     "light": "{primary-sa-flag-100}",
+     "dark": "{primary-sa-flag-300}"
+    },
+    "usage": "Form field: datecell background 100."
+   },
+   {
+    "name": "control-icon-hovered",
+    "value": {
+     "light": "{icon-oncolor}",
+     "dark": "{primary-sa-flag-800}"
+    },
+    "usage": "Checkbox/radio/switch control: control icon — hovered state."
+   },
+   {
+    "name": "alpha-primary-10",
+    "value": {
+     "light": "{primitive-alpha-600-primary-10}",
+     "dark": "#166a451a"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha primary 10."
+   },
+   {
+    "name": "icon-default-400",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Icon colour: icon default 400."
+   },
+   {
+    "name": "icon-primary",
+    "value": {
+     "light": "{primary-sa-flag-600}",
+     "dark": "{primary-sa-flag-400}"
+    },
+    "usage": "Icon colour: icon primary."
+   },
+   {
+    "name": "alpha-primary-20",
+    "value": {
+     "light": "{primitive-alpha-600-primary-20}",
+     "dark": "#166a4533"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha primary 20."
+   },
+   {
+    "name": "icon-primary-light",
+    "value": {
+     "light": "{primary-sa-flag-50}",
+     "dark": "{primary-sa-flag-50}"
+    },
+    "usage": "Icon colour: icon primary light."
+   },
+   {
+    "name": "alpha-warning-10",
+    "value": {
+     "light": "{primitive-alpha-yellow-10}",
+     "dark": "#b547081a"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha warning 10."
+   },
+   {
+    "name": "icon-primary-400",
+    "value": {
+     "light": "{primary-sa-flag-400}",
+     "dark": "{primary-sa-flag-200}"
+    },
+    "usage": "Icon colour: icon primary 400."
+   },
+   {
+    "name": "alpha-warning-20",
+    "value": {
+     "light": "{primitive-alpha-yellow-20}",
+     "dark": "#b5470833"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha warning 20."
+   },
+   {
+    "name": "alpha-error-10",
+    "value": {
+     "light": "{primitive-alpha-red-10}",
+     "dark": "#b423181a"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha error 10."
+   },
+   {
+    "name": "alpha-error-20",
+    "value": {
+     "light": "{primitive-alpha-red-20}",
+     "dark": "#b4231833"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha error 20."
+   },
+   {
+    "name": "alpha-info-10",
+    "value": {
+     "light": "{primitive-alpha-blue-10}",
+     "dark": "#175cd31a"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha info 10."
+   },
+   {
+    "name": "alpha-info-20",
+    "value": {
+     "light": "{primitive-alpha-blue-20}",
+     "dark": "#175cd333"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha info 20."
+   },
+   {
+    "name": "alpha-success-10",
+    "value": {
+     "light": "{primitive-alpha-green-10}",
+     "dark": "#0676471a"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha success 10."
+   },
+   {
+    "name": "alpha-success-20",
+    "value": {
+     "light": "{primitive-alpha-green-20}",
+     "dark": "#06764733"
+    },
+    "usage": "Semantic alpha tint (flips white↔black in Dark): alpha success 20."
+   },
+   {
+    "name": "icon-neutral",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Icon colour: icon neutral."
+   },
+   {
+    "name": "icon-neutral-light",
+    "value": {
+     "light": "{neutral-50}",
+     "dark": "{neutral-950}"
+    },
+    "usage": "Icon colour: icon neutral light."
+   },
+   {
+    "name": "icon-neutral-ring",
+    "value": {
+     "light": "{neutral-100}",
+     "dark": "{neutral-900}"
+    },
+    "usage": "Icon colour: icon neutral ring."
+   },
+   {
+    "name": "icon-secondary-light",
+    "value": {
+     "light": "{secondary-gold-50}",
+     "dark": "{secondary-gold-50}"
+    },
+    "usage": "Icon colour: icon secondary light."
+   },
+   {
+    "name": "icon-tertiary-light",
+    "value": {
+     "light": "{tertiary-lavendar-50}",
+     "dark": "{tertiary-lavendar-50}"
+    },
+    "usage": "Icon colour: icon tertiary light."
+   },
+   {
+    "name": "icon-success",
+    "value": {
+     "light": "{green-700}",
+     "dark": "{green-400}"
+    },
+    "usage": "Icon colour: icon success."
+   },
+   {
+    "name": "icon-success-light",
+    "value": {
+     "light": "{green-50}",
+     "dark": "{green-50}"
+    },
+    "usage": "Icon colour: icon success light."
+   },
+   {
+    "name": "icon-success-ring",
+    "value": {
+     "light": "{primary-sa-flag-100}",
+     "dark": "{alpha-success-10}"
+    },
+    "usage": "Icon colour: icon success ring."
+   },
+   {
+    "name": "icon-info",
+    "value": {
+     "light": "{blue-700}",
+     "dark": "{blue-400}"
+    },
+    "usage": "Icon colour: icon info."
+   },
+   {
+    "name": "icon-info-light",
+    "value": {
+     "light": "{blue-50}",
+     "dark": "{blue-50}"
+    },
+    "usage": "Icon colour: icon info light."
+   },
+   {
+    "name": "icon-info-ring",
+    "value": {
+     "light": "{blue-100}",
+     "dark": "{alpha-info-10}"
+    },
+    "usage": "Icon colour: icon info ring."
+   },
+   {
+    "name": "icon-warning",
+    "value": {
+     "light": "{yellow-700}",
+     "dark": "{yellow-400}"
+    },
+    "usage": "Icon colour: icon warning."
+   },
+   {
+    "name": "icon-warning-light",
+    "value": {
+     "light": "{yellow-50}",
+     "dark": "{yellow-50}"
+    },
+    "usage": "Icon colour: icon warning light."
+   },
+   {
+    "name": "icon-warning-ring",
+    "value": {
+     "light": "{yellow-100}",
+     "dark": "{alpha-warning-10}"
+    },
+    "usage": "Icon colour: icon warning ring."
+   },
+   {
+    "name": "icon-error",
+    "value": {
+     "light": "{red-700}",
+     "dark": "{red-400}"
+    },
+    "usage": "Icon colour: icon error."
+   },
+   {
+    "name": "icon-error-light",
+    "value": {
+     "light": "{red-50}",
+     "dark": "{red-50}"
+    },
+    "usage": "Icon colour: icon error light."
+   },
+   {
+    "name": "icon-error-ring",
+    "value": {
+     "light": "{red-100}",
+     "dark": "{alpha-error-10}"
+    },
+    "usage": "Icon colour: icon error ring."
+   },
+   {
+    "name": "icon-default-disabled",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{base-white}"
+    },
+    "usage": "Shared state colour: icon default — disabled state."
+   },
+   {
+    "name": "background-warning-light",
+    "value": {
+     "light": "{background-warning-50}",
+     "dark": "{alpha-warning-10}"
+    },
+    "usage": "Icon colour: background warning light."
+   },
+   {
+    "name": "icon-default-oncolor-disabled",
+    "value": {
+     "light": "{primitive-alpha-white-40}",
+     "dark": "{base-white}"
+    },
+    "usage": "Shared state colour: icon default oncolor — disabled state."
+   },
+   {
+    "name": "background-error-light",
+    "value": {
+     "light": "{background-error-50}",
+     "dark": "{alpha-error-10}"
+    },
+    "usage": "Icon colour: background error light."
+   },
+   {
+    "name": "global-control-disabled",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{primitive-alpha-white-30}"
+    },
+    "usage": "Shared state colour: global control — disabled state."
+   },
+   {
+    "name": "background-brand-light",
+    "value": {
+     "light": "{primary-sa-flag-50}",
+     "dark": "{alpha-primary-10}"
+    },
+    "usage": "Icon colour: background brand light."
+   },
+   {
+    "name": "background-info-light",
+    "value": {
+     "light": "{background-info-50}",
+     "dark": "{alpha-info-10}"
+    },
+    "usage": "Icon colour: background info light."
+   },
+   {
+    "name": "background-success-light",
+    "value": {
+     "light": "{background-success-50}",
+     "dark": "{alpha-success-10}"
+    },
+    "usage": "Icon colour: background success light."
+   },
+   {
+    "name": "control-icon-pressed",
+    "value": {
+     "light": "{icon-oncolor}",
+     "dark": "{primary-sa-flag-800}"
+    },
+    "usage": "Checkbox/radio/switch control: control icon — pressed state."
+   },
+   {
+    "name": "control-icon-disabled",
+    "value": {
+     "light": "{base-white}",
+     "dark": "{neutral-400}"
+    },
+    "usage": "Checkbox/radio/switch control: control icon — disabled state."
+   },
+   {
+    "name": "textarea-scrollbar-bar",
+    "value": {
+     "light": "{background-neutral-300}",
+     "dark": "{neutral-600}"
+    },
+    "usage": "Form field: textarea scrollbar bar."
+   },
+   {
+    "name": "control-boarder-disabled",
+    "value": {
+     "light": "{neutral-400}",
+     "dark": "{alpha-black-30}"
+    },
+    "usage": "Checkbox/radio/switch control: control boarder — disabled state."
+   },
+   {
+    "name": "control-disabled",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-300}"
+    },
+    "usage": "Checkbox/radio/switch control: control — disabled state."
+   },
+   {
+    "name": "border-disabled",
+    "value": {
+     "light": "{neutral-300}",
+     "dark": "{neutral-500}"
+    },
+    "usage": "Border/stroke colour: border — disabled state."
+   },
+   {
+    "name": "unselected-tab-icon",
+    "value": {
+     "light": "{neutral-700}",
+     "dark": "{neutral-100}"
+    },
+    "usage": "Icon colour: unselected tab icon."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "display": "\"IBM Plex Sans Arabic\", system-ui, sans-serif",
+   "text": "\"IBM Plex Sans Arabic\", system-ui, sans-serif"
+  },
+  "groups": [
+   {
+    "name": "Display",
+    "family": "display",
+    "styles": [
+     {
+      "name": "display-2xl-regular",
+      "fontSize": "72px",
+      "lineHeight": "90px",
+      "fontWeight": 400,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 72/56/48px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-2xl-medium",
+      "fontSize": "72px",
+      "lineHeight": "90px",
+      "fontWeight": 500,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 72/56/48px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-2xl-semibold",
+      "fontSize": "72px",
+      "lineHeight": "90px",
+      "fontWeight": 600,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 72/56/48px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-2xl-bold",
+      "fontSize": "72px",
+      "lineHeight": "90px",
+      "fontWeight": 700,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 72/56/48px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xl-regular",
+      "fontSize": "60px",
+      "lineHeight": "72px",
+      "fontWeight": 400,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 60/48/40px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xl-medium",
+      "fontSize": "60px",
+      "lineHeight": "72px",
+      "fontWeight": 500,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 60/48/40px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xl-semibold",
+      "fontSize": "60px",
+      "lineHeight": "72px",
+      "fontWeight": 600,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 60/48/40px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xl-bold",
+      "fontSize": "60px",
+      "lineHeight": "72px",
+      "fontWeight": 700,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 60/48/40px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-lg-regular",
+      "fontSize": "48px",
+      "lineHeight": "60px",
+      "fontWeight": 400,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 48/36/32px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-lg-medium",
+      "fontSize": "48px",
+      "lineHeight": "60px",
+      "fontWeight": 500,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 48/36/32px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-lg-semibold",
+      "fontSize": "48px",
+      "lineHeight": "60px",
+      "fontWeight": 600,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 48/36/32px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-lg-bold",
+      "fontSize": "48px",
+      "lineHeight": "60px",
+      "fontWeight": 700,
+      "letterSpacing": "-0.02em",
+      "usage": "Page hero headline. Responsive size Desktop/Tablet/Mobile: 48/36/32px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-md-regular",
+      "fontSize": "36px",
+      "lineHeight": "44px",
+      "fontWeight": 400,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 36/30/24px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-md-medium",
+      "fontSize": "36px",
+      "lineHeight": "44px",
+      "fontWeight": 500,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 36/30/24px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-md-semibold",
+      "fontSize": "36px",
+      "lineHeight": "44px",
+      "fontWeight": 600,
+      "letterSpacing": "-0.02em",
+      "usage": "Responsive size Desktop/Tablet/Mobile: 36/30/24px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-md-bold",
+      "fontSize": "36px",
+      "lineHeight": "44px",
+      "fontWeight": 700,
+      "letterSpacing": "-0.02em",
+      "usage": "Page title. Responsive size Desktop/Tablet/Mobile: 36/30/24px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-sm-regular",
+      "fontSize": "30px",
+      "lineHeight": "38px",
+      "fontWeight": 400,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 30/24/20px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-sm-medium",
+      "fontSize": "30px",
+      "lineHeight": "38px",
+      "fontWeight": 500,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 30/24/20px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-sm-semibold",
+      "fontSize": "30px",
+      "lineHeight": "38px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 30/24/20px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-sm-bold",
+      "fontSize": "30px",
+      "lineHeight": "38px",
+      "fontWeight": 700,
+      "usage": "Section heading. Responsive size Desktop/Tablet/Mobile: 30/24/20px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xs-regular",
+      "fontSize": "24px",
+      "lineHeight": "32px",
+      "fontWeight": 400,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 24/20/18px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xs-medium",
+      "fontSize": "24px",
+      "lineHeight": "32px",
+      "fontWeight": 500,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 24/20/18px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xs-semibold",
+      "fontSize": "24px",
+      "lineHeight": "32px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 24/20/18px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     },
+     {
+      "name": "display-xs-bold",
+      "fontSize": "24px",
+      "lineHeight": "32px",
+      "fontWeight": 700,
+      "usage": "Sub-section / card heading. Responsive size Desktop/Tablet/Mobile: 24/20/18px.",
+      "sample": "منصّة رقمية موحّدة — Unified digital platform"
+     }
+    ]
+   },
+   {
+    "name": "Text",
+    "family": "text",
+    "styles": [
+     {
+      "name": "text-xl-regular",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 400,
+      "usage": "Lead paragraphs. Responsive size Desktop/Tablet/Mobile: 20/18/16px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-xl-medium",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 500,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 20/18/16px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-xl-semibold",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 20/18/16px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-xl-bold",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 700,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 20/18/16px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-lg-regular",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 400,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 18/16/14px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-lg-medium",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 500,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 18/16/14px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-lg-semibold",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 18/16/14px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-lg-bold",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 700,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 18/16/14px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-md-regular",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 400,
+      "usage": "Default body copy and input values. Responsive size Desktop/Tablet/Mobile: 16/14/12px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-md-medium",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 500,
+      "usage": "Large/medium button labels, tag labels, checkbox labels. Responsive size Desktop/Tablet/Mobile: 16/14/12px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-md-semibold",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 16/14/12px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-md-bold",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 700,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 16/14/12px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-sm-regular",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 400,
+      "usage": "Form labels, helper text, table cells. Responsive size Desktop/Tablet/Mobile: 14/12/10px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-sm-medium",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 500,
+      "usage": "Medium button labels. Responsive size Desktop/Tablet/Mobile: 14/12/10px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-sm-semibold",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 14/12/10px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-sm-bold",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 700,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 14/12/10px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-xs-regular",
+      "fontSize": "12px",
+      "lineHeight": "18px",
+      "fontWeight": 400,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 12/10/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-xs-medium",
+      "fontSize": "12px",
+      "lineHeight": "18px",
+      "fontWeight": 500,
+      "usage": "Small button labels. Responsive size Desktop/Tablet/Mobile: 12/10/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-xs-semibold",
+      "fontSize": "12px",
+      "lineHeight": "18px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 12/10/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-xs-bold",
+      "fontSize": "12px",
+      "lineHeight": "18px",
+      "fontWeight": 700,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 12/10/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-2xs-regular",
+      "fontSize": "10px",
+      "lineHeight": "14px",
+      "fontWeight": 400,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 10/8/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-2xs-medium",
+      "fontSize": "10px",
+      "lineHeight": "14px",
+      "fontWeight": 500,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 10/8/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-2xs-semibold",
+      "fontSize": "10px",
+      "lineHeight": "14px",
+      "fontWeight": 600,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 10/8/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     },
+     {
+      "name": "text-2xs-bold",
+      "fontSize": "10px",
+      "lineHeight": "14px",
+      "fontWeight": 700,
+      "usage": "Responsive size Desktop/Tablet/Mobile: 10/8/8px.",
+      "sample": "يرشدك هذا النص إلى الخطوة التالية · This text guides you to the next step."
+     }
+    ]
+   },
+   {
+    "name": "Text italic",
+    "family": "text",
+    "styles": [
+     {
+      "name": "text-xl-regular-italic",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 400,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-xl-medium-italic",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 500,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-xl-semibold-italic",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 600,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-xl-bold-italic",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 700,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-lg-regular-italic",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 400,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-lg-medium-italic",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 500,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-lg-semibold-italic",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 600,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-lg-bold-italic",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 700,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-md-regular-italic",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 400,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-md-medium-italic",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 500,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-md-semibold-italic",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 600,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "text-md-bold-italic",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 700,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "display-sm-medium-italic",
+      "fontSize": "30px",
+      "lineHeight": "38px",
+      "fontWeight": 500,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     },
+     {
+      "name": "display-xs-medium-italic",
+      "fontSize": "24px",
+      "lineHeight": "32px",
+      "fontWeight": 500,
+      "fontStyle": "italic",
+      "usage": "Italic variant (emphasis, quotes)."
+     }
+    ]
+   },
+   {
+    "name": "Text underlined",
+    "family": "text",
+    "styles": [
+     {
+      "name": "text-xl-regular-underlined",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 400,
+      "usage": "Underlined variant: set text-decoration: underline. Used for inline links."
+     },
+     {
+      "name": "text-lg-regular-underlined",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 400,
+      "usage": "Underlined variant: set text-decoration: underline. Used for inline links."
+     },
+     {
+      "name": "text-lg-medium-underlined",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 500,
+      "usage": "Underlined variant: set text-decoration: underline. Used for inline links."
+     },
+     {
+      "name": "text-md-regular-underlined",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 400,
+      "usage": "Underlined variant: set text-decoration: underline. Used for inline links."
+     },
+     {
+      "name": "text-md-medium-underlined",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 500,
+      "usage": "Underlined variant: set text-decoration: underline. Used for inline links."
+     },
+     {
+      "name": "text-sm-regular-underlined",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 400,
+      "usage": "Underlined variant: set text-decoration: underline. Used for inline links."
+     },
+     {
+      "name": "text-sm-medium-underlined",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 500,
+      "usage": "Underlined variant: set text-decoration: underline. Used for inline links."
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "note": "Global spacing from the Spacing collection (Desktop mode). Tablet/Mobile values are in each usage note.",
+  "tokens": [
+   {
+    "name": "spacing-none",
+    "value": "0px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-xxs",
+    "value": "2px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-xs",
+    "value": "4px",
+    "usage": "Icon-to-label gap inside buttons and tags. Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-sm",
+    "value": "6px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-md",
+    "value": "8px",
+    "usage": "Default small gap: label-to-field, icon-to-text. Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-lg",
+    "value": "12px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-xl",
+    "value": "16px",
+    "usage": "Card padding on mobile; button horizontal padding (large). Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-2xl",
+    "value": "20px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-3xl",
+    "value": "24px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-4xl",
+    "value": "32px",
+    "usage": "Section padding/gap and card padding on desktop. Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-5xl",
+    "value": "40px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-6xl",
+    "value": "48px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-7xl",
+    "value": "64px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-8xl",
+    "value": "80px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-9xl",
+    "value": "96px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-10xl",
+    "value": "128px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-11xl",
+    "value": "160px",
+    "usage": "Global spacing step — gaps, padding, stack rhythm."
+   },
+   {
+    "name": "spacing-0",
+    "value": "0px",
+    "usage": "Primitive spacing step 0 (0px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-0-5",
+    "value": "2px",
+    "usage": "Primitive spacing step 0․5 (2px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-1",
+    "value": "4px",
+    "usage": "Primitive spacing step 1 (4px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-1-5",
+    "value": "6px",
+    "usage": "Primitive spacing step 1․5 (6px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-2",
+    "value": "8px",
+    "usage": "Primitive spacing step 2 (8px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-3",
+    "value": "12px",
+    "usage": "Primitive spacing step 3 (12px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-4",
+    "value": "16px",
+    "usage": "Primitive spacing step 4 (16px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-5",
+    "value": "20px",
+    "usage": "Primitive spacing step 5 (20px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-6",
+    "value": "24px",
+    "usage": "Primitive spacing step 6 (24px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-8",
+    "value": "32px",
+    "usage": "Primitive spacing step 8 (32px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-10",
+    "value": "40px",
+    "usage": "Primitive spacing step 10 (40px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-12",
+    "value": "48px",
+    "usage": "Primitive spacing step 12 (48px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-16",
+    "value": "64px",
+    "usage": "Primitive spacing step 16 (64px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-20",
+    "value": "80px",
+    "usage": "Primitive spacing step 20 (80px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-24",
+    "value": "96px",
+    "usage": "Primitive spacing step 24 (96px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-32",
+    "value": "128px",
+    "usage": "Primitive spacing step 32 (128px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-40",
+    "value": "160px",
+    "usage": "Primitive spacing step 40 (160px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-48",
+    "value": "192px",
+    "usage": "Primitive spacing step 48 (192px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-56",
+    "value": "224px",
+    "usage": "Primitive spacing step 56 (224px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-64",
+    "value": "256px",
+    "usage": "Primitive spacing step 64 (256px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-96",
+    "value": "384px",
+    "usage": "Primitive spacing step 96 (384px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-80",
+    "value": "320px",
+    "usage": "Primitive spacing step 80 (320px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-120",
+    "value": "480px",
+    "usage": "Primitive spacing step 120 (480px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-140",
+    "value": "560px",
+    "usage": "Primitive spacing step 140 (560px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-160",
+    "value": "640px",
+    "usage": "Primitive spacing step 160 (640px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-180",
+    "value": "720px",
+    "usage": "Primitive spacing step 180 (720px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-192",
+    "value": "768px",
+    "usage": "Primitive spacing step 192 (768px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-256",
+    "value": "1024px",
+    "usage": "Primitive spacing step 256 (1,024px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-320",
+    "value": "1280px",
+    "usage": "Primitive spacing step 320 (1,280px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-360",
+    "value": "1440px",
+    "usage": "Primitive spacing step 360 (1,440px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-400",
+    "value": "1600px",
+    "usage": "Primitive spacing step 400 (1,600px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   },
+   {
+    "name": "spacing-480",
+    "value": "1920px",
+    "usage": "Primitive spacing step 480 (1,920px). Prefer the semantic spacing-xxs … spacing-11xl names."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-0",
+    "value": "0px",
+    "usage": "Primitive radius step; use the semantic radius-none…radius-full names."
+   },
+   {
+    "name": "radius-2",
+    "value": "2px",
+    "usage": "Primitive radius step; use the semantic radius-none…radius-full names."
+   },
+   {
+    "name": "radius-4",
+    "value": "4px",
+    "usage": "Primitive radius step; use the semantic radius-none…radius-full names."
+   },
+   {
+    "name": "radius-8",
+    "value": "8px",
+    "usage": "Primitive radius step; use the semantic radius-none…radius-full names."
+   },
+   {
+    "name": "radius-16",
+    "value": "16px",
+    "usage": "Primitive radius step; use the semantic radius-none…radius-full names."
+   },
+   {
+    "name": "radius-24",
+    "value": "24px",
+    "usage": "Primitive radius step; use the semantic radius-none…radius-full names."
+   },
+   {
+    "name": "radius-9999",
+    "value": "9999px",
+    "usage": "Primitive radius step; use the semantic radius-none…radius-full names."
+   },
+   {
+    "name": "card-radius",
+    "value": "16px",
+    "usage": "Card corner radius (16px)."
+   },
+   {
+    "name": "radius-none",
+    "value": "0px",
+    "usage": "Square edges: tables, full-bleed bands."
+   },
+   {
+    "name": "radius-xs",
+    "value": "2px",
+    "usage": "Checkbox box (2px) and focus rings around them."
+   },
+   {
+    "name": "radius-sm",
+    "value": "4px",
+    "usage": "Buttons, inputs, tags, menus — the default control radius (4px)."
+   },
+   {
+    "name": "radius-md",
+    "value": "8px",
+    "usage": "Prefix/suffix chips, small panels (8px)."
+   },
+   {
+    "name": "radius-lg",
+    "value": "16px",
+    "usage": "Cards and modals (16px)."
+   },
+   {
+    "name": "radius-xl",
+    "value": "24px",
+    "usage": "Large hero panels (24px)."
+   },
+   {
+    "name": "radius-full",
+    "value": "9999px",
+    "usage": "Pills: rounded tags, chips, avatars, interaction circles."
+   }
+  ]
+ },
+ "shadow": {
+  "note": "Effect styles Shadows/shadow-xs … 3xl. Ink is #101828 at low alpha.",
+  "tokens": [
+   {
+    "name": "shadow-xs",
+    "value": "0 1px 2px 0 #1018280d",
+    "usage": "Resting cards with \"With Shadow\" effect, inputs."
+   },
+   {
+    "name": "shadow-sm",
+    "value": "0 1px 2px 0 #1018280d, 0 1px 3px 0 #1018280d",
+    "usage": "Raised cards, dropdown triggers."
+   },
+   {
+    "name": "shadow-md",
+    "value": "0 2px 4px -2px #1018280f, 0 4px 8px -2px #1018281a",
+    "usage": "Focused text inputs; menus and dropdown lists."
+   },
+   {
+    "name": "shadow-lg",
+    "value": "0 4px 6px -2px #10182808, 0 12px 16px -4px #10182814",
+    "usage": "Popovers, toasts."
+   },
+   {
+    "name": "shadow-xl",
+    "value": "0 8px 8px -4px #10182808, 0 20px 24px -4px #10182814",
+    "usage": "Modals, slide-out menus."
+   },
+   {
+    "name": "shadow-2xl",
+    "value": "0 24px 48px -12px #1018282e",
+    "usage": "Large overlays."
+   },
+   {
+    "name": "shadow-3xl",
+    "value": "0 32px 64px -12px #10182824",
+    "usage": "Hero / floating elements."
+   }
+  ]
+ },
+ "layout": {
+  "note": "Containers, widths and section/card/modal spacing (Desktop mode).",
+  "tokens": [
+   {
+    "name": "card-lg-padding",
+    "value": "32px",
+    "usage": "Card spacing: card-lg-padding. Responsive: Desktop 32px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "section-padding",
+    "value": "32px",
+    "usage": "Section spacing: section-padding. Responsive: Desktop 32px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "section-gap",
+    "value": "32px",
+    "usage": "Section spacing: section-gap. Responsive: Desktop 32px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "text-content-gap",
+    "value": "8px",
+    "usage": "Text spacing: text-content-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "icon-text-gap",
+    "value": "8px",
+    "usage": "Icon spacing: icon-text-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "modal-padding",
+    "value": "24px",
+    "usage": "Modal spacing: modal-padding. Responsive: Desktop 24px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "modal-gap",
+    "value": "8px",
+    "usage": "Modal spacing: modal-gap."
+   },
+   {
+    "name": "modal-content-bottom-padding",
+    "value": "16px",
+    "usage": "Modal spacing: modal-content-bottom-padding. Responsive: Desktop 16px · Tablet 16px · Mobile 8px."
+   },
+   {
+    "name": "card-lg-gap",
+    "value": "24px",
+    "usage": "Card spacing: card-lg-gap. Responsive: Desktop 24px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "card-md-padding",
+    "value": "32px",
+    "usage": "Card spacing: card-md-padding. Responsive: Desktop 32px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "card-md-gap",
+    "value": "24px",
+    "usage": "Card spacing: card-md-gap. Responsive: Desktop 24px · Tablet 20px · Mobile 12px."
+   },
+   {
+    "name": "card-sm-padding",
+    "value": "32px",
+    "usage": "Card spacing: card-sm-padding. Responsive: Desktop 32px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "card-sm-gap",
+    "value": "24px",
+    "usage": "Card spacing: card-sm-gap. Responsive: Desktop 24px · Tablet 20px · Mobile 12px."
+   },
+   {
+    "name": "container-max-width-desktop",
+    "value": "1280px",
+    "usage": "Page container: container max width desktop."
+   },
+   {
+    "name": "container-padding-desktop",
+    "value": "32px",
+    "usage": "Page container: container padding desktop."
+   },
+   {
+    "name": "container-padding-mobile",
+    "value": "16px",
+    "usage": "Page container: container padding mobile."
+   },
+   {
+    "name": "width-xxs",
+    "value": "320px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-xs",
+    "value": "384px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-sm",
+    "value": "480px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-md",
+    "value": "560px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-lg",
+    "value": "640px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-xl",
+    "value": "768px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-2xl",
+    "value": "1024px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-3xl",
+    "value": "1280px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-4xl",
+    "value": "1440px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-5xl",
+    "value": "1600px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "width-6xl",
+    "value": "1920px",
+    "usage": "Width scale step / breakpoint reference."
+   },
+   {
+    "name": "paragraph-max-width",
+    "value": "720px",
+    "usage": "Max line length for running text."
+   },
+   {
+    "name": "grid-desktop-columns",
+    "value": "12",
+    "usage": "Desktop grid: 12 columns."
+   },
+   {
+    "name": "grid-desktop-gutter",
+    "value": "24px",
+    "usage": "Desktop grid gutter."
+   },
+   {
+    "name": "grid-desktop-margin",
+    "value": "112px",
+    "usage": "Desktop grid side margin (centres the 1216px content in a 1440 frame)."
+   },
+   {
+    "name": "grid-tablet-columns",
+    "value": "6",
+    "usage": "Tablet grid: 6 columns."
+   },
+   {
+    "name": "grid-tablet-gutter",
+    "value": "32px",
+    "usage": "Tablet grid gutter."
+   },
+   {
+    "name": "grid-tablet-margin",
+    "value": "32px",
+    "usage": "Tablet grid side margin."
+   },
+   {
+    "name": "grid-mobile-columns",
+    "value": "4",
+    "usage": "Mobile grid: 4 columns."
+   },
+   {
+    "name": "grid-mobile-gutter",
+    "value": "16px",
+    "usage": "Mobile grid gutter."
+   },
+   {
+    "name": "grid-mobile-margin",
+    "value": "16px",
+    "usage": "Mobile grid side margin."
+   },
+   {
+    "name": "grid-auto-gutter",
+    "value": "32px",
+    "usage": "Gutter of the 12/6/5/3/2-column auto grids used inside sections."
+   }
+  ]
+ },
+ "formSpacing": {
+  "note": "Form, control, tab and table spacing variables from the Spacing collection (Desktop mode).",
+  "tokens": [
+   {
+    "name": "tab-button-gap",
+    "value": "4px",
+    "usage": "Tab component spacing: tab-button-gap."
+   },
+   {
+    "name": "horizontal-tab-md-button-v-padding",
+    "value": "12px",
+    "usage": "Tab component spacing: horizontal-tab-md-button-v-padding. Responsive: Desktop 12px · Tablet 12px · Mobile 8px."
+   },
+   {
+    "name": "horizontal-tab-md-button-h-padding",
+    "value": "16px",
+    "usage": "Tab component spacing: horizontal-tab-md-button-h-padding. Responsive: Desktop 16px · Tablet 16px · Mobile 12px."
+   },
+   {
+    "name": "horizontal-tab-sm-button-v-padding",
+    "value": "8px",
+    "usage": "Tab component spacing: horizontal-tab-sm-button-v-padding. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "horizontal-tab-sm-button-h-padding",
+    "value": "12px",
+    "usage": "Tab component spacing: horizontal-tab-sm-button-h-padding. Responsive: Desktop 12px · Tablet 12px · Mobile 8px."
+   },
+   {
+    "name": "vertical-tab-md-button-v-padding",
+    "value": "6px",
+    "usage": "Tab component spacing: vertical-tab-md-button-v-padding. Responsive: Desktop 6px · Tablet 6px · Mobile 4px."
+   },
+   {
+    "name": "vertical-tab-md-button-h-padding",
+    "value": "12px",
+    "usage": "Tab component spacing: vertical-tab-md-button-h-padding. Responsive: Desktop 12px · Tablet 12px · Mobile 8px."
+   },
+   {
+    "name": "vertical-tab-sm-button-v-padding",
+    "value": "2px",
+    "usage": "Tab component spacing: vertical-tab-sm-button-v-padding."
+   },
+   {
+    "name": "vertical-tab-sm-button-h-padding",
+    "value": "6px",
+    "usage": "Tab component spacing: vertical-tab-sm-button-h-padding. Responsive: Desktop 6px · Tablet 6px · Mobile 4px."
+   },
+   {
+    "name": "table-cell-gap",
+    "value": "8px",
+    "usage": "Table component spacing: table-cell-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "table-cell-v-padding",
+    "value": "8px",
+    "usage": "Table component spacing: table-cell-v-padding. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "table-cell-h-padding",
+    "value": "16px",
+    "usage": "Table component spacing: table-cell-h-padding. Responsive: Desktop 16px · Tablet 16px · Mobile 12px."
+   },
+   {
+    "name": "control-vertical-gap",
+    "value": "4px",
+    "usage": "Control component spacing: control-vertical-gap."
+   },
+   {
+    "name": "control-title-error-gap",
+    "value": "16px",
+    "usage": "Control component spacing: control-title-error-gap. Responsive: Desktop 16px · Tablet 12px · Mobile 8px."
+   },
+   {
+    "name": "control-switch-error-icon-gap",
+    "value": "8px",
+    "usage": "Control component spacing: control-switch-error-icon-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "control-radio-error-icon-gap",
+    "value": "16px",
+    "usage": "Control component spacing: control-radio-error-icon-gap. Responsive: Desktop 16px · Tablet 16px · Mobile 48px."
+   },
+   {
+    "name": "control-switch-description-padding",
+    "value": "64px",
+    "usage": "Control component spacing: control-switch-description-padding."
+   },
+   {
+    "name": "control-radio-description-padding",
+    "value": "48px",
+    "usage": "Control component spacing: control-radio-description-padding."
+   },
+   {
+    "name": "label-gap",
+    "value": "4px",
+    "usage": "Form component spacing: label-gap."
+   },
+   {
+    "name": "field-label-gap",
+    "value": "8px",
+    "usage": "Form component spacing: field-label-gap."
+   },
+   {
+    "name": "input-padding",
+    "value": "0px",
+    "usage": "Form component spacing: input-padding."
+   },
+   {
+    "name": "input-gap",
+    "value": "0px",
+    "usage": "Form component spacing: input-gap."
+   },
+   {
+    "name": "textarea-padding",
+    "value": "0px",
+    "usage": "Form component spacing: textarea-padding."
+   },
+   {
+    "name": "textarea-gap",
+    "value": "0px",
+    "usage": "Form component spacing: textarea-gap."
+   },
+   {
+    "name": "select-padding",
+    "value": "0px",
+    "usage": "Form component spacing: select-padding."
+   },
+   {
+    "name": "select-gap",
+    "value": "0px",
+    "usage": "Form component spacing: select-gap."
+   },
+   {
+    "name": "iable-container",
+    "value": "8px",
+    "usage": "Form component spacing: Iable-container."
+   },
+   {
+    "name": "input-container-padding-left",
+    "value": "8px",
+    "usage": "Form component spacing: Input-container-padding-left."
+   },
+   {
+    "name": "input-container-padding-right",
+    "value": "16px",
+    "usage": "Form component spacing: Input-container-padding-right."
+   },
+   {
+    "name": "icon-enteredtext",
+    "value": "8px",
+    "usage": "Form component spacing: icon-enteredtext."
+   },
+   {
+    "name": "icon-helpertext",
+    "value": "8px",
+    "usage": "Form component spacing: icon-helpertext."
+   },
+   {
+    "name": "prefix-suffix-padding-left",
+    "value": "16px",
+    "usage": "Form component spacing: Prefix-Suffix-padding-left."
+   },
+   {
+    "name": "prefix-suffix-padding-right",
+    "value": "16px",
+    "usage": "Form component spacing: Prefix-Suffix-padding-right."
+   },
+   {
+    "name": "prefix-suffix-padding-top-bottom",
+    "value": "2px",
+    "usage": "Form component spacing: Prefix-Suffix-padding-Top&Bottom."
+   },
+   {
+    "name": "prefix-suffix-lable-icon",
+    "value": "4px",
+    "usage": "Form component spacing: Prefix-Suffix-lable-icon."
+   },
+   {
+    "name": "dropdown-container-padding-left-right",
+    "value": "16px",
+    "usage": "Form component spacing: dropdown-container-padding-left&right."
+   },
+   {
+    "name": "dropdown-icon-content",
+    "value": "4px",
+    "usage": "Form component spacing: dropdown-icon-content."
+   },
+   {
+    "name": "textarea-container-padding-left-right",
+    "value": "16px",
+    "usage": "Form component spacing: textarea-container-padding-left&right."
+   },
+   {
+    "name": "textarea-container-padding-top-bottom",
+    "value": "12px",
+    "usage": "Form component spacing: textarea-container-padding-top&bottom."
+   }
+  ]
+ },
+ "componentSpacing": {
+  "note": "Other per-component spacing variables from the Spacing collection (Desktop mode).",
+  "tokens": [
+   {
+    "name": "tooltip-padding",
+    "value": "8px",
+    "usage": "Tooltip component spacing: tooltip-padding."
+   },
+   {
+    "name": "tooltip-gap",
+    "value": "8px",
+    "usage": "Tooltip component spacing: tooltip-gap."
+   },
+   {
+    "name": "notification-gap",
+    "value": "16px",
+    "usage": "Notification component spacing: notification-gap. Responsive: Desktop 16px · Tablet 16px · Mobile 8px."
+   },
+   {
+    "name": "notification-padding",
+    "value": "16px",
+    "usage": "Notification component spacing: notification-padding. Responsive: Desktop 16px · Tablet 16px · Mobile 12px."
+   },
+   {
+    "name": "notification-h-padding",
+    "value": "24px",
+    "usage": "Notification component spacing: notification-h-padding. Responsive: Desktop 24px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "notification-alert-v-padding",
+    "value": "8px",
+    "usage": "Notification component spacing: notification-alert-v-padding."
+   },
+   {
+    "name": "notification-alert-h-padding",
+    "value": "24px",
+    "usage": "Notification component spacing: notification-alert-h-padding. Responsive: Desktop 24px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "notification-toast-v-padding",
+    "value": "16px",
+    "usage": "Notification component spacing: notification-toast-v-padding. Responsive: Desktop 16px · Tablet 16px · Mobile 12px."
+   },
+   {
+    "name": "notification-toast-desktop-h-padding",
+    "value": "24px",
+    "usage": "Notification component spacing: notification-toast-desktop-h-padding. Responsive: Desktop 24px · Tablet 24px · Mobile 16px."
+   },
+   {
+    "name": "notification-toast-mobile-h-padding",
+    "value": "16px",
+    "usage": "Notification component spacing: notification-toast-mobile-h-padding."
+   },
+   {
+    "name": "accordion-lg-header-padding",
+    "value": "16px",
+    "usage": "Accordion component spacing: accordion-lg-header-padding."
+   },
+   {
+    "name": "accordion-lg-header-gap",
+    "value": "16px",
+    "usage": "Accordion component spacing: accordion-lg-header-gap."
+   },
+   {
+    "name": "accordion-md-header-padding",
+    "value": "12px",
+    "usage": "Accordion component spacing: accordion-md-header-padding."
+   },
+   {
+    "name": "accordion-md-header-gap",
+    "value": "48px",
+    "usage": "Accordion component spacing: accordion-md-header-gap. Responsive: Desktop 48px · Tablet 12px · Mobile 12px."
+   },
+   {
+    "name": "accordion-sm-header-padding",
+    "value": "8px",
+    "usage": "Accordion component spacing: accordion-sm-header-padding."
+   },
+   {
+    "name": "accordion-sm-header-gap",
+    "value": "8px",
+    "usage": "Accordion component spacing: accordion-sm-header-gap."
+   },
+   {
+    "name": "buttons-lg-gap",
+    "value": "4px",
+    "usage": "Button component spacing: buttons-lg-gap."
+   },
+   {
+    "name": "buttons-lg-padding",
+    "value": "16px",
+    "usage": "Button component spacing: buttons-lg-padding."
+   },
+   {
+    "name": "buttons-md-gap",
+    "value": "4px",
+    "usage": "Button component spacing: buttons-md-gap."
+   },
+   {
+    "name": "buttons-md-padding",
+    "value": "12px",
+    "usage": "Button component spacing: buttons-md-padding."
+   },
+   {
+    "name": "buttons-sm-gap",
+    "value": "4px",
+    "usage": "Button component spacing: buttons-sm-gap."
+   },
+   {
+    "name": "buttons-sm-padding",
+    "value": "8px",
+    "usage": "Button component spacing: buttons-sm-padding."
+   },
+   {
+    "name": "buttons-group-gap",
+    "value": "8px",
+    "usage": "Button component spacing: buttons-group-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "button-menu-gap",
+    "value": "8px",
+    "usage": "Button component spacing: button-menu-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "button-menu-v-padding",
+    "value": "8px",
+    "usage": "Button component spacing: button-menu-v-padding."
+   },
+   {
+    "name": "button-menu-h-padding",
+    "value": "8px",
+    "usage": "Button component spacing: button-menu-h-padding."
+   },
+   {
+    "name": "link-md-gap",
+    "value": "8px",
+    "usage": "Link component spacing: link-md-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   },
+   {
+    "name": "link-sm-gap",
+    "value": "4px",
+    "usage": "Link component spacing: link-sm-gap."
+   },
+   {
+    "name": "links-group-gap",
+    "value": "12px",
+    "usage": "Link component spacing: links-group-gap. Responsive: Desktop 12px · Tablet 12px · Mobile 8px."
+   },
+   {
+    "name": "progress-indicator-gap",
+    "value": "8px",
+    "usage": "Progress Indicator component spacing: progress-indicator-gap. Responsive: Desktop 8px · Tablet 8px · Mobile 16px."
+   },
+   {
+    "name": "progress-text-content-side-padding",
+    "value": "16px",
+    "usage": "Progress Indicator component spacing: progress-text-content-side-padding. Responsive: Desktop 16px · Tablet 16px · Mobile 12px."
+   },
+   {
+    "name": "pagination-item-sm-padding",
+    "value": "4px",
+    "usage": "Pagination component spacing: pagination-Item-sm-padding."
+   },
+   {
+    "name": "pagination-item-md-padding",
+    "value": "6px",
+    "usage": "Pagination component spacing: pagination-Item-md-padding."
+   },
+   {
+    "name": "pagination-item-lg-padding",
+    "value": "8px",
+    "usage": "Pagination component spacing: pagination-Item-lg-padding."
+   },
+   {
+    "name": "pagination-items-padding",
+    "value": "8px",
+    "usage": "Pagination component spacing: pagination-Items-padding. Responsive: Desktop 8px · Tablet 8px · Mobile 4px."
+   }
+  ]
+ },
+ "blur": {
+  "tokens": [
+   {
+    "name": "backdrop-blur-sm",
+    "value": "8px",
+    "usage": "Backdrop blur behind overlays (Figma radius 8)."
+   },
+   {
+    "name": "backdrop-blur-md",
+    "value": "16px",
+    "usage": "Backdrop blur behind overlays (Figma radius 16)."
+   },
+   {
+    "name": "backdrop-blur-lg",
+    "value": "24px",
+    "usage": "Backdrop blur behind overlays (Figma radius 24)."
+   },
+   {
+    "name": "backdrop-blur-xl",
+    "value": "40px",
+    "usage": "Backdrop blur behind overlays (Figma radius 40)."
+   }
+  ]
+ },
+ "typeScale": {
+  "note": "Typography primitives from the Primitives collection.",
+  "tokens": [
+   {
+    "name": "text-size-8",
+    "value": "8px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-10",
+    "value": "10px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-12",
+    "value": "12px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-14",
+    "value": "14px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-16",
+    "value": "16px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-18",
+    "value": "18px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-20",
+    "value": "20px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-24",
+    "value": "24px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-30",
+    "value": "30px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-32",
+    "value": "32px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-36",
+    "value": "36px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-40",
+    "value": "40px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-48",
+    "value": "48px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-56",
+    "value": "56px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-60",
+    "value": "60px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "text-size-72",
+    "value": "72px",
+    "usage": "Primitive font size; the text styles combine these."
+   },
+   {
+    "name": "line-hight-10",
+    "value": "10px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-12",
+    "value": "12px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-14",
+    "value": "14px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-16",
+    "value": "16px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-18",
+    "value": "18px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-20",
+    "value": "20px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-22",
+    "value": "22px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-24",
+    "value": "24px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-26",
+    "value": "26px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-28",
+    "value": "28px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-30",
+    "value": "30px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-32",
+    "value": "32px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-38",
+    "value": "38px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-40",
+    "value": "40px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-44",
+    "value": "44px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-48",
+    "value": "48px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-56",
+    "value": "56px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-60",
+    "value": "60px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-64",
+    "value": "64px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-72",
+    "value": "72px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "line-hight-90",
+    "value": "90px",
+    "usage": "Primitive line height (source spelling \"hight\"); the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-6",
+    "value": "6px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-8",
+    "value": "8px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-10",
+    "value": "10px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-12",
+    "value": "12px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-14",
+    "value": "14px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-16",
+    "value": "16px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-18",
+    "value": "18px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-20",
+    "value": "20px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-24",
+    "value": "24px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-28",
+    "value": "28px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-30",
+    "value": "30px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-32",
+    "value": "32px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-36",
+    "value": "36px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-38",
+    "value": "38px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-40",
+    "value": "40px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-46",
+    "value": "46px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-48",
+    "value": "48px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-56",
+    "value": "56px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-60",
+    "value": "60px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-64",
+    "value": "64px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   },
+   {
+    "name": "paragraph-spacing-72",
+    "value": "72px",
+    "usage": "Primitive paragraph spacing; the text styles combine these."
+   }
+  ]
+ },
+ "typeResponsive": {
+  "note": "Tablet and Mobile font sizes and line heights from the Typography collection (Desktop = the text styles).",
+  "tokens": [
+   {
+    "name": "typo-size-display-2xl-tablet",
+    "value": "56px",
+    "usage": "Tablet value of typo-size-display-2xl (Desktop 72px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-2xl-mobile",
+    "value": "48px",
+    "usage": "Mobile value of typo-size-display-2xl (Desktop 72px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-xl-tablet",
+    "value": "48px",
+    "usage": "Tablet value of typo-size-display-xl (Desktop 60px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-xl-mobile",
+    "value": "40px",
+    "usage": "Mobile value of typo-size-display-xl (Desktop 60px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-lg-tablet",
+    "value": "36px",
+    "usage": "Tablet value of typo-size-display-lg (Desktop 48px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-lg-mobile",
+    "value": "32px",
+    "usage": "Mobile value of typo-size-display-lg (Desktop 48px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-md-tablet",
+    "value": "30px",
+    "usage": "Tablet value of typo-size-display-md (Desktop 36px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-md-mobile",
+    "value": "24px",
+    "usage": "Mobile value of typo-size-display-md (Desktop 36px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-sm-tablet",
+    "value": "24px",
+    "usage": "Tablet value of typo-size-display-sm (Desktop 30px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-sm-mobile",
+    "value": "20px",
+    "usage": "Mobile value of typo-size-display-sm (Desktop 30px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-xs-tablet",
+    "value": "20px",
+    "usage": "Tablet value of typo-size-display-xs (Desktop 24px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-display-xs-mobile",
+    "value": "18px",
+    "usage": "Mobile value of typo-size-display-xs (Desktop 24px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-xl-tablet",
+    "value": "18px",
+    "usage": "Tablet value of typo-size-text-xl (Desktop 20px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-xl-mobile",
+    "value": "16px",
+    "usage": "Mobile value of typo-size-text-xl (Desktop 20px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-lg-tablet",
+    "value": "16px",
+    "usage": "Tablet value of typo-size-text-lg (Desktop 18px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-lg-mobile",
+    "value": "14px",
+    "usage": "Mobile value of typo-size-text-lg (Desktop 18px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-md-tablet",
+    "value": "14px",
+    "usage": "Tablet value of typo-size-text-md (Desktop 16px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-md-mobile",
+    "value": "12px",
+    "usage": "Mobile value of typo-size-text-md (Desktop 16px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-sm-tablet",
+    "value": "12px",
+    "usage": "Tablet value of typo-size-text-sm (Desktop 14px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-sm-mobile",
+    "value": "10px",
+    "usage": "Mobile value of typo-size-text-sm (Desktop 14px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-xs-tablet",
+    "value": "10px",
+    "usage": "Tablet value of typo-size-text-xs (Desktop 12px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-xs-mobile",
+    "value": "8px",
+    "usage": "Mobile value of typo-size-text-xs (Desktop 12px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-2xs-tablet",
+    "value": "8px",
+    "usage": "Tablet value of typo-size-text-2xs (Desktop 10px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "typo-size-text-2xs-mobile",
+    "value": "8px",
+    "usage": "Mobile value of typo-size-text-2xs (Desktop 10px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-2xl-tablet",
+    "value": "72px",
+    "usage": "Tablet value of line-heights-display-2xl (Desktop 90px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-2xl-mobile",
+    "value": "64px",
+    "usage": "Mobile value of line-heights-display-2xl (Desktop 90px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-xl-tablet",
+    "value": "64px",
+    "usage": "Tablet value of line-heights-display-xl (Desktop 72px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-xl-mobile",
+    "value": "56px",
+    "usage": "Mobile value of line-heights-display-xl (Desktop 72px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-lg-tablet",
+    "value": "48px",
+    "usage": "Tablet value of line-heights-display-lg (Desktop 60px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-lg-mobile",
+    "value": "40px",
+    "usage": "Mobile value of line-heights-display-lg (Desktop 60px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-md-tablet",
+    "value": "40px",
+    "usage": "Tablet value of line-heights-display-md (Desktop 44px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-md-mobile",
+    "value": "32px",
+    "usage": "Mobile value of line-heights-display-md (Desktop 44px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-sm-tablet",
+    "value": "32px",
+    "usage": "Tablet value of line-heights-display-sm (Desktop 38px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-sm-mobile",
+    "value": "28px",
+    "usage": "Mobile value of line-heights-display-sm (Desktop 38px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-xs-tablet",
+    "value": "28px",
+    "usage": "Tablet value of line-heights-display-xs (Desktop 32px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-display-xs-mobile",
+    "value": "24px",
+    "usage": "Mobile value of line-heights-display-xs (Desktop 32px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-xl-tablet",
+    "value": "26px",
+    "usage": "Tablet value of line-heights-text-xl (Desktop 30px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-xl-mobile",
+    "value": "24px",
+    "usage": "Mobile value of line-heights-text-xl (Desktop 30px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-lg-tablet",
+    "value": "24px",
+    "usage": "Tablet value of line-heights-text-lg (Desktop 28px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-lg-mobile",
+    "value": "20px",
+    "usage": "Mobile value of line-heights-text-lg (Desktop 28px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-md-tablet",
+    "value": "20px",
+    "usage": "Tablet value of line-heights-text-md (Desktop 24px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-md-mobile",
+    "value": "18px",
+    "usage": "Mobile value of line-heights-text-md (Desktop 24px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-sm-tablet",
+    "value": "16px",
+    "usage": "Tablet value of line-heights-text-sm (Desktop 20px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-sm-mobile",
+    "value": "14px",
+    "usage": "Mobile value of line-heights-text-sm (Desktop 20px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-xs-tablet",
+    "value": "14px",
+    "usage": "Tablet value of line-heights-text-xs (Desktop 18px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-xs-mobile",
+    "value": "12px",
+    "usage": "Mobile value of line-heights-text-xs (Desktop 18px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-2xs-tablet",
+    "value": "12px",
+    "usage": "Tablet value of line-heights-text-2xs (Desktop 14px). Swap it in at the tablet/mobile breakpoint."
+   },
+   {
+    "name": "line-heights-text-2xs-mobile",
+    "value": "10px",
+    "usage": "Mobile value of line-heights-text-2xs (Desktop 14px). Swap it in at the tablet/mobile breakpoint."
+   }
+  ]
+ },
+ "paragraphSpacing": {
+  "note": "Responsive paragraph spacing from the Typography collection.",
+  "tokens": [
+   {
+    "name": "paragraph-spacing-display-2xl-desktop",
+    "value": "72px",
+    "usage": "Paragraph spacing of display-2xl on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-display-2xl-tablet",
+    "value": "46px",
+    "usage": "Paragraph spacing of display-2xl on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-display-2xl-mobile",
+    "value": "56px",
+    "usage": "Paragraph spacing of display-2xl on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-display-xl-desktop",
+    "value": "60px",
+    "usage": "Paragraph spacing of display-xl on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-display-xl-tablet",
+    "value": "56px",
+    "usage": "Paragraph spacing of display-xl on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-display-xl-mobile",
+    "value": "48px",
+    "usage": "Paragraph spacing of display-xl on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-display-lg-desktop",
+    "value": "48px",
+    "usage": "Paragraph spacing of display-lg on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-display-lg-tablet",
+    "value": "40px",
+    "usage": "Paragraph spacing of display-lg on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-display-lg-mobile",
+    "value": "36px",
+    "usage": "Paragraph spacing of display-lg on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-display-md-desktop",
+    "value": "36px",
+    "usage": "Paragraph spacing of display-md on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-display-md-tablet",
+    "value": "32px",
+    "usage": "Paragraph spacing of display-md on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-display-md-mobile",
+    "value": "30px",
+    "usage": "Paragraph spacing of display-md on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-display-sm-desktop",
+    "value": "30px",
+    "usage": "Paragraph spacing of display-sm on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-display-sm-tablet",
+    "value": "28px",
+    "usage": "Paragraph spacing of display-sm on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-display-sm-mobile",
+    "value": "24px",
+    "usage": "Paragraph spacing of display-sm on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-display-xs-desktop",
+    "value": "24px",
+    "usage": "Paragraph spacing of display-xs on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-display-xs-tablet",
+    "value": "24px",
+    "usage": "Paragraph spacing of display-xs on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-display-xs-mobile",
+    "value": "20px",
+    "usage": "Paragraph spacing of display-xs on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-text-xl-desktop",
+    "value": "20px",
+    "usage": "Paragraph spacing of text-xl on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-text-xl-tablet",
+    "value": "18px",
+    "usage": "Paragraph spacing of text-xl on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-text-xl-mobile",
+    "value": "16px",
+    "usage": "Paragraph spacing of text-xl on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-text-lg-desktop",
+    "value": "18px",
+    "usage": "Paragraph spacing of text-lg on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-text-lg-tablet",
+    "value": "16px",
+    "usage": "Paragraph spacing of text-lg on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-text-lg-mobile",
+    "value": "14px",
+    "usage": "Paragraph spacing of text-lg on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-text-md-desktop",
+    "value": "16px",
+    "usage": "Paragraph spacing of text-md on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-text-md-tablet",
+    "value": "14px",
+    "usage": "Paragraph spacing of text-md on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-text-md-mobile",
+    "value": "12px",
+    "usage": "Paragraph spacing of text-md on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-text-sm-desktop",
+    "value": "14px",
+    "usage": "Paragraph spacing of text-sm on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-text-sm-tablet",
+    "value": "12px",
+    "usage": "Paragraph spacing of text-sm on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-text-sm-mobile",
+    "value": "10px",
+    "usage": "Paragraph spacing of text-sm on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-text-xs-desktop",
+    "value": "12px",
+    "usage": "Paragraph spacing of text-xs on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-text-xs-tablet",
+    "value": "10px",
+    "usage": "Paragraph spacing of text-xs on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-text-xs-mobile",
+    "value": "8px",
+    "usage": "Paragraph spacing of text-xs on Mobile."
+   },
+   {
+    "name": "paragraph-spacing-text-2xs-desktop",
+    "value": "12px",
+    "usage": "Paragraph spacing of text-2xs on Desktop."
+   },
+   {
+    "name": "paragraph-spacing-text-2xs-tablet",
+    "value": "10px",
+    "usage": "Paragraph spacing of text-2xs on Tablet."
+   },
+   {
+    "name": "paragraph-spacing-text-2xs-mobile",
+    "value": "8px",
+    "usage": "Paragraph spacing of text-2xs on Mobile."
+   }
+  ]
+ },
+ "gradient": {
+  "note": "Gradient fill styles from Foundations.",
+  "tokens": [
+   {
+    "name": "gradient-gray-600-500-90deg",
+    "value": "linear-gradient(90deg, #475467 0%, #667085 100%)",
+    "usage": "Fill style Gradient/Gray (90deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-gray-700-600-45deg",
+    "value": "linear-gradient(45deg, #344054 0%, #475467 100%)",
+    "usage": "Fill style Gradient/Gray (45deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-gray-800-600-45deg",
+    "value": "linear-gradient(45deg, #182230 0%, #475467 100%)",
+    "usage": "Fill style Gradient/Gray (45deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-gray-800-600-90deg",
+    "value": "linear-gradient(90deg, #182230 0%, #475467 100%)",
+    "usage": "Fill style Gradient/Gray (90deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-gray-800-700-26-5deg",
+    "value": "linear-gradient(26.5deg, #182230 0%, #344054 100%)",
+    "usage": "Fill style Gradient/Gray (26.5deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-gray-900-600-45deg",
+    "value": "linear-gradient(45deg, #101828 0%, #475467 100%)",
+    "usage": "Fill style Gradient/Gray (45deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-brand-600-500-90deg",
+    "value": "linear-gradient(90deg, #1b8354 0%, #25935f 100%)",
+    "usage": "Fill style Gradient/Brand (90deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-brand-700-600-45deg",
+    "value": "linear-gradient(45deg, #166a45 0%, #1b8354 100%)",
+    "usage": "Fill style Gradient/Brand (45deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-brand-800-600-45deg",
+    "value": "linear-gradient(45deg, #14573a 0%, #1b8354 100%)",
+    "usage": "Fill style Gradient/Brand (45deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-brand-800-600-90deg",
+    "value": "linear-gradient(90deg, #14573a 0%, #1b8354 100%)",
+    "usage": "Fill style Gradient/Brand (90deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-brand-800-700-26-5deg",
+    "value": "linear-gradient(26.5deg, #14573a 0%, #166a45 100%)",
+    "usage": "Fill style Gradient/Brand (26.5deg) — marketing imagery and hero panels only, never components."
+   },
+   {
+    "name": "gradient-brand-900-600-45deg",
+    "value": "linear-gradient(45deg, #104631 0%, #1b8354 100%)",
+    "usage": "Fill style Gradient/Brand (45deg) — marketing imagery and hero panels only, never components."
+   }
+  ]
+ }
+}
