@@ -141,6 +141,55 @@ public sealed class Cap09Tests
         Assert.Equal(3, dashboard.GetProperty("totalOpen").GetInt32());
     }
 
+    /* ── P-395 — «روابط سريعة» follow the caller's features ───────────────── */
+
+    [Fact]
+    public async Task The_quick_links_are_exactly_the_pages_the_callers_features_open()
+    {
+        (string Id, string[] Features)[] pages =
+        [
+            ("inbox", ["F-0407"]),
+            ("service-requests", ["F-0305"]),
+            ("assignments", ["F-0501", "F-0503"]),
+            ("submissions", ["F-0506"]),
+            ("agreements", ["F-0302"]),
+            ("trainers", ["F-0410"]),
+            ("directory", []),
+        ];
+        var roles = new (string Subject, RoleCode Role)[]
+        {
+            ("cap09-ql-staff", RoleCode.Staff),
+            ("cap09-ql-exec", RoleCode.Executive),
+        };
+        var seen = new List<string[]>();
+        foreach (var (subject, role) in roles)
+        {
+            using var client = await SignInAsync(subject, subject, role);
+            var links = (await GetAsync(client, "/api/v1/internal/dashboard"))
+                .GetProperty("quickLinks").EnumerateArray()
+                .Select(l => l.GetString()!).ToArray();
+
+            // Read independently from the matrix the endpoints gate on.
+            await using var db = _database.CreateContext();
+            var userId = (await db.Users.SingleAsync(u => u.ExternalIdentityId == subject)).UserId;
+            var held = await (
+                from userRole in db.UserRoles
+                join grant in db.RolePermissions on userRole.RoleId equals grant.RoleId
+                join permission in db.Permissions on grant.PermissionId equals permission.PermissionId
+                where userRole.UserId == userId
+                select permission.FeatureCode).ToListAsync();
+            Assert.Equal(
+                pages.Where(p => p.Features.Length == 0 || p.Features.Any(held.Contains))
+                    .Select(p => p.Id).ToArray(),
+                links);
+            // The public directory needs no feature, so it is always offered.
+            Assert.Contains("directory", links);
+            seen.Add(links);
+        }
+        // The staff member works the inbox; the executive's matrix decides theirs.
+        Assert.Contains("inbox", seen[0]);
+    }
+
     /* ── P-395 — the inbox's status tabs carry a count each ───────────────── */
 
     [Fact]

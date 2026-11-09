@@ -73,7 +73,9 @@ internal sealed record DashboardWire(
     IReadOnlyList<DashboardSlaWire> Sla,
     IReadOnlyList<DashboardInterviewWire> UpcomingInterviews,
     IReadOnlyList<DashboardRescheduleWire> RescheduleRequests,
-    IReadOnlyList<DashboardDeclinedOfferWire> DeclinedOffers);
+    IReadOnlyList<DashboardDeclinedOfferWire> DeclinedOffers,
+    // SR-Home-v2 «روابط سريعة» (P-395) — the pages the caller's features open.
+    IReadOnlyList<string> QuickLinks);
 
 /// <summary>A confirmed interview still ahead (BUG-028) — read from J-06's
 /// own record; the dashboard holds no copy.</summary>
@@ -130,7 +132,8 @@ public static class InternalEndpoints
                 await DashboardAnalytics.SlaAsync(db, now, ct),
                 await UpcomingInterviewsAsync(db, now, ct),
                 await RescheduleRequestsAsync(db, ct),
-                await DeclinedOffersAsync(http, db, ct)));
+                await DeclinedOffersAsync(http, db, ct),
+                await QuickLinksForCallerAsync(http, db, ct)));
         })
             .WithName("InternalDashboard")
             .RequireAnyFeature("F-0901", "F-0902", "F-0903", "F-0904");
@@ -174,6 +177,47 @@ public static class InternalEndpoints
             .RequireFeature("F-0407");
 
         return v1;
+    }
+
+    /// <summary>
+    /// SR-Home-v2 «روابط سريعة» — the design's seven pages, each paired with the
+    /// feature its list endpoint requires (any one of them). The public
+    /// directory needs none.
+    /// </summary>
+    private static readonly (string Id, string[] Features)[] QuickLinkPages =
+    [
+        ("inbox", ["F-0407"]),
+        ("service-requests", ["F-0305"]),
+        ("assignments", ["F-0501", "F-0503"]),
+        ("submissions", ["F-0506"]),
+        ("agreements", ["F-0302"]),
+        ("trainers", ["F-0410"]),
+        ("directory", []),
+    ];
+
+    /// <summary>
+    /// The quick links this caller can open, in the design's order — decided
+    /// by the same feature checks the pages' own endpoints make, so a link is
+    /// never offered to a page that would answer 403.
+    /// </summary>
+    private static async Task<List<string>> QuickLinksForCallerAsync(
+        HttpContext http, ExpertHubDbContext db, CancellationToken ct)
+    {
+        var actor = await ActorResolution.ResolveActorAsync(http, db, ct);
+        var links = new List<string>(QuickLinkPages.Length);
+        foreach (var (id, features) in QuickLinkPages)
+        {
+            var open = features.Length == 0;
+            foreach (var feature in features)
+            {
+                open = open || await FeatureAuthorization.HasFeatureAsync(db, actor.UserId, feature, ct);
+            }
+            if (open)
+            {
+                links.Add(id);
+            }
+        }
+        return links;
     }
 
     /// <summary>

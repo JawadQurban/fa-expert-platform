@@ -1,42 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
-import { EmptyState, ErrorState, Loading } from '@ds/composite';
-import { Avatar, Button, Icon, SearchBox, Select } from '@ds/primitives';
-import type { SelectOption } from '@ds/primitives';
+import { useEffect, useState } from 'react';
+import { ErrorState, Loading } from '@ds/composite';
+import { Button } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ExpertHubApiError } from '../../../shared/services/apiClient';
 import { expertHubPaths } from '../../../app/router/paths';
-import { APPLICATION_STATUSES } from '../../applications/application.types';
-import { ApplicationStatusBadge } from '../../applications/components/ApplicationStatusBadge';
 import { getInternalService } from '../internalService';
 import type { InternalContent } from '../internal.content';
-import type { InboxApplicationDto } from '../internal.types';
-import {
-  DEFAULT_INBOX_FILTERS,
-  hasActiveInboxFilters,
-  type InboxFilters,
-  type InboxListDto,
-} from '../internal.types';
+import type { DashboardQuickLinkId, InboxApplicationDto, InboxListDto } from '../internal.types';
 import { Panel } from '../../../shared/workspace/Panel';
+import { IconTile } from '../../../shared/workspace/IconTile';
+import { formatDate } from '../../../shared/formatting';
+import pageStyles from '../InternalDashboardPage.module.css';
 import styles from './DashboardWorkQueue.module.css';
-import { numberFormatter } from '../../../shared/formatting';
 
 /**
- * EH-INT-01 work queue — the operational heart of the redesigned dashboard: a
- * **filterable peek into the staff inbox**, rendered as identity-first action
- * rows (avatar → applicant + reference/services → status → waiting time → open),
- * so a person lands on the work that needs doing without a second navigation.
- * Consumes the same `getInbox` contract as EH-INT-02 and the same approved
- * `ApplicationStatusBadge`; it shows the first page only (the "view all" action
- * opens EH-INT-02 for paging). Read-only: the filter is a query, never state the
- * dashboard creates (`§7`).
- *
- * ⚠️ Filter/search reuse the approved P-11 pattern and the **existing** inbox
- * copy (`content.inbox.*`) — no new i18n string is introduced for the peek.
+ * SR-Home-v2 (P-395) — the dashboard's fixed queues, replacing the filterable
+ * inbox peek: «بانتظار الفرز» rows inside «بانتظار إجرائك», «أحدث الطلبات»,
+ * and «روابط سريعة». All three only read (`§7`).
  */
-const PAGE_SIZE = 6;
 
-/** Drafts never reach the staff inbox. */
-const INBOX_STATUSES = APPLICATION_STATUSES.filter((status) => status !== 'draft');
+/** How many awaiting-screening rows «بانتظار إجرائك» shows; the inbox has the rest. */
+const AWAITING_ROWS = 5;
 
 function serviceLabels(
   item: InboxApplicationDto,
@@ -49,23 +34,20 @@ function serviceLabels(
 }
 
 /**
- * How long an application has been waiting — the figure a triage queue is
- * scanned for. Rounded DOWN to whole days against one clock reading (so two
- * rows a second apart never differ by a day), mirroring EH-INT-02's `InboxList`.
+ * «بانتظار الفرز» — the applications submitted and not yet screened, oldest
+ * first as the inbox serves them, read through the same `getInbox` contract
+ * as EH-INT-02 (status `submitted`). Renders nothing when none wait; reports
+ * how many it shows so the card can say when the whole queue is empty.
  */
-function ageInDays(iso: string, nowMs: number): number {
-  return Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 86_400_000));
-}
-
-export function DashboardWorkQueue({
+export function AwaitingScreening({
   content,
   locale,
+  onCount,
 }: {
   readonly content: InternalContent;
   readonly locale: Locale;
+  readonly onCount: (count: number) => void;
 }) {
-  const inbox = content.inbox;
-  const [filters, setFilters] = useState<InboxFilters>(DEFAULT_INBOX_FILTERS);
   const [result, setResult] = useState<InboxListDto | null>(null);
   const [error, setError] = useState<ExpertHubApiError | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -75,159 +57,203 @@ export function DashboardWorkQueue({
     setError(null);
     setResult(null);
     void getInternalService()
-      .getInbox({ page: 1, pageSize: PAGE_SIZE, search: filters.search, status: filters.status })
+      .getInbox({ page: 1, pageSize: AWAITING_ROWS, search: '', status: 'submitted' })
       .then((response) => {
         if (cancelled) {
           return;
         }
         if (response.ok) {
           setResult(response.value);
+          onCount(response.value.items.length);
         } else {
           setError(response.error);
+          onCount(0);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [filters, reloadKey]);
+  }, [reloadKey, onCount]);
 
-  const statusOptions: SelectOption[] = useMemo(
-    () => [
-      { value: 'all', label: inbox.filters.allOption },
-      ...INBOX_STATUSES.map((status) => ({ value: status, label: content.statuses[status] })),
-    ],
-    [content, inbox.filters.allOption]
-  );
-
-  const numbers = numberFormatter(locale);
-  // One clock reading for the whole list (see ageInDays).
-  const now = Date.now();
-
-  const body = () => {
-    if (error != null) {
-      return (
-        <ErrorState
-          title={inbox.errors.loadTitle}
-          description={inbox.errors.loadBody}
-          onRetry={() => setReloadKey((key) => key + 1)}
-          retryLabel={inbox.errors.retry}
-        />
-      );
-    }
-    if (result == null) {
-      return <Loading variant="skeleton" lines={5} label={inbox.list.caption} />;
-    }
-    if (result.items.length === 0) {
-      return hasActiveInboxFilters(filters) ? (
-        <EmptyState
-          icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
-          title={inbox.noResults.title}
-          description={inbox.noResults.body}
-          action={
-            <Button variant="secondary" size="md" onClick={() => setFilters(DEFAULT_INBOX_FILTERS)}>
-              {inbox.filters.clear}
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          icon={<Icon name="note-01" size="featured" tone="primary" decorative />}
-          title={inbox.empty.title}
-          description={inbox.empty.body}
-        />
-      );
-    }
+  const kind = content.dashboard.metrics['awaiting-screening'];
+  if (error != null) {
     return (
-      <ul className={styles.rows} aria-label={inbox.list.caption}>
-        {result.items.map((item) => (
-          <li key={item.id} className={styles.row}>
-            {/* Initials only — `G26` blocks photo upload; Avatar shows initials
-                with no source. Decorative: the name beside it is the identity. */}
-            <Avatar name={item.applicantName} size="sm" decorative />
-            <div className={styles.main}>
-              <span className={styles.name}>{item.applicantName}</span>
-              <span className={styles.meta}>
-                <bdi>{item.reference}</bdi>
-                <span aria-hidden="true"> · </span>
-                {serviceLabels(item, content, locale)}
-              </span>
-            </div>
-            <ApplicationStatusBadge status={item.status} label={content.statuses[item.status]} />
-            <span className={styles.age}>
-              {inbox.list.age(numbers.format(ageInDays(item.submittedAt, now)))}
-            </span>
-            <Button
-              variant="secondary"
-              size="sm"
-              className={styles.open}
-              href={expertHubPaths.internalApplicationDetail(item.id)}
-            >
-              {inbox.list.open}
-            </Button>
-          </li>
-        ))}
-      </ul>
+      <ErrorState
+        title={content.inbox.errors.loadTitle}
+        description={content.inbox.errors.loadBody}
+        onRetry={() => setReloadKey((key) => key + 1)}
+        retryLabel={content.inbox.errors.retry}
+      />
     );
-  };
+  }
+  if (result == null) {
+    return <Loading variant="skeleton" lines={3} label={kind} />;
+  }
+  if (result.items.length === 0) {
+    return null;
+  }
+  return (
+    <ul className={pageStyles.actionList} aria-label={kind}>
+      {result.items.map((item) => (
+        <li key={item.id} className={pageStyles.actionRow}>
+          <IconTile icon="note-add" tone="warning" size="lg" />
+          <div className={pageStyles.actionText}>
+            <span className={pageStyles.actionKind}>{kind}</span>
+            <span className={pageStyles.actionName}>
+              <bdi>{item.applicantName}</bdi> — <bdi>{item.reference}</bdi>
+            </span>
+            <span className={pageStyles.actionMeta}>
+              {serviceLabels(item, content, locale)}
+              <span aria-hidden="true"> · </span>
+              {content.dashboard.recent.submitted(
+                formatDate(item.submittedAt, locale, { dateStyle: 'long' })
+              )}
+            </span>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className={pageStyles.actionButton}
+            href={expertHubPaths.internalApplicationDetail(item.id)}
+          >
+            {content.inbox.list.open}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
+/** «أحدث الطلبات» — the newest submissions the dashboard already carries. */
+export function RecentApplications({
+  rows,
+  content,
+  locale,
+}: {
+  readonly rows: readonly InboxApplicationDto[];
+  readonly content: InternalContent;
+  readonly locale: Locale;
+}) {
+  const copy = content.dashboard.recent;
   return (
     <Panel
-      title={content.dashboard.recent.heading}
+      title={copy.heading}
       icon="note-01"
-      meta={
-        result != null && (
-          <span className={styles.count} role="status">
-            {inbox.countSummary(result.totalCount)}
-          </span>
-        )
-      }
-      toolbar={
-        // P-11 filter bar — search + status filter (query only, no state created).
-        <div className={styles.filters} role="search" aria-label={inbox.filters.regionLabel}>
-          <div className={styles.search}>
-            <SearchBox
-              label={inbox.filters.searchLabel}
-              placeholder={inbox.filters.searchPlaceholder}
-              size="md"
-              value={filters.search}
-              onChange={(event) =>
-                setFilters((current) => ({ ...current, search: event.target.value }))
-              }
-            />
-          </div>
-          <div className={styles.select}>
-            <Select
-              label={inbox.filters.statusLabel}
-              size="md"
-              options={statusOptions}
-              value={filters.status}
-              onValueChange={(value) =>
-                setFilters((current) => ({ ...current, status: value as InboxFilters['status'] }))
-              }
-            />
-          </div>
-          {hasActiveInboxFilters(filters) && (
-            <div className={styles.clear}>
-              <Button
-                variant="tertiary"
-                size="sm"
-                onClick={() => setFilters(DEFAULT_INBOX_FILTERS)}
-              >
-                {inbox.filters.clear}
-              </Button>
-            </div>
-          )}
-        </div>
-      }
-      footer={
-        <Button variant="secondary" size="sm" href={expertHubPaths.internalApplications}>
-          {content.dashboard.recent.viewAll}
+      actions={
+        <Button variant="tertiary" size="sm" href={expertHubPaths.internalApplications}>
+          {copy.viewAll}
         </Button>
       }
     >
-      <div className={styles.list} aria-busy={result == null || undefined}>
-        {body()}
-      </div>
+      {rows.length === 0 ? (
+        <p className={pageStyles.recentMeta}>{copy.empty}</p>
+      ) : (
+        <ul className={pageStyles.recentList} aria-label={copy.heading}>
+          {rows.map((item) => (
+            <li key={item.id} className={pageStyles.recentRow}>
+              <div className={pageStyles.recentMain}>
+                <a
+                  className={styles.recentLink}
+                  href={expertHubPaths.internalApplicationDetail(item.id)}
+                >
+                  <bdi>{item.applicantName}</bdi> — <bdi>{item.reference}</bdi>
+                </a>
+                <span className={pageStyles.recentMeta}>
+                  {copy.submitted(formatDate(item.submittedAt, locale, { dateStyle: 'long' }))}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+const QUICK_LINKS: Readonly<
+  Record<
+    DashboardQuickLinkId,
+    {
+      readonly href: string;
+      readonly icon: IconName;
+      readonly copy: (
+        links: InternalContent['dashboard']['quickLinks']
+      ) => readonly [string, string];
+    }
+  >
+> = {
+  inbox: {
+    href: expertHubPaths.internalApplications,
+    icon: 'note-01',
+    copy: (links) => [links.inboxTitle, links.inboxDesc],
+  },
+  'service-requests': {
+    href: expertHubPaths.internalServiceRequests,
+    icon: 'note-add',
+    copy: (links) => [links.serviceRequestsTitle, links.serviceRequestsDesc],
+  },
+  assignments: {
+    href: expertHubPaths.internalAssignments,
+    icon: 'task-01',
+    copy: (links) => [links.assignmentsTitle, links.assignmentsDesc],
+  },
+  submissions: {
+    href: expertHubPaths.internalSubmissions,
+    icon: 'note-done',
+    copy: (links) => [links.submissionsTitle, links.submissionsDesc],
+  },
+  agreements: {
+    href: expertHubPaths.internalAgreements,
+    icon: 'task-done-01',
+    copy: (links) => [links.agreementsTitle, links.agreementsDesc],
+  },
+  trainers: {
+    href: expertHubPaths.internalTrainers,
+    icon: 'search-list-01',
+    copy: (links) => [links.trainersTitle, links.trainersDesc],
+  },
+  directory: {
+    href: expertHubPaths.directory,
+    icon: 'co-present',
+    copy: (links) => [links.directoryTitle, links.directoryDesc],
+  },
+};
+
+/**
+ * «روابط سريعة» — the design's seven pages, each shown only when the API says
+ * this caller's features open it (`DashboardDto.quickLinks`), so no link leads
+ * to a 403. Nothing renders when none is open.
+ */
+export function QuickLinks({
+  ids,
+  content,
+}: {
+  readonly ids: readonly DashboardQuickLinkId[];
+  readonly content: InternalContent;
+}) {
+  const links = content.dashboard.quickLinks;
+  if (ids.length === 0) {
+    return null;
+  }
+  return (
+    <Panel title={links.heading} icon="dashboard-square-01">
+      <ul className={styles.quickLinks} aria-label={links.heading}>
+        {ids.map((id) => {
+          const link = QUICK_LINKS[id];
+          const [title, description] = link.copy(links);
+          return (
+            <li key={id}>
+              <a className={styles.quickLink} href={link.href}>
+                <IconTile icon={link.icon} />
+                <span className={styles.quickText}>
+                  <span className={styles.quickTitle}>{title}</span>
+                  <span className={styles.quickDesc}>{description}</span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
     </Panel>
   );
 }

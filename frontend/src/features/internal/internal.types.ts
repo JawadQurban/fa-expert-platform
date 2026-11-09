@@ -149,7 +149,21 @@ export interface DashboardDto {
   readonly rescheduleRequests: readonly DashboardRescheduleDto[];
   /** BUG-047 — declined offers on the requests the caller can see, newest first. */
   readonly declinedOffers: readonly DashboardDeclinedOfferDto[];
+  /**
+   * SR-Home-v2 «روابط سريعة» (P-395) — the pages this caller's features open,
+   * decided by the API from the same checks the pages' endpoints make.
+   */
+  readonly quickLinks: readonly DashboardQuickLinkId[];
 }
+
+export type DashboardQuickLinkId =
+  | 'inbox'
+  | 'service-requests'
+  | 'assignments'
+  | 'submissions'
+  | 'agreements'
+  | 'trainers'
+  | 'directory';
 
 /**
  * A trainer declined an assignment offer (J-18/F2, BUG-047). `next-candidate`:

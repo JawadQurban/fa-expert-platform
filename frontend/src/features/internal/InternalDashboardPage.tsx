@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loading } from '@ds/composite';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyState, Loading } from '@ds/composite';
+import { Icon } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -14,7 +15,7 @@ import type { DashboardDto, DashboardMetricDto, DashboardMetricId } from './inte
 import { MetricTile } from './components/MetricTile';
 import { SlaPerformance } from './components/SlaPerformance';
 import { StageDistribution } from './components/StageDistribution';
-import { DashboardWorkQueue } from './components/DashboardWorkQueue';
+import { AwaitingScreening, QuickLinks, RecentApplications } from './components/DashboardWorkQueue';
 import { InterviewAgenda, RescheduleRequests } from './components/InterviewAgenda';
 import { DeclinedOffers } from './components/DeclinedOffers';
 import styles from './InternalDashboardPage.module.css';
@@ -31,18 +32,20 @@ import { formatNumber } from '../../shared/formatting';
  * state created (`§7`). Consumes **only** `internalService` (mock now, Expert Hub
  * API later).
  *
- * Composition (SR-Home-v2): the brand page hero — eyebrow, greeting, the open
- * summary and the five P-22 metric tiles as one joined strip — then a
- * two-column grid. The main column leads with «بانتظار إجرائك» (reschedules
- * waiting and declined offers, shown only when there are some), the filterable
- * work queue (the staff inbox peek, getInbox) and deadline performance as a
- * table; the side column holds stage distribution and the interviews ahead.
- * Metrics are derived counts; the management KPI set stays deferred
- * (`DM-GAP-09`/`G13`), charting too (`G9`).
+ * Composition (SR-Home-v2, P-395): the brand page hero — eyebrow, greeting,
+ * the open summary and the five P-22 metric tiles as one joined strip — then a
+ * two-column grid. The main column leads with the fixed «بانتظار إجرائك» queue
+ * (applications awaiting screening, reschedules waiting, declined offers) and
+ * deadline performance as a table; the side column holds stage distribution,
+ * the interviews ahead, «أحدث الطلبات» and «روابط سريعة» — each link only when
+ * the API says the caller's features open its page. Metrics are derived
+ * counts; the management KPI set stays deferred (`DM-GAP-09`/`G13`),
+ * charting too (`G9`).
  *
- * ⚠️ Owner decision (redesign plan, SR-Home): the filterable queue is kept, the
- * delta stays on the intake tile only, and the design's «روابط سريعة» are not
- * shown — they would duplicate the role-scoped header navigation.
+ * ⚠️ The week-on-week change shows only where the API gives a previous-period
+ * value: the intake tile (`submissionDelta`). The other four tiles are queue
+ * sizes, and the data keeps no status history to say what a queue held a week
+ * ago — a delta there would be invented, so they carry none.
  *
  * ⚠️ The head no longer offers «ترشيح متقدم» (J-02 internal nomination): with no
  * backend behind it, it opened the self-service form, which files under the
@@ -148,8 +151,14 @@ export default function InternalDashboardPage() {
         })
       : null;
 
-  const hasActions =
-    data != null && (data.rescheduleRequests.length > 0 || data.declinedOffers.length > 0);
+  /** How many applications «بانتظار الفرز» lists; null until it has loaded. */
+  const [awaitingCount, setAwaitingCount] = useState<number | null>(null);
+  const onAwaitingCount = useCallback((count: number) => setAwaitingCount(count), []);
+  const nothingWaiting =
+    data != null &&
+    awaitingCount === 0 &&
+    data.rescheduleRequests.length === 0 &&
+    data.declinedOffers.length === 0;
 
   return (
     <WorkspacePage labelledBy="eh-dashboard-title">
@@ -171,9 +180,10 @@ export default function InternalDashboardPage() {
                     value={formatCount(metric.value, locale)}
                     label={dashboard.metrics[metric.id]}
                     href={metricHref(metric)}
-                    // ⚠️ Only the intake tile carries it. The delta measures
-                    // applications ARRIVING; hanging it off «قيد الفرز» would
-                    // read as a change in that queue, which it is not.
+                    // ⚠️ Only the intake tile carries it: `submissionDelta`
+                    // is the one previous-period value the API has. The other
+                    // tiles are queue sizes with no stored history (P-395:
+                    // never invent a delta).
                     delta={
                       metric.id === 'awaiting-screening'
                         ? deltaLabel(data.submissionDelta, dashboard, locale)
@@ -200,22 +210,24 @@ export default function InternalDashboardPage() {
       ) : (
         <div className={styles.working}>
           <div className={styles.primary}>
-            {/* BUG-029 / BUG-047 — what is waiting on staff: reschedule
-                requests, then declined offers and where the seat went. */}
-            {hasActions && (
-              <Panel title={dashboard.actionQueue.heading} icon="task-01" flush>
-                <RescheduleRequests
-                  reschedules={data.rescheduleRequests}
-                  content={content}
-                  locale={locale}
+            {/* SR-Home-v2 «بانتظار إجرائك» — a fixed queue: applications
+                awaiting screening, then reschedule requests (BUG-029) and
+                declined offers with where the seat went (BUG-047). */}
+            <Panel title={dashboard.actionQueue.heading} icon="task-01" flush>
+              <AwaitingScreening content={content} locale={locale} onCount={onAwaitingCount} />
+              <RescheduleRequests
+                reschedules={data.rescheduleRequests}
+                content={content}
+                locale={locale}
+              />
+              <DeclinedOffers rows={data.declinedOffers} content={content} locale={locale} />
+              {nothingWaiting && (
+                <EmptyState
+                  icon={<Icon name="task-done-01" size="featured" tone="primary" decorative />}
+                  title={dashboard.actionQueue.empty}
                 />
-                <DeclinedOffers rows={data.declinedOffers} content={content} locale={locale} />
-              </Panel>
-            )}
-
-            {/* Work queue — a filterable peek into the staff inbox (getInbox),
-                with the same rows + per-row "open" action as EH-INT-02. */}
-            <DashboardWorkQueue content={content} locale={locale} />
+              )}
+            </Panel>
 
             <Panel title={dashboard.sla.heading} icon="dashboard-speed-01">
               <SlaPerformance rows={data.sla} content={content} locale={locale} />
@@ -232,6 +244,8 @@ export default function InternalDashboardPage() {
               content={content}
               locale={locale}
             />
+            <RecentApplications rows={data.recent} content={content} locale={locale} />
+            <QuickLinks ids={data.quickLinks} content={content} />
           </div>
         </div>
       )}

@@ -286,6 +286,16 @@ export function createMockInternalProvider(
               nextTrainerName: 'م. نورة السبيعي',
             },
           ],
+          // The server decides these per caller; the mock opens every page.
+          quickLinks: [
+            'inbox',
+            'service-requests',
+            'assignments',
+            'submissions',
+            'agreements',
+            'trainers',
+            'directory',
+          ],
           distribution: [
             { status: 'under-review', count: 4, percent: 50 },
 
