@@ -916,9 +916,27 @@ export default function AssignmentMatchingPage() {
         >
           {/* F4/AC-3 — zero approvals restarts the cycle (J-19). */}
           {isFullRejection(pool.members) ? (
-            <Alert tone="error" surface="tinted" role="status" title={copy.fullRejectionTitle}>
-              {copy.fullRejectionBody}
-            </Alert>
+            <>
+              <Alert tone="error" surface="tinted" role="status" title={copy.fullRejectionTitle}>
+                {copy.fullRejectionBody}
+              </Alert>
+              {/* AS-Pool-Rejected «إعادة المطابقة» (P-395) — re-routing is per
+                  slot (`P-95`), so each slot the API names gets its own way in. */}
+              {viewer.canMatch && requestId != null && (pool.reRoutingSlots ?? []).length > 0 && (
+                <div className={styles.actions}>
+                  {(pool.reRoutingSlots ?? []).map((slot, _index, slots) => (
+                    <Button
+                      key={slot}
+                      variant="primary"
+                      size="md"
+                      href={expertHubPaths.internalSlotReRouting(requestId, slot)}
+                    >
+                      {slots.length === 1 ? copy.reMatch : copy.reMatchSlot(slot)}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
             <ul className={styles.tiles}>
               {[

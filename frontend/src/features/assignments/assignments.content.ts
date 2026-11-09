@@ -256,6 +256,9 @@ export interface AssignmentsContent {
     readonly backups: string;
     readonly fullRejectionTitle: string;
     readonly fullRejectionBody: string;
+    /** AS-Pool-Rejected «إعادة المطابقة» — to the slot's re-routing (P-395). */
+    readonly reMatch: string;
+    readonly reMatchSlot: (slot: number) => string;
     readonly errors: Readonly<
       Record<'pool-size-wrong' | 'decisions-incomplete' | 'ranking-mismatch', string>
     >;
@@ -541,6 +544,8 @@ const ar: AssignmentsContent = {
     fullRejectionTitle: 'رُفضت القائمة بالكامل',
     fullRejectionBody:
       'فُتحت دورة إعادة توجيه للفتحة (J-19): شغّل المطابقة من جديد لبناء قائمة مرشحين جديدة.',
+    reMatch: 'إعادة المطابقة',
+    reMatchSlot: (slot) => `إعادة المطابقة للمقعد ${fmtAr(slot)}`,
     errors: {
       'pool-size-wrong': 'عدد المرشحين يجب أن يكون ثلاثة لكل احتياج بالضبط — لا أقل ولا أكثر.',
       'decisions-incomplete': 'يجب اتخاذ قرار لكل مرشح في القائمة.',
@@ -826,6 +831,8 @@ const en: AssignmentsContent = {
     fullRejectionTitle: 'The whole list was rejected',
     fullRejectionBody:
       'A re-routing cycle is open for the slot (J-19): run matching again to build a new candidate list.',
+    reMatch: 'Re-run matching',
+    reMatchSlot: (slot) => `Re-run matching for slot ${slot}`,
     errors: {
       'pool-size-wrong':
         'The list must hold exactly three candidates per person needed — no fewer, no more.',

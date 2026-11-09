@@ -224,6 +224,8 @@ const NOT_BUILT: CandidatePoolDto = {
   sentAt: null,
   requiredHeadcount: RE_MATCH_HEADCOUNT,
   returnedToMatching: false,
+  // Slot-scoped: already on its slot, so it names no other (P-395).
+  reRoutingSlots: [],
 };
 
 export interface MockReRoutingProviderOptions {
@@ -453,6 +455,8 @@ export function createMockReRoutingProvider(
         sentAt: now,
         requiredHeadcount: RE_MATCH_HEADCOUNT,
         returnedToMatching: false,
+        // Slot-scoped: already on its slot, so it names no other (P-395).
+        reRoutingSlots: [],
       };
       return { ok: true, value: pool };
     },

@@ -400,6 +400,27 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     expect(sent[0].preferenceOrder).toEqual([second, first]);
   });
 
+  it('AS-Pool-Rejected (P-395): a whole list rejected links each slot the API names to its re-routing', async () => {
+    const { user } = await renderMatching();
+    await runAndSelect(user, 6);
+    await user.click(screen.getByRole('button', { name: copy.sendPool }));
+    await screen.findByText(copy.decisionHeading);
+    for (const reject of screen.getAllByRole('button', { name: copy.reject })) {
+      await user.click(reject);
+    }
+    await user.click(screen.getByRole('button', { name: copy.submitDecision }));
+    expect(await screen.findByText(copy.fullRejectionTitle)).toBeInTheDocument();
+    // The seeded request needs two people: two slots, one way in each.
+    expect(screen.getByRole('link', { name: copy.reMatchSlot(1) })).toHaveAttribute(
+      'href',
+      expertHubPaths.internalSlotReRouting(REQUEST, 1)
+    );
+    expect(screen.getByRole('link', { name: copy.reMatchSlot(2) })).toHaveAttribute(
+      'href',
+      expertHubPaths.internalSlotReRouting(REQUEST, 2)
+    );
+  });
+
   it('sends focus to the outcome after deciding, not back up to the page title', async () => {
     const { user } = await renderMatching();
     await runAndSelect(user, 6);

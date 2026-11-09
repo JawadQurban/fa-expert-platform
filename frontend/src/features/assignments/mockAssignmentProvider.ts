@@ -1026,23 +1026,26 @@ export function createMockAssignmentProvider(
         };
       });
 
-      const decided: CandidatePoolDto = { ...pool, status: 'decided', members };
+      // F4/AC-3 vs AC-4 — zero approvals restarts the cycle (J-19); at least one
+      // approval moves the top-ranked forward per slot (J-18).
+      const anyApproved = members.some((member) => member.decision === 'approved');
+      const decided: CandidatePoolDto = {
+        ...pool,
+        status: 'decided',
+        members,
+        // Every slot this pool was for ran out (the API serves the real ones).
+        reRoutingSlots: anyApproved
+          ? []
+          : Array.from({ length: pool.requiredHeadcount }, (_value, index) => index + 1),
+      };
       pools.set(requestId, decided);
 
-      // F4/AC-3 vs AC-4 — zero approvals restarts the cycle (J-19); at least one
-      // approval moves the top-ranked forward per slot (J-18). The request's
-      // status is the visible half of that decision.
-      const anyApproved = members.some((member) => member.decision === 'approved');
+      // As the API does: the request stays `nominated` and the pool stays
+      // decided — on a full rejection every slot ran out, and J-19 re-routes
+      // each one from its own page («إعادة المطابقة», P-395).
       requests = requests.map((candidate) =>
-        candidate.requestId === requestId
-          ? { ...candidate, status: anyApproved ? 'nominated' : 'matching' }
-          : candidate
+        candidate.requestId === requestId ? { ...candidate, status: 'nominated' } : candidate
       );
-      if (!anyApproved) {
-        // The cycle restarts: the pool is cleared so a new one can be built.
-        pools.set(requestId, emptyPool(request.requiredHeadcount));
-        return { ok: true, value: pools.get(requestId) as CandidatePoolDto };
-      }
       return { ok: true, value: decided };
     },
   };
