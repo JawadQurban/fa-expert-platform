@@ -102,6 +102,20 @@ The history before this repository existed is in
 
 ### Changed
 
+- **Every screen follows the 2026-10-28 redesign (branch `redesign/expert-hub-shared`
+  and seven module branches).** The design pack and the plan are in
+  `docs/inputs/redesign-2026-10-28/expert-hub-new-desgin/` (`redesign-plan.md`).
+  Shared pieces were restyled once: a brand page hero (`PageHead tone="brand"`)
+  and record hero (`RecordHead tone="brand"`), card-style `Panel`, result cards
+  for `SystemMessage` and `PageLoadError` (with a `warning` kind and an in-page
+  variant), icons and a user band in the header menus, a filter-chip band, and two
+  new pieces, `SectionTabs` (route-link area navigation) and `NoteList`. The
+  footer now carries the Academy site's own link set (programs, certificates,
+  events, procurement, user guide, testing centres, FAQ, and all six policies)
+  with the map link for the address. Business logic, API calls, permissions and
+  routes are unchanged; the design's colours missing from FADS use interim
+  tokens listed as gaps G1–G19 in the plan.
+
 - **A trainer FAST drops from a plan is put back, and a change of session
   times is a reschedule (`P-374`).** Every hour Expert Hub now checks that each
   trainer it placed on a FAST plan is still on it; if FAST removed them (it does
@@ -180,6 +194,9 @@ The history before this repository existed is in
   record, which `BR-0113` forbids. Nothing used F-0105 before.
 
 ### Fixed
+
+- **The footer phone link dials the right number.** It called
+  `+966800101015`, one digit short of the 8001010015 it showed.
 
 - **Each qualification takes its own certificate (`P-394`).** UAT found that with
   two qualifications the second certificate could not be uploaded, and deleting

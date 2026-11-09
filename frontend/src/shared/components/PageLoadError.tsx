@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card, ItemIcon } from '@ds/composite';
 import { Button, Icon, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import styles from './PageLoadError.module.css';
 
@@ -34,6 +35,12 @@ import styles from './PageLoadError.module.css';
 /** Shared by every page, and safe as a constant: only one page renders at a time. */
 const TITLE_ID = 'eh-page-error-title';
 
+const KIND_ICON: Record<NonNullable<PageLoadErrorProps['kind']>, IconName> = {
+  error: 'alert-diamond',
+  warning: 'alert-02',
+  notFound: 'search-remove',
+};
+
 export interface PageLoadErrorProps {
   /** What the page is — becomes the `<h1>`. */
   readonly title: string;
@@ -48,8 +55,11 @@ export interface PageLoadErrorProps {
   readonly size?: 'prose';
   /** A DS `Breadcrumbs`, above the card. */
   readonly breadcrumbs?: ReactNode;
-  /** `notFound` draws a missing record rather than a failure. */
-  readonly kind?: 'error' | 'notFound';
+  /**
+   * `notFound` draws a missing record rather than a failure; `warning` a
+   * service that is unavailable for now rather than broken.
+   */
+  readonly kind?: 'error' | 'notFound' | 'warning';
   /** Render only the card, inside a page that keeps its own head. */
   readonly inPage?: boolean;
 }
@@ -73,9 +83,9 @@ export function PageLoadError({
           className={styles.mark}
           icon={
             <Icon
-              name={kind === 'notFound' ? 'search-remove' : 'alert-diamond'}
+              name={KIND_ICON[kind]}
               size="featured"
-              tone={kind === 'notFound' ? 'neutral' : 'error'}
+              tone={kind === 'notFound' ? 'neutral' : kind}
               decorative
             />
           }
