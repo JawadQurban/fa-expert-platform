@@ -23,8 +23,11 @@ import styles from './AuthPages.module.css';
  * login leaves a session at the STS, so when the real adapter is active this
  * page **auto-starts** the SSO handshake — the STS recognizes the session and
  * returns without showing a second login screen. A user who arrives with no
- * STS session simply sees FAST's own login instead. The button stays as the
- * visible fallback (a blocked redirect, a failed handshake).
+ * STS session simply sees FAST's own login instead. While the redirect is
+ * under way the page shows only the redirecting status (`P-395` reverses the
+ * always-visible button of `P-178`), but a blocked handshake must not strand
+ * the user: if the browser is still here after `REDIRECT_FALLBACK_MS`, or the
+ * handshake fails to start, the sign-in button comes back.
  *
  * While the development placeholder adapter is active (no API/OIDC client
  * configured — `P-168`), nothing auto-starts; the same single button performs
@@ -36,6 +39,13 @@ import styles from './AuthPages.module.css';
  * signing in. Session-expiry: a one-shot flag surfaces a "session expired"
  * notice when the guard bounced an expired session here.
  */
+/**
+ * How long the redirecting status stands alone before the sign-in button
+ * returns as the fallback. A working handshake leaves the page well inside
+ * this; one still here after it has been blocked or has stalled.
+ */
+export const REDIRECT_FALLBACK_MS = 5000;
+
 export default function LoginPage() {
   const { locale } = useLocale();
   const c = getShellContent(locale).login;
@@ -56,13 +66,26 @@ export default function LoginPage() {
    * dev build) in by merely rendering the page.
    */
   const attemptedAutoSso = useRef(false);
+  // The placeholder never redirects on its own, so its button is always shown.
+  const [redirectStalled, setRedirectStalled] = useState(false);
   useEffect(() => {
     if (isPlaceholderAuth || isAuthenticated || attemptedAutoSso.current) {
       return;
     }
     attemptedAutoSso.current = true;
-    void startSso(returnUrl);
+    // A handshake that cannot even start is a stall: show the fallback now.
+    startSso(returnUrl).catch(() => setRedirectStalled(true));
   }, [isPlaceholderAuth, isAuthenticated, startSso, returnUrl]);
+
+  useEffect(() => {
+    if (isPlaceholderAuth || redirectStalled) {
+      return;
+    }
+    const timer = window.setTimeout(() => setRedirectStalled(true), REDIRECT_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [isPlaceholderAuth, redirectStalled]);
+
+  const showSsoButton = isPlaceholderAuth || redirectStalled;
 
   // Already signed in? Skip the login page and go to the return target.
   if (isAuthenticated) {
@@ -70,9 +93,9 @@ export default function LoginPage() {
   }
 
   // `PUB-Login-v2` split card: the side panel names the page, the main panel
-  // holds the notices and the one sign-in action. P-178: the SSO button stays
-  // under the redirecting status as the visible fallback (the design drops it
-  // while redirecting; that ruling is kept).
+  // holds the notices and the one sign-in action. `PUB-Login-Redirecting-v2`:
+  // the status stands alone while redirecting, and the button returns only
+  // once the redirect has stalled (P-395).
   return (
     <Section aria-labelledby="eh-login-title">
       <Container>
@@ -105,15 +128,17 @@ export default function LoginPage() {
               </div>
             )}
 
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              iconStart={<Icon name="login-01" size="md" decorative />}
-              onClick={() => void startSso(returnUrl)}
-            >
-              {c.ssoButtonLabel}
-            </Button>
+            {showSsoButton && (
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                iconStart={<Icon name="login-01" size="md" decorative />}
+                onClick={() => void startSso(returnUrl)}
+              >
+                {c.ssoButtonLabel}
+              </Button>
+            )}
 
             {isPlaceholderAuth && (
               <p className={styles.note}>
