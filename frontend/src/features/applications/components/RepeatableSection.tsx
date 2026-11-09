@@ -18,6 +18,7 @@ import {
   entryTitle,
   isRuleRequired,
   ruleLabel,
+  sectionTitle,
   visibleSectionFields,
 } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
@@ -96,141 +97,194 @@ export function RepeatableSection({
 }) {
   const minEntries = section.repeatable?.minEntries ?? 0;
   const entryRules = entryAttachmentRules(schema, section.id, services);
+  const sectionHeadingId = `eh-group-title-${section.id}`;
+  const entryIds = new Set(entries.map((entry) => entry.entryId));
+  const hasErrors = Object.keys(errors).some((key) => {
+    const [head, tail] = key.split('::');
+    return entryIds.has(head) || (tail != null && entryIds.has(tail));
+  });
 
+  /*
+   * P-395 — a step can hold more than one section (the certificates share
+   * the qualifications step), so the section is a labelled field group with
+   * its own header (`.v2-fgroup`): its name, and whether it is required.
+   */
   return (
-    <div className={styles.group}>
-      {entries.length === 0 && (
-        <Typography as="p" variant="text-md" color="muted" className={styles.empty}>
-          {content.repeatable.empty}
-        </Typography>
-      )}
-
-      {entries.map((entry, index) => {
-        const title = entryTitle(section, locale, index);
-        const headingId = `eh-entry-title-${entry.entryId}`;
-        return (
-          <Card
-            key={entry.entryId}
-            // `as="div"`, not the Card's default `<article>`: ARIA-in-HTML does
-            // not allow `role="group"` on an article, and axe is right to say
-            // so. The card styling is unchanged.
-            as="div"
-            effect="stroke"
-            role="group"
-            aria-labelledby={headingId}
-            className={styles.entry}
+    <Card
+      // `as="div"`: ARIA-in-HTML does not allow `role="group"` on an article.
+      as="div"
+      effect="stroke"
+      role="group"
+      aria-labelledby={sectionHeadingId}
+      className={styles.section}
+      data-invalid={hasErrors || undefined}
+    >
+      <div className={styles.frame}>
+        <div className={styles.sectionHeader}>
+          <IconTile
+            icon={hasErrors ? 'alert-circle' : 'note-01'}
+            tone={hasErrors ? 'error' : 'primary'}
+          />
+          <Typography
+            as="h3"
+            id={sectionHeadingId}
+            variant="text-lg"
+            weight="bold"
+            className={styles.sectionTitle}
           >
-            <div className={styles.frame}>
-              <div className={styles.entryHeader}>
-                <IconTile icon="note-01" />
-                <Typography
-                  as="h3"
-                  id={headingId}
-                  variant="text-md"
-                  weight="bold"
-                  className={styles.entryTitle}
-                >
-                  {title}
-                </Typography>
-                {entries.length > minEntries && (
-                  <Button
-                    variant="tertiary"
-                    size="sm"
-                    onClick={() => onRemove(entry.entryId)}
-                    aria-label={content.repeatable.removeLabel(title)}
-                  >
-                    {content.repeatable.remove}
-                  </Button>
-                )}
-              </div>
+            {sectionTitle(section, locale)}
+          </Typography>
+          {hasErrors ? (
+            <Tag variant="error" size="sm">
+              {content.fieldGroup.needsFix}
+            </Tag>
+          ) : (
+            <Tag variant={minEntries > 0 ? 'warning' : 'neutral'} size="sm">
+              {minEntries > 0
+                ? content.attachmentsStep.requiredTag
+                : content.attachmentsStep.optionalTag}
+            </Tag>
+          )}
+        </div>
+        <div className={styles.group}>
+          {entries.length === 0 && (
+            <Typography as="p" variant="text-md" color="muted" className={styles.empty}>
+              {content.repeatable.empty}
+            </Typography>
+          )}
 
-              <div id={`eh-entry-fields-${entry.entryId}`} className={styles.fields}>
-                {visibleSectionFields(schema, section.id, services, entry.values).map((field) => (
-                  <div
-                    key={field.id}
-                    className={styles.cell}
-                    data-wide={isWideField(field) || undefined}
-                  >
-                    <DynamicFieldRenderer
-                      field={field}
-                      domId={`eh-field-${entryFieldKey(entry.entryId, field.id)}`}
-                      value={entry.values[field.id]}
-                      values={entry.values}
-                      error={errors[entryFieldKey(entry.entryId, field.id)]}
-                      services={services}
-                      locale={locale}
-                      content={content}
-                      onChange={(fieldId, value) => onChange(entry.entryId, fieldId, value)}
-                      onBlur={(fieldId) => onBlur?.(entry.entryId, fieldId)}
-                    />
-                  </div>
-                ))}
-
-                {entryRules.map((rule) => {
-                  const required = isRuleRequired(rule, services);
-                  const key = `${rule.id}::${entry.entryId}`;
-                  const failed = (files[key] ?? []).some((file) => file.status === 'error');
-                  return (
-                    <div
-                      key={rule.id}
-                      id={`eh-field-attachment-${key}`}
-                      className={styles.rule}
-                      data-invalid={failed || undefined}
+          {entries.map((entry, index) => {
+            const title = entryTitle(section, locale, index);
+            const headingId = `eh-entry-title-${entry.entryId}`;
+            return (
+              <Card
+                key={entry.entryId}
+                // `as="div"`, not the Card's default `<article>`: ARIA-in-HTML does
+                // not allow `role="group"` on an article, and axe is right to say
+                // so. The card styling is unchanged.
+                as="div"
+                effect="stroke"
+                role="group"
+                aria-labelledby={headingId}
+                className={styles.entry}
+              >
+                <div className={styles.frame}>
+                  <div className={styles.entryHeader}>
+                    <IconTile icon="note-01" />
+                    <Typography
+                      as="h4"
+                      id={headingId}
+                      variant="text-md"
+                      weight="bold"
+                      className={styles.entryTitle}
                     >
-                      <div className={styles.ruleHeader}>
-                        <IconTile icon="upload-01" tone={failed ? 'error' : 'primary'} />
-                        <Typography
-                          as="h4"
-                          variant="text-sm"
-                          weight="bold"
-                          className={styles.ruleTitle}
-                        >
-                          {`${ruleLabel(rule, locale)} — ${title}`}
-                        </Typography>
-                        <Tag variant={required ? 'warning' : 'neutral'} size="xs">
-                          {required
-                            ? content.attachmentsStep.requiredTag
-                            : content.attachmentsStep.optionalTag}
-                        </Tag>
-                      </div>
-                      <FileUploader
-                        label={`${ruleLabel(rule, locale)} — ${title}`}
-                        hint={content.attachmentsStep.hint(
-                          rule.acceptedFormats.join(locale === 'ar' ? '، ' : ', '),
-                          rule.maxSizeMb,
-                          rule.maxCount
-                        )}
-                        accept={rule.acceptedFormats.map((format) => `.${format}`).join(',')}
-                        multiple={rule.maxCount > 1}
-                        variant={rule.maxCount > 1 ? 'multiple' : 'single'}
-                        requiredField={required}
-                        files={[...(files[key] ?? [])]}
-                        onFilesSelected={(selected) => onSelectFiles(rule, entry.entryId, selected)}
-                        onRemove={(fileId) => onRemoveFile(rule.id, entry.entryId, fileId)}
-                        browseLabel={content.attachmentsStep.browseLabel}
-                        removeLabel={content.attachmentsStep.removeLabel}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </Card>
-        );
-      })}
+                      {title}
+                    </Typography>
+                    {entries.length > minEntries && (
+                      <Button
+                        variant="tertiary"
+                        size="sm"
+                        onClick={() => onRemove(entry.entryId)}
+                        aria-label={content.repeatable.removeLabel(title)}
+                      >
+                        {content.repeatable.remove}
+                      </Button>
+                    )}
+                  </div>
 
-      {/* The add control as a full-width dashed row (`.v2-addrow`). */}
-      <div id={`eh-add-${section.id}`} className={styles.add}>
-        <Button
-          variant="tertiary"
-          size="lg"
-          fullWidth
-          onClick={onAdd}
-          iconStart={<Icon name="add-01" size="sm" tone="inherit" decorative />}
-        >
-          {addEntryLabel(section, locale)}
-        </Button>
+                  <div id={`eh-entry-fields-${entry.entryId}`} className={styles.fields}>
+                    {visibleSectionFields(schema, section.id, services, entry.values).map(
+                      (field) => (
+                        <div
+                          key={field.id}
+                          className={styles.cell}
+                          data-wide={isWideField(field) || undefined}
+                        >
+                          <DynamicFieldRenderer
+                            field={field}
+                            domId={`eh-field-${entryFieldKey(entry.entryId, field.id)}`}
+                            value={entry.values[field.id]}
+                            values={entry.values}
+                            error={errors[entryFieldKey(entry.entryId, field.id)]}
+                            services={services}
+                            locale={locale}
+                            content={content}
+                            onChange={(fieldId, value) => onChange(entry.entryId, fieldId, value)}
+                            onBlur={(fieldId) => onBlur?.(entry.entryId, fieldId)}
+                          />
+                        </div>
+                      )
+                    )}
+
+                    {entryRules.map((rule) => {
+                      const required = isRuleRequired(rule, services);
+                      const key = `${rule.id}::${entry.entryId}`;
+                      const failed = (files[key] ?? []).some((file) => file.status === 'error');
+                      return (
+                        <div
+                          key={rule.id}
+                          id={`eh-field-attachment-${key}`}
+                          className={styles.rule}
+                          data-invalid={failed || undefined}
+                        >
+                          <div className={styles.ruleHeader}>
+                            <IconTile icon="upload-01" tone={failed ? 'error' : 'primary'} />
+                            <Typography
+                              as="h5"
+                              variant="text-sm"
+                              weight="bold"
+                              className={styles.ruleTitle}
+                            >
+                              {`${ruleLabel(rule, locale)} — ${title}`}
+                            </Typography>
+                            <Tag variant={required ? 'warning' : 'neutral'} size="xs">
+                              {required
+                                ? content.attachmentsStep.requiredTag
+                                : content.attachmentsStep.optionalTag}
+                            </Tag>
+                          </div>
+                          <FileUploader
+                            label={`${ruleLabel(rule, locale)} — ${title}`}
+                            hint={content.attachmentsStep.hint(
+                              rule.acceptedFormats.join(locale === 'ar' ? '، ' : ', '),
+                              rule.maxSizeMb,
+                              rule.maxCount
+                            )}
+                            accept={rule.acceptedFormats.map((format) => `.${format}`).join(',')}
+                            multiple={rule.maxCount > 1}
+                            variant={rule.maxCount > 1 ? 'multiple' : 'single'}
+                            requiredField={required}
+                            files={[...(files[key] ?? [])]}
+                            onFilesSelected={(selected) =>
+                              onSelectFiles(rule, entry.entryId, selected)
+                            }
+                            onRemove={(fileId) => onRemoveFile(rule.id, entry.entryId, fileId)}
+                            browseLabel={content.attachmentsStep.browseLabel}
+                            removeLabel={content.attachmentsStep.removeLabel}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+
+          {/* The add control as a full-width dashed row (`.v2-addrow`). */}
+          <div id={`eh-add-${section.id}`} className={styles.add}>
+            <Button
+              variant="tertiary"
+              size="lg"
+              fullWidth
+              onClick={onAdd}
+              iconStart={<Icon name="add-01" size="sm" tone="inherit" decorative />}
+            >
+              {addEntryLabel(section, locale)}
+            </Button>
+          </div>
+        </div>
       </div>
-    </div>
+    </Card>
   );
 }

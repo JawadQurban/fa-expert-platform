@@ -163,7 +163,16 @@ async function fillCertifications() {
   /* nothing to fill */
 }
 
-async function fillExperience(user: UserEvent) {
+/** P-395 — the CV is asked on the experience step, above the roles. */
+async function uploadCv(user: UserEvent, container: HTMLElement, name = 'cv.pdf') {
+  await user.upload(fileInputFor(container, 'cv'), pdf(name));
+  expect(await screen.findByText(name)).toBeInTheDocument();
+}
+
+async function fillExperience(user: UserEvent, container?: HTMLElement) {
+  if (container != null) {
+    await uploadCv(user, container);
+  }
   setText(/المسمى الوظيفي/, 'مستشار مالي');
   setText(/جهة العمل/, 'الأكاديمية المالية');
   await pickToday(user, /تاريخ البدء/);
@@ -203,12 +212,20 @@ async function fillAvailability(user: UserEvent) {
   await ensureChecked(user, 'ورش عمل مكثفة');
 }
 
+/** P-395 — the certificates share the qualifications step (7 steps, not 9). */
+const QUALIFICATIONS = 'المؤهلات العلمية والشهادات المهنية';
+
 /** The section steps, in the order the schema puts them. */
 const SECTION_STEPS: readonly [string, (u: UserEvent, c: HTMLElement) => Promise<void>][] = [
   ['المعلومات الأساسية', (u) => fillPersonal(u)],
-  ['المؤهلات العلمية', (u, c) => fillEducation(u, c)],
-  ['الشهادات المهنية', () => fillCertifications()],
-  ['الخبرة العملية', (u) => fillExperience(u)],
+  [
+    QUALIFICATIONS,
+    async (u, c) => {
+      await fillEducation(u, c);
+      await fillCertifications();
+    },
+  ],
+  ['الخبرة العملية', (u, c) => fillExperience(u, c)],
   ['الخبرة التدريبية والمحتوى', (u) => fillTraining(u)],
   ['الجاهزية والإتاحة', (u) => fillAvailability(u)],
 ];
@@ -229,14 +246,9 @@ async function walkTo(user: UserEvent, container: HTMLElement, target?: string) 
 async function completeToReview(user: UserEvent, container: HTMLElement) {
   await selectService(user, 'مدرب');
   await next(user);
+  // P-395 — no attachments step: the CV was uploaded on the experience step,
+  // the certificates inside their entries, the photo (optional) on step 2.
   await walkTo(user, container);
-
-  // Attachments: the CV is the one application-level file still required; the
-  // certificates moved inside their entries, the photo stays Optional.
-  await screen.findByText(content.attachmentsStep.intro);
-  await user.upload(fileInputFor(container, 'cv'), pdf('cv.pdf'));
-  expect(await screen.findByText('cv.pdf')).toBeInTheDocument();
-  await next(user);
   await screen.findByText(content.review.intro);
 }
 
@@ -286,7 +298,7 @@ describe('EH-TP-05 — New Application', () => {
     // …the textarea on the (repeatable) experience step…
     await walkTo(user, container, 'الخبرة العملية');
     expect(screen.getByLabelText(/المسؤوليات/)).toHaveValue('مسؤولية محفوظة في المسودة.');
-    await fillExperience(user);
+    await fillExperience(user, container);
     await next(user);
     // …and the multi-select on the training step.
     await stepHeading('الخبرة التدريبية والمحتوى');
@@ -340,7 +352,7 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container, 'المؤهلات العلمية');
+    await walkTo(user, container, QUALIFICATIONS);
     const entry = (id: string) => container.querySelector(`[id="eh-field-education-1::${id}"]`);
     expect(entry('specializationOther')).toBeNull();
     await user.click(entry('specializationDetail')!.querySelector('button')!);
@@ -379,11 +391,6 @@ describe('EH-TP-05 — New Application', () => {
     await user.click(screen.getByRole('button', { name: 'إزالة جدة' }));
     await pickOption(user, /المدن المتاح/, 'الدمام');
     await expectNoA11yViolations(container);
-    await next(user);
-
-    await screen.findByText(content.attachmentsStep.intro);
-    await user.upload(fileInputFor(container, 'cv'), pdf('cv.pdf'));
-    expect(await screen.findByText('cv.pdf')).toBeInTheDocument();
     await next(user);
     await screen.findByText(content.review.intro);
     // Names, never `city-1` or `fast:…`; «أخرى» reads as what was written.
@@ -509,8 +516,7 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container);
-    await screen.findByText(content.attachmentsStep.intro);
+    await walkTo(user, container, 'الخبرة العملية');
 
     // A permissive userEvent instance bypasses the input's `accept` filter —
     // the page must still validate the format defensively (`BR-0106`).
@@ -560,8 +566,7 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderPage();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container);
-    await screen.findByText(content.attachmentsStep.intro);
+    await walkTo(user, container, 'الخبرة العملية');
 
     await user.upload(fileInputFor(container, 'cv'), pdf('cv.pdf'));
     expect(
@@ -579,8 +584,7 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderPage();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container);
-    await screen.findByText(content.attachmentsStep.intro);
+    await walkTo(user, container, 'الخبرة العملية');
 
     await user.upload(fileInputFor(container, 'cv'), pdf('cv.pdf'));
     await user.click(
@@ -631,42 +635,49 @@ describe('EH-TP-05 — New Application', () => {
     ).toBeInTheDocument();
   });
 
-  it('derives one step per schema section — nine steps, in schema order', async () => {
-    const { user } = await renderFresh();
+  it('lays the schema sections out as the design’s seven steps, in schema order', async () => {
+    const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     // The stepper is the derived list, not a hardcoded one.
     const steps = screen.getByRole('list', { name: content.stepperLabel }).querySelectorAll('li');
     // `<marker><label><description>`; a section step takes its name from the
     // schema and carries no description of its own.
+    // P-395: the certificates share the qualifications step, and every
+    // application-level upload has a home section, so there is no attachments step.
     expect([...steps].map((item) => item.textContent)).toEqual([
       `1${content.steps.services}${content.stepDescriptions.services}`,
       '2المعلومات الأساسية',
-      '3المؤهلات العلمية',
-      '4الشهادات المهنية',
-      '5الخبرة العملية',
-      '6الخبرة التدريبية والمحتوى',
-      '7الجاهزية والإتاحة',
-      `8${content.steps.attachments}${content.stepDescriptions.attachments}`,
-      `9${content.steps.review}${content.stepDescriptions.review}`,
+      `3${QUALIFICATIONS}`,
+      '4الخبرة العملية',
+      '5الخبرة التدريبية والمحتوى',
+      '6الجاهزية والإتاحة',
+      `7${content.steps.review}${content.stepDescriptions.review}`,
     ]);
     // …and each one is its own panel: section 2's fields are not on step 2.
     await next(user);
     await stepHeading('المعلومات الأساسية');
+    expect(screen.getByText(content.stepCounter(2, 7))).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'المؤهل 1' })).not.toBeInTheDocument();
+    // The photo is asked here, with the basic information.
+    expect(container.querySelector('[id="eh-field-attachment-photo"]')).not.toBeNull();
   });
 
-  it('blocks the attachments step while a required attachment is missing', async () => {
+  it('blocks the experience step while the CV it houses is missing', async () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'كاتب أسئلة');
     await next(user);
-    await walkTo(user, container);
-    await screen.findByText(content.attachmentsStep.intro);
+    await walkTo(user, container, 'الخبرة العملية');
+    await fillExperience(user);
     await next(user);
+    await screen.findByText(content.validation.summaryTitle);
+    const summary = document.getElementById('eh-application-error-summary')!;
+    expect(summary.textContent).toContain(content.validation.missingAttachment('السيرة الذاتية'));
+    // Still on the experience step, which the stepper marks…
+    expect(screen.getByRole('heading', { level: 2, name: 'الخبرة العملية' })).toBeInTheDocument();
+    // …and focus went to the upload that is missing.
     expect(
-      await screen.findByText(content.validation.missingAttachment('السيرة الذاتية'))
-    ).toBeInTheDocument();
-    // Still on the attachments step.
-    expect(screen.getByText(content.attachmentsStep.intro)).toBeInTheDocument();
+      document.getElementById('eh-field-attachment-cv')?.contains(document.activeElement)
+    ).toBe(true);
   }, 40000);
 
   it('review shows grouped data; Edit returns to the section; incomplete review blocks submit', async () => {
@@ -827,7 +838,7 @@ describe('EH-TP-05 — New Application', () => {
     await stepHeading('المعلومات الأساسية');
     await fillPersonal(user);
     await next(user);
-    await stepHeading('المؤهلات العلمية');
+    await stepHeading(QUALIFICATIONS);
 
     // Back never gates — only Continue does.
     await back(user);
@@ -847,7 +858,7 @@ describe('EH-TP-05 — New Application', () => {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
     expect(
-      screen.getByRole('button', { name: content.actions.nextStep('المؤهلات العلمية') })
+      screen.getByRole('button', { name: content.actions.nextStep(QUALIFICATIONS) })
     ).toBeInTheDocument();
   });
 
@@ -855,7 +866,7 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container, 'المؤهلات العلمية');
+    await walkTo(user, container, QUALIFICATIONS);
     await next(user);
     expect(await screen.findByText(content.validation.summaryTitle)).toBeInTheDocument();
     const summary = document.getElementById('eh-application-error-summary')!;
@@ -866,7 +877,7 @@ describe('EH-TP-05 — New Application', () => {
     expect(summary.textContent).toContain(
       content.validation.missingAttachment('شهادة التأهيل العلمي')
     );
-    expect(screen.getByRole('heading', { level: 2, name: 'المؤهلات العلمية' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: QUALIFICATIONS })).toBeInTheDocument();
   }, 30000);
 
   /* ── repeatable entries ───────────────────────────────────────────────── */
@@ -875,7 +886,7 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container, 'المؤهلات العلمية');
+    await walkTo(user, container, QUALIFICATIONS);
 
     // `minEntries: 1` — the floor is not removable.
     expect(screen.getByRole('group', { name: 'المؤهل 1' })).toBeInTheDocument();
@@ -911,29 +922,21 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container, 'المؤهلات العلمية');
+    await walkTo(user, container, QUALIFICATIONS);
     await fillQualification(user, container, 'education-1', 'degree-1.pdf');
     await user.click(screen.getByRole('button', { name: '+ إضافة مؤهل' }));
     await fillQualification(user, container, 'education-n1', 'degree-2.pdf');
+    // Zero certificates is a valid answer (PM, 2026-09-18) — same step.
     await next(user);
 
-    await stepHeading('الشهادات المهنية');
-    await next(user); // zero certificates is a valid answer (PM, 2026-09-18)
     await stepHeading('الخبرة العملية');
-    await fillExperience(user);
+    await fillExperience(user, container);
     await next(user);
     await stepHeading('الخبرة التدريبية والمحتوى');
     await fillTraining(user);
     await next(user);
     await stepHeading('الجاهزية والإتاحة');
     await fillAvailability(user);
-    await next(user);
-
-    await screen.findByText(content.attachmentsStep.intro);
-    // The certificates are no longer offered here — they live in their entries.
-    expect(screen.queryByText('شهادة التأهيل العلمي')).not.toBeInTheDocument();
-    await user.upload(fileInputFor(container, 'cv'), pdf('cv.pdf'));
-    expect(await screen.findByText('cv.pdf')).toBeInTheDocument();
     await next(user);
 
     await screen.findByText(content.review.intro);
@@ -974,7 +977,7 @@ describe('EH-TP-05 — New Application', () => {
     });
     const { user, container } = await renderPage();
     await next(user);
-    await walkTo(user, container, 'المؤهلات العلمية');
+    await walkTo(user, container, QUALIFICATIONS);
 
     expect(screen.getByRole('group', { name: 'المؤهل 1' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'المؤهل 2' })).not.toBeInTheDocument();
@@ -996,7 +999,7 @@ describe('EH-TP-05 — New Application', () => {
     const first = await renderPage();
     await selectService(first.user, 'مدرب');
     await next(first.user);
-    await walkTo(first.user, first.container, 'الشهادات المهنية');
+    await walkTo(first.user, first.container, 'الخبرة العملية');
     await first.user.click(screen.getByRole('button', { name: content.actions.saveDraft }));
     await screen.findByText(new RegExp(content.draft.savedPrefix));
     first.unmount();
@@ -1007,7 +1010,7 @@ describe('EH-TP-05 — New Application', () => {
     await stepHeading('المعلومات الأساسية');
     expect(screen.getByLabelText(/الاسم الأول \(بالعربية\)/)).toHaveValue('خالد');
     await next(second.user);
-    await stepHeading('المؤهلات العلمية');
+    await stepHeading(QUALIFICATIONS);
     expect(screen.getByRole('group', { name: 'المؤهل 1' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('بكالوريوس');
     // The entry's own certificate came back inside the entry.
@@ -1018,7 +1021,7 @@ describe('EH-TP-05 — New Application', () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');
     await next(user);
-    await walkTo(user, container, 'المؤهلات العلمية');
+    await walkTo(user, container, QUALIFICATIONS);
     await user.click(screen.getByRole('button', { name: '+ إضافة مؤهل' }));
     await expectNoA11yViolations(container);
   }, 40000);

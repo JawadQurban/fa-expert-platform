@@ -4,10 +4,49 @@
    Alert tokens (gap G15). Nothing has a fixed size, so nothing scrolls
    sideways in RTL or at phone width. */
 
+/* The section as a labelled field group (`.v2-fgroup`), as in
+   ApplicationFormSection — a step can hold more than one (P-395). */
+.section {
+  padding: 0;
+  overflow: hidden;
+}
+
+.section[data-invalid] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.section[data-invalid] .sectionHeader {
+  background-color: var(--fads-sys-alert-bg-tinted-error);
+}
+
+.sectionTitle {
+  flex: 1;
+  min-inline-size: 0;
+}
+
 .group {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-5);
+}
+
+@media (max-width: 40rem) {
+  .sectionHeader,
+  .group {
+    padding-inline: var(--fads-ref-space-4);
+  }
 }
 
 /* No entries yet: a muted row inside the group, not a bare sentence. */

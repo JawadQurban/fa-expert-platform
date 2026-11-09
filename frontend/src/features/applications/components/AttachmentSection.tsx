@@ -4,7 +4,7 @@ import { Tag, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ApplicationService } from '../application.types';
 import type { ApplicationAttachmentRule, ApplicationFormSchemaDto } from '../applicationForm.types';
-import { isRuleRequired, ruleLabel, visibleAttachmentRules } from '../applicationValidation';
+import { isRuleRequired, ruleLabel } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
 import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './AttachmentSection.module.css';
@@ -24,7 +24,8 @@ import styles from './AttachmentSection.module.css';
  * production storage + AV remain blocked by `G26`/`G27`).
  */
 export function AttachmentSection({
-  schema,
+  rules,
+  intro = false,
   services,
   files,
   locale,
@@ -33,6 +34,13 @@ export function AttachmentSection({
   onRemove,
 }: {
   readonly schema: ApplicationFormSchemaDto;
+  /**
+   * The application-level rules to show here (P-395): a section step shows
+   * the uploads it houses, the attachments step the ones with no home.
+   */
+  readonly rules: readonly ApplicationAttachmentRule[];
+  /** The attachments step's own introduction, when it is a step of its own. */
+  readonly intro?: boolean;
   readonly services: readonly ApplicationService[];
   readonly files: Readonly<Record<string, readonly UploadedFile[]>>;
   readonly locale: Locale;
@@ -40,13 +48,13 @@ export function AttachmentSection({
   readonly onSelect: (rule: ApplicationAttachmentRule, selected: File[]) => void;
   readonly onRemove: (ruleId: string, fileId: string) => void;
 }) {
-  const rules = visibleAttachmentRules(schema, services);
-
   return (
     <div className={styles.rules}>
-      <Typography as="p" variant="text-md" color="muted">
-        {content.attachmentsStep.intro}
-      </Typography>
+      {intro && (
+        <Typography as="p" variant="text-md" color="muted">
+          {content.attachmentsStep.intro}
+        </Typography>
+      )}
       <div className={styles.grid}>
         {rules.map((rule) => {
           const required = isRuleRequired(rule, services);

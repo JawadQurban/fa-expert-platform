@@ -21,6 +21,11 @@ export interface NewApplicationContent {
   /** The step card's position pill, from the derived step list. */
   readonly stepCounter: (step: number, total: number) => string;
   /**
+   * P-395 — one step can show several schema sections; its name joins
+   * theirs («المؤهلات العلمية والشهادات المهنية»).
+   */
+  readonly joinStepTitles: (titles: readonly string[]) => string;
+  /**
    * The wizard's fixed steps. The steps BETWEEN them are one per schema
    * section and take their names from the schema itself
    * (`dm-gap-01.2026-09-21`), so a new section needs no copy here.
@@ -232,6 +237,7 @@ const ar: NewApplicationContent = {
   breadcrumbApplications: 'طلباتي',
   stepperLabel: 'خطوات الطلب',
   stepCounter: (step, total) => `الخطوة ${step} من ${total}`,
+  joinStepTitles: (titles) => titles.join(' و'),
   steps: {
     services: 'اختيار الخدمات',
     attachments: 'المرفقات',
@@ -434,6 +440,7 @@ const en: NewApplicationContent = {
   breadcrumbApplications: 'My applications',
   stepperLabel: 'Application steps',
   stepCounter: (step, total) => `Step ${step} of ${total}`,
+  joinStepTitles: (titles) => titles.join(' & '),
   steps: {
     services: 'Select services',
     attachments: 'Attachments',

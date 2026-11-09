@@ -55,6 +55,7 @@ import {
 import { getMyApplicationsContent } from './myApplications.content';
 import { getNewApplicationContent, type NewApplicationContent } from './newApplication.content';
 import { focusFieldTarget } from './focusField';
+import { planFormSteps, SECTION_STEP_PREFIX, type SectionStepPlan } from './applicationFormLayout';
 import { ApplicationErrorSummary } from './components/ApplicationErrorSummary';
 import type { ErrorSummaryItem } from './components/ApplicationErrorSummary';
 import { ApplicationFormSection } from './components/ApplicationFormSection';
@@ -106,8 +107,6 @@ type PagePhase = 'loading' | 'error' | 'schema-unavailable' | 'blocked' | 'ready
  * service selection and an index would silently point at a different step.
  */
 type StepId = string;
-
-const SECTION_STEP_PREFIX = 'section:';
 
 /** The upload map's key: application-level rules by id, per-entry by both. */
 function attachmentKey(ruleId: string, entryId?: string): string {
@@ -425,7 +424,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     setPendingFocus(null);
   }, [pendingFocus]);
 
-  /** The stepper stacks below the tablet breakpoint — 9 steps never fit a phone. */
+  /** The stepper stacks below the tablet breakpoint — 7 steps never fit a phone. */
   const compactStepper = useMediaQuery('(max-width: 47.98rem)');
 
   /* ── unsaved-changes guard ─────────────────────────────────────────────── */
@@ -654,9 +653,17 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
    * THE STEP LIST — derived, never declared. `visibleSectionFields` decides
    * which sections exist for this selection, so a section the schema adds
    * appears on its own and one the selection empties disappears.
+   *
+   * P-395 — the sections are then LAID OUT into the design's seven steps
+   * (`planFormSteps`): the certificates share the qualifications step, and
+   * the application-level uploads sit inside the section they belong to. A
+   * rule with no home keeps an attachments step, so nothing is ever lost.
    */
-  const sectionSteps = orderedSections(schema).filter(
-    (section) => visibleSectionFields(schema, section.id, services, values).length > 0
+  const plan = planFormSteps(
+    orderedSections(schema).filter(
+      (section) => visibleSectionFields(schema, section.id, services, values).length > 0
+    ),
+    visibleAttachmentRules(schema, services)
   );
   const stepDefs: readonly { id: StepId; title: string; description?: string }[] = [
     {
@@ -664,17 +671,35 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       title: content.steps.services,
       description: content.stepDescriptions.services,
     },
-    ...sectionSteps.map((section) => ({
-      id: `${SECTION_STEP_PREFIX}${section.id}`,
-      title: sectionTitle(section, locale),
+    ...plan.steps.map((step) => ({
+      id: step.id,
+      title: content.joinStepTitles(step.sections.map((section) => sectionTitle(section, locale))),
     })),
-    {
-      id: 'attachments',
-      title: content.steps.attachments,
-      description: content.stepDescriptions.attachments,
-    },
+    ...(plan.unhousedRules.length > 0
+      ? [
+          {
+            id: 'attachments',
+            title: content.steps.attachments,
+            description: content.stepDescriptions.attachments,
+          },
+        ]
+      : []),
     { id: 'review', title: content.steps.review, description: content.stepDescriptions.review },
   ];
+  /**
+   * Where a review link or an error leads: a section's or an upload's own
+   * step, which may be shared (`section:certifications` → the qualifications
+   * step, `attachment:cv` → the experience step).
+   */
+  const resolveStepId = (id: string): StepId => {
+    if (id.startsWith(SECTION_STEP_PREFIX)) {
+      return plan.stepOfSection[id.slice(SECTION_STEP_PREFIX.length)] ?? id;
+    }
+    if (id.startsWith('attachment:')) {
+      return plan.stepOfRule[id.slice('attachment:'.length)] ?? 'attachments';
+    }
+    return id;
+  };
   // Clamped: a selection change can retire the step the applicant is standing on.
   const stepIndex = Math.max(
     0,
@@ -693,13 +718,11 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
         const sectionId = schema.fields.find(
           (field) => field.id === splitEntryKey(key).fieldId
         )?.sectionId;
-        return sectionId == null ? null : `${SECTION_STEP_PREFIX}${sectionId}`;
+        return sectionId == null ? null : (plan.stepOfSection[sectionId] ?? null);
       }),
     ].filter((id): id is StepId => id != null)
   );
-  const currentSection = sectionSteps.find(
-    (section) => `${SECTION_STEP_PREFIX}${section.id}` === currentStep.id
-  );
+  const currentPlanStep = plan.steps.find((step) => step.id === currentStep.id);
 
   const markDirty = () => {
     setDirty(true);
@@ -879,13 +902,14 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   };
 
   /**
-   * One section = one step, so the gate runs over THAT section only: the
-   * summary must never list a field the applicant cannot see from here.
+   * The gate runs over THIS step's sections and uploads only: the summary
+   * must never list a field the applicant cannot see from here.
    */
-  const validateSectionStep = (section: ApplicationSectionSchema): boolean => {
-    const errors: Record<string, string> = {};
-    const items: ErrorSummaryItem[] = [];
-
+  const checkSection = (
+    section: ApplicationSectionSchema,
+    errors: Record<string, string>,
+    items: ErrorSummaryItem[]
+  ) => {
     if (section.repeatable != null) {
       const rules = entryAttachmentRules(schema, section.id, services);
       (entries[section.id] ?? []).forEach((entry, index) => {
@@ -939,6 +963,31 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
         }
       }
     }
+  };
+
+  /** The application-level uploads a step holds that are required and empty. */
+  const missingRuleItems = (
+    rules: readonly ApplicationAttachmentRule[]
+  ): readonly ErrorSummaryItem[] =>
+    rules
+      .filter(
+        (rule) =>
+          isRuleRequired(rule, services) &&
+          !attachments.some((attachment) => attachment.ruleId === rule.id)
+      )
+      .map((rule) => ({
+        targetId: `eh-field-attachment-${rule.id}`,
+        message: messages.missingAttachment(ruleLabel(rule, locale)),
+      }));
+
+  const validateSectionStep = (step: SectionStepPlan): boolean => {
+    const errors: Record<string, string> = {};
+    // In the order the step shows them, so the first item is the first field.
+    const items: ErrorSummaryItem[] = [...missingRuleItems(step.rulesBefore)];
+    for (const section of step.sections) {
+      checkSection(section, errors, items);
+    }
+    items.push(...missingRuleItems(step.rulesAfter));
 
     setFieldErrors(errors);
     setSummaryItems(items);
@@ -950,7 +999,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   };
 
   const validateAttachmentsStep = (): boolean => {
-    const items: ErrorSummaryItem[] = visibleAttachmentRules(schema, services)
+    const items: ErrorSummaryItem[] = plan.unhousedRules
       .filter(
         (rule) =>
           isRuleRequired(rule, services) &&
@@ -980,7 +1029,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
         ? validateServicesStep()
         : currentStep.id === 'attachments'
           ? validateAttachmentsStep()
-          : currentSection == null || validateSectionStep(currentSection);
+          : currentPlanStep == null || validateSectionStep(currentPlanStep);
     if (!passed) {
       return;
     }
@@ -1317,7 +1366,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                 />
               )}
 
-              {currentSection != null && (
+              {currentPlanStep != null && (
                 <div className={styles.sections}>
                   {/*
                 Said out loud when the Academy filled anything in — on the step
@@ -1325,51 +1374,80 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                 present its record as the applicant's own entry, and these are
                 fields they are about to put their name to.
               */}
-                  {prefilledFields.some(
-                    (id) =>
-                      schema.fields.find((field) => field.id === id)?.sectionId ===
-                      currentSection.id
+                  {prefilledFields.some((id) =>
+                    currentPlanStep.sections.some(
+                      (section) =>
+                        schema.fields.find((field) => field.id === id)?.sectionId === section.id
+                    )
                   ) && (
                     <Alert tone="info" title={content.prefill.title} role="status">
                       {content.prefill.body}
                     </Alert>
                   )}
-                  {currentSection.repeatable != null ? (
-                    <RepeatableSection
+                  {currentPlanStep.rulesBefore.length > 0 && (
+                    <AttachmentSection
                       schema={schema}
-                      section={currentSection}
+                      rules={currentPlanStep.rulesBefore}
                       services={services}
-                      entries={entries[currentSection.id] ?? []}
-                      errors={fieldErrors}
                       files={uploadFiles}
                       locale={locale}
                       content={content}
-                      onChange={(entryId, fieldId, value) =>
-                        handleEntryFieldChange(currentSection.id, entryId, fieldId, value)
-                      }
-                      onBlur={(entryId, fieldId) =>
-                        handleEntryFieldBlur(currentSection.id, entryId, fieldId)
-                      }
-                      onAdd={() => handleAddEntry(currentSection)}
-                      onRemove={(entryId) => handleRemoveEntry(currentSection, entryId)}
-                      onSelectFiles={(rule, entryId, selected) =>
-                        handleSelectFiles(rule, selected, entryId)
-                      }
-                      onRemoveFile={(ruleId, entryId, fileId) =>
-                        handleRemoveFile(ruleId, fileId, entryId)
-                      }
+                      onSelect={handleSelectFiles}
+                      onRemove={handleRemoveFile}
                     />
-                  ) : (
-                    <ApplicationFormSection
+                  )}
+                  {currentPlanStep.sections.map((currentSection) =>
+                    currentSection.repeatable != null ? (
+                      <RepeatableSection
+                        key={currentSection.id}
+                        schema={schema}
+                        section={currentSection}
+                        services={services}
+                        entries={entries[currentSection.id] ?? []}
+                        errors={fieldErrors}
+                        files={uploadFiles}
+                        locale={locale}
+                        content={content}
+                        onChange={(entryId, fieldId, value) =>
+                          handleEntryFieldChange(currentSection.id, entryId, fieldId, value)
+                        }
+                        onBlur={(entryId, fieldId) =>
+                          handleEntryFieldBlur(currentSection.id, entryId, fieldId)
+                        }
+                        onAdd={() => handleAddEntry(currentSection)}
+                        onRemove={(entryId) => handleRemoveEntry(currentSection, entryId)}
+                        onSelectFiles={(rule, entryId, selected) =>
+                          handleSelectFiles(rule, selected, entryId)
+                        }
+                        onRemoveFile={(ruleId, entryId, fileId) =>
+                          handleRemoveFile(ruleId, fileId, entryId)
+                        }
+                      />
+                    ) : (
+                      <ApplicationFormSection
+                        key={currentSection.id}
+                        schema={schema}
+                        section={currentSection}
+                        services={services}
+                        values={values}
+                        errors={fieldErrors}
+                        locale={locale}
+                        content={content}
+                        onChange={handleFieldChange}
+                        onBlur={handleFieldBlur}
+                      />
+                    )
+                  )}
+                  {currentPlanStep.rulesAfter.length > 0 && (
+                    <AttachmentSection
                       schema={schema}
-                      section={currentSection}
+                      rules={currentPlanStep.rulesAfter}
                       services={services}
-                      values={values}
-                      errors={fieldErrors}
+                      files={uploadFiles}
                       locale={locale}
                       content={content}
-                      onChange={handleFieldChange}
-                      onBlur={handleFieldBlur}
+                      onSelect={handleSelectFiles}
+                      onRemove={handleRemoveFile}
                     />
                   )}
                 </div>
@@ -1378,6 +1456,8 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
               {currentStep.id === 'attachments' && (
                 <AttachmentSection
                   schema={schema}
+                  rules={plan.unhousedRules}
+                  intro
                   services={services}
                   files={uploadFiles}
                   locale={locale}
@@ -1422,7 +1502,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                     completeness={completeness}
                     locale={locale}
                     content={content}
-                    onEditStep={goToStep}
+                    onEditStep={(id) => goToStep(resolveStepId(id))}
                   />
                 </>
               )}

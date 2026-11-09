@@ -91,7 +91,10 @@ export function ApplicationReview({
   readonly completeness: CompletenessResult;
   readonly locale: Locale;
   readonly content: NewApplicationContent;
-  /** Jumps back to a wizard step by its id (`services`, `section:<id>`, ...). */
+  /**
+   * Jumps back to where something is answered: `services`, `section:<id>`,
+   * or `attachment:<ruleId>` — the page resolves the step that shows it.
+   */
   readonly onEditStep: (stepId: string) => void;
 }) {
   /**
@@ -167,11 +170,18 @@ export function ApplicationReview({
             label: `${entryPrefix(head == null ? null : tail)}${content.validation.missingAttachment(
               ruleLabel(rule, locale)
             )}`,
-            step: rule.perEntryOf == null ? 'attachments' : `section:${rule.perEntryOf}`,
+            step: rule.perEntryOf == null ? `attachment:${rule.id}` : `section:${rule.perEntryOf}`,
           };
     }),
   ];
   const stepsMissing = new Set(missingItems.map((item) => item.step));
+  const fileRules = visibleAttachmentRules(schema, services);
+  /** The files card's mark and its Edit: the first missing upload, else the first. */
+  const missingFile = missingItems.find((item) => item.step?.startsWith('attachment:'));
+  const filesStep = missingFile?.step ?? `attachment:${fileRules[0]?.id ?? ''}`;
+  if (missingFile != null) {
+    stepsMissing.add(filesStep);
+  }
 
   /** A review card's header: icon tile, title, a missing mark, Edit. */
   const cardHeader = (step: string, title: string, icon: IconName) => (
@@ -342,13 +352,13 @@ export function ApplicationReview({
           effect="stroke"
           className={styles.group}
           data-wide
-          data-missing={stepsMissing.has('attachments') || undefined}
+          data-missing={missingFile != null || undefined}
         >
           <div className={styles.frame}>
-            {cardHeader('attachments', content.review.attachmentsTitle, 'upload-01')}
+            {cardHeader(filesStep, content.review.attachmentsTitle, 'upload-01')}
             <div className={styles.groupBody}>
               <dl className={styles.rows}>
-                {visibleAttachmentRules(schema, services).map((rule) => {
+                {fileRules.map((rule) => {
                   const ruleFiles = attachments.filter(
                     (attachment) => attachment.ruleId === rule.id
                   );
