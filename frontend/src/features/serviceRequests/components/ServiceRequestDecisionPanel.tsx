@@ -32,8 +32,9 @@ import styles from './ServiceRequestDecisionPanel.module.css';
  *   control is *stated*, not left as a gap. A missing step reads as a bug unless
  *   the page says why it is missing.
  * - **AC-4 — approval is not finalizable without the addendum.** The file is
- *   uploaded the moment it is chosen, the confirm button stays disabled until
- *   the server has STORED it, and the approval carries its id. The input type
+ *   uploaded the moment it is chosen; confirming before the server has STORED
+ *   it is refused at the dialog top (`addendum-missing`, P-395) and sends
+ *   nothing, and the approval carries the stored id. The input type
  *   makes an approval without one unconstructible in the first place. The dialog
  *   also says what `BR-0305` guarantees: no new agreement, no extra signature.
  * - **AC-3 — rejection always carries a reason**, from the served list, with
@@ -75,6 +76,8 @@ export function ServiceRequestDecisionPanel({
   const [reasonId, setReasonId] = useState('');
   const [reasonText, setReasonText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  /** SRQ-Approve-Errors — said at the dialog top when confirm is pressed with no stored file. */
+  const [approveError, setApproveError] = useState<string | null>(null);
   const fileCounter = useRef(0);
 
   const selectedReason = reasons.find((reason) => reason.id === reasonId) ?? null;
@@ -112,6 +115,7 @@ export function ServiceRequestDecisionPanel({
         if (result.ok) {
           const { attachmentId, fileName, sizeBytes } = result.value;
           setAddendum({ attachmentId, fileName, sizeBytes });
+          setApproveError(null);
           setUploadFiles([{ id, name: fileName, status: 'success' }]);
           return;
         }
@@ -174,7 +178,10 @@ export function ServiceRequestDecisionPanel({
               fullWidth
               iconStart={<Icon name="task-done-01" size="sm" tone="inherit" decorative />}
               disabled={busy}
-              onClick={() => setApproveOpen(true)}
+              onClick={() => {
+                setApproveError(null);
+                setApproveOpen(true);
+              }}
             >
               {copy.approve}
             </Button>
@@ -240,14 +247,20 @@ export function ServiceRequestDecisionPanel({
         dismissLabel={copy.approveDialog.dismiss}
         footer={
           <div className={styles.dialogActions}>
+            {/* AC-4 (P-395) — confirm stays pressable; with no STORED addendum it
+                says so at the dialog top and sends nothing. */}
             <Button
               variant="primary"
               size="md"
-              disabled={addendum == null}
-              onClick={() =>
-                addendum != null &&
-                submit({ kind: 'approve', addendum, note }, () => setApproveOpen(false))
-              }
+              iconStart={<Icon name="task-done-01" size="sm" tone="inherit" decorative />}
+              disabled={busy}
+              onClick={() => {
+                if (addendum == null) {
+                  setApproveError(copy.errors['addendum-missing']);
+                  return;
+                }
+                submit({ kind: 'approve', addendum, note }, () => setApproveOpen(false));
+              }}
             >
               {copy.approveDialog.confirm}
             </Button>
@@ -260,6 +273,11 @@ export function ServiceRequestDecisionPanel({
         <Typography as="p" variant="text-md">
           {copy.approveDialog.body}
         </Typography>
+        {approveError != null && (
+          <Alert tone="error" surface="tinted" role="alert">
+            {approveError}
+          </Alert>
+        )}
         <div className={styles.dialogField}>
           <FileUploader
             label={copy.approveDialog.addendumLabel}
