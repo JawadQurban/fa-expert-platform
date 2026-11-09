@@ -55,9 +55,10 @@ import { formatDate as formatLocaleDate } from '../../shared/formatting';
  *   signed PDF" step on 2026-08-19 (`DECISIONS.md` P-42).
  *
  * Consumes **only** `applicationsService` (mock now, Expert Hub API later); no
- * FAST/MTM/ERP/SSO calls. Honors the business-vs-sync separation (`§0.9`): the
- * Status Badge and the post-sign `SyncBanner` are distinct elements, and a sync
- * problem never reverts the Approved badge. A foreign/unknown id resolves to a
+ * FAST/MTM/ERP/SSO calls. Business status and sync stay distinct: the Status
+ * Badge sits in the hero, and the post-sign sync state is the action card's
+ * content once nothing else is due (`TR-App-Active-v2`, P-395 — it used to be a
+ * separate banner under §0.9); a sync problem never reverts the Approved badge. A foreign/unknown id resolves to a
  * not-found state (`§0.7`); the final signed PDF and attachment downloads remain
  * blocked by `G26`/`G27` (service seam in place, no fabricated links).
  */
@@ -456,6 +457,11 @@ export default function ApplicationDetailPage() {
         />
       );
     }
+    /* TR-App-Active-v2 (P-395) — after signing, the action card carries the
+       post-sign sync state («حالة المزامنة»), still apart from the badge. */
+    if (detail.sync !== 'none') {
+      return <SyncBanner sync={detail.sync} content={content} />;
+    }
     return <ApplicationActionPanel content={content} />;
   };
 
@@ -478,29 +484,14 @@ export default function ApplicationDetailPage() {
                 label={content.breadcrumbLabel}
               />
             }
+            /* P-395 — no «إضافة خدمة» here: EH-TP-06's entry is the «إضافة
+               خدمة» action on My applications (MyServiceRequests, BUG-021),
+               offered under the same signed-agreement rule. */
             actions={
-              <>
-                <ApplicationStatusBadge
-                  status={detail.status}
-                  label={content.statuses[detail.status]}
-                />
-                {/* EH-TP-06 entry — widen scope on an accredited application
-                    (BR-0110). «معتمد» is shown from final committee approval
-                    (RUN-014), but a service can only be added under a signed
-                    agreement. Kept, though the design drops it (owner decision). */}
-                {(detail.status === 'approved' || detail.status === 'active') &&
-                  detail.agreementState === 'signed' && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onColor
-                      href={expertHubPaths.applicationAddService(detail.id)}
-                      iconStart={<Icon name="add-circle" size="sm" decorative />}
-                    >
-                      {content.summary.addService}
-                    </Button>
-                  )}
-              </>
+              <ApplicationStatusBadge
+                status={detail.status}
+                label={content.statuses[detail.status]}
+              />
             }
             strip={
               <dl className={styles.meta}>
@@ -546,10 +537,6 @@ export default function ApplicationDetailPage() {
           <StatusTimeline timeline={detail.timeline} content={content} />
 
           {actionCard()}
-
-          {/* Post-sign sync — SEPARATE from the business status (§0.9), so it
-              stays its own element under the action card (owner decision). */}
-          <SyncBanner sync={detail.sync} content={content} />
 
           {/* J-11/F1/AC-2 — the full agreement, readable before any decision. */}
           {detail.agreement != null && (
