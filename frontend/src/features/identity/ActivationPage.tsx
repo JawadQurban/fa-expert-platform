@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Alert, Card, ItemIcon, Loading } from '@ds/composite';
+import { Alert, DatePicker, Loading } from '@ds/composite';
 import { Button, Icon, Tag, TextInput, Typography } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -48,6 +48,27 @@ import { SystemMessage } from '../../shared/components/SystemMessage';
  */
 
 type Phase = 'loading' | 'problem' | 'error' | 'unavailable' | 'ready' | 'activated';
+
+/**
+ * The date-of-birth adapter at the field (`P-395`): the DS `DatePicker` works
+ * in `Date`s, while `validateYaqeenInput` and the API take the same
+ * `YYYY-MM-DD` string the native input produced. Both directions use the
+ * LOCAL calendar day — never `toISOString()`, which turns local midnight into
+ * the previous day east of UTC.
+ */
+function parseIsoDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match == null) {
+    return null;
+  }
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function toIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 /** Maps the token failures to J-02's three distinguishable problems. */
 function problemFor(status: number): ActivationTokenProblem {
@@ -234,45 +255,22 @@ export default function ActivationPage() {
   }
 
   if (phase === 'activated' && result != null) {
-    // `PUB-Activate-Success-v2`: a centred result card with the success halo.
+    // `PUB-Activate-Success-v2`: the shared result card in the success tone.
+    // Its h1 is `eh-activation-title`, which the focus effect above lands on.
     return (
-      <Section aria-labelledby="eh-activation-title">
-        <Container size="prose">
-          <Card effect="shadow" className={styles.resultCard}>
-            <div className={styles.result}>
-              <ItemIcon
-                contained
-                className={styles.halo}
-                icon={<Icon name="task-done-01" size="featured" tone="success" decorative />}
-              />
-              <Typography
-                as="h1"
-                id="eh-activation-title"
-                variant="display-md"
-                weight="bold"
-                tabIndex={-1}
-              >
-                {content.success.title}
-              </Typography>
-              <Typography as="p" variant="text-md" color="muted" role="status">
-                {content.success.body}
-              </Typography>
-              <div className={styles.resultActions}>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  href={expertHubPaths.applicationDetail(result.applicationId)}
-                >
-                  {content.success.openApplication}
-                </Button>
-                <Button variant="secondary" size="lg" href={expertHubPaths.home}>
-                  {content.success.openPortal}
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </Container>
-      </Section>
+      <SystemMessage
+        title={content.success.title}
+        titleId="eh-activation-title"
+        body={<span role="status">{content.success.body}</span>}
+        tone="success"
+        actionLabel={content.success.openApplication}
+        actionHref={expertHubPaths.applicationDetail(result.applicationId)}
+        actions={
+          <Button variant="secondary" size="lg" href={expertHubPaths.home}>
+            {content.success.openPortal}
+          </Button>
+        }
+      />
     );
   }
 
@@ -347,8 +345,9 @@ export default function ActivationPage() {
                     {content.yaqeen.failedBody}
                   </Alert>
                 )}
-                {/* The date stays a native date input (`validateYaqeenInput`
-                    checks its ISO value); the DS DatePicker waits for the owner. */}
+                {/* `P-395`: the date of birth is a DS DatePicker; the adapter
+                    keeps the ISO string `validateYaqeenInput` checks. Gregorian,
+                    because that is what the value is (RUN-038 / BUG-003). */}
                 <div className={styles.form}>
                   <TextInput
                     label={content.yaqeen.nationalIdLabel}
@@ -359,13 +358,19 @@ export default function ActivationPage() {
                     inputMode="numeric"
                     errorText={errorFor('national-id-required') ?? errorFor('national-id-format')}
                   />
-                  <TextInput
+                  <DatePicker
                     label={content.yaqeen.dobLabel}
-                    type="date"
-                    value={dateOfBirth}
-                    onChange={(event) => setDateOfBirth(event.target.value)}
+                    value={parseIsoDate(dateOfBirth)}
+                    onChange={(date) => setDateOfBirth(toIsoDate(date))}
+                    locale={locale}
+                    calendar="gregorian"
                     requiredField
                     errorText={errorFor('dob-required')}
+                    placeholder={content.yaqeen.datePicker.placeholder}
+                    todayLabel={content.yaqeen.datePicker.todayLabel}
+                    previousMonthLabel={content.yaqeen.datePicker.previousMonthLabel}
+                    nextMonthLabel={content.yaqeen.datePicker.nextMonthLabel}
+                    yearDropdownLabel={content.yaqeen.datePicker.yearDropdownLabel}
                   />
                 </div>
                 <div className={styles.panelActions}>

@@ -117,37 +117,6 @@
   justify-content: flex-end;
 }
 
-/* ── success result card ────────────────────────────────────────────────── */
-
-.resultCard {
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-lg);
-}
-
-.result {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--fads-ref-space-3);
-  padding-block: var(--fads-ref-space-8);
-  padding-inline: var(--fads-ref-space-6);
-  text-align: center;
-}
-
-.halo {
-  margin-block-end: var(--fads-ref-space-3);
-  border-radius: var(--fads-sys-radius-full);
-  background-color: var(--fads-sys-alert-icon-bg-success);
-}
-
-.resultActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--fads-ref-space-3);
-  margin-block-start: var(--fads-ref-space-3);
-}
-
 @media (max-width: 48rem) {
   .split {
     grid-template-columns: minmax(0, 1fr);

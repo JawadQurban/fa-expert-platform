@@ -30,6 +30,14 @@ export interface ActivationContent {
     readonly nationalIdLabel: string;
     readonly nationalIdHint: string;
     readonly dobLabel: string;
+    /** The DS DatePicker's own labels (`P-395`: the date of birth is picked, not typed). */
+    readonly datePicker: {
+      readonly placeholder: string;
+      readonly todayLabel: string;
+      readonly previousMonthLabel: string;
+      readonly nextMonthLabel: string;
+      readonly yearDropdownLabel: string;
+    };
     readonly submit: string;
     readonly verifying: string;
     readonly failedTitle: string;
@@ -86,6 +94,13 @@ const ar: ActivationContent = {
     nationalIdLabel: 'رقم الهوية أو الإقامة',
     nationalIdHint: 'عشرة أرقام.',
     dobLabel: 'تاريخ الميلاد',
+    datePicker: {
+      placeholder: 'اختر تاريخًا',
+      todayLabel: 'اليوم',
+      previousMonthLabel: 'الشهر السابق',
+      nextMonthLabel: 'الشهر التالي',
+      yearDropdownLabel: 'اختر السنة',
+    },
     submit: 'التحقق وتفعيل الحساب',
     verifying: 'جارٍ التحقق عبر يقين…',
     failedTitle: 'تعذّر التحقق من هويتك',
@@ -158,6 +173,13 @@ const en: ActivationContent = {
     nationalIdLabel: 'National ID or Iqama number',
     nationalIdHint: 'Ten digits.',
     dobLabel: 'Date of birth',
+    datePicker: {
+      placeholder: 'Select a date',
+      todayLabel: 'Today',
+      previousMonthLabel: 'Previous month',
+      nextMonthLabel: 'Next month',
+      yearDropdownLabel: 'Select year',
+    },
     submit: 'Verify and activate',
     verifying: 'Verifying with Yaqeen…',
     failedTitle: 'We could not verify your identity',

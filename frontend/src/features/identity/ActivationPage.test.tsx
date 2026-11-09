@@ -4,6 +4,7 @@ import {
   expectNoA11yViolations,
   renderExpertHubAt,
   screen,
+  waitFor,
   within,
 } from '../../test/renderExpertHub';
 import { expertHubPaths } from '../../app/router/paths';
@@ -35,6 +36,27 @@ const TOKEN_INVALID = 'not-a-real-token';
 function renderActivation(token: string) {
   clearExpertHubSession();
   return renderExpertHubAt(expertHubPaths.activate(token));
+}
+
+/**
+ * `P-395` — the date of birth is the DS DatePicker: its trigger carries the
+ * label, and «اليوم» completes the pick.
+ */
+async function pickDateOfBirth(user: ReturnType<typeof renderActivation>['user']) {
+  await user.click(screen.getByRole('button', { name: new RegExp(content.yaqeen.dobLabel) }));
+  await user.click(
+    await screen.findByRole('button', {
+      name: new RegExp(`^${content.yaqeen.datePicker.todayLabel}`),
+    })
+  );
+}
+
+/** Today as the LOCAL calendar day, `YYYY-MM-DD` — what the adapter must send. */
+function localTodayIso(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 /** ⚠️ MOCK national IDs — the last digit selects the Yaqeen outcome. */
@@ -75,6 +97,10 @@ describe('J-02/F4 — Nominee Account Activation & Portal Access', () => {
 
     await user.click(screen.getByRole('button', { name: content.email.submit }));
     expect(await screen.findByText(content.success.title)).toBeInTheDocument();
+    // The shared result card (SystemMessage) keeps the focus on its h1.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: content.success.title })).toHaveFocus()
+    );
     // Full portal access — both destinations are offered.
     expect(screen.getByRole('link', { name: content.success.openApplication })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: content.success.openPortal })).toHaveAttribute(
@@ -91,10 +117,30 @@ describe('J-02/F4 — Nominee Account Activation & Portal Access', () => {
     expect(screen.getByText(content.yaqeen.heading)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(content.yaqeen.nationalIdLabel, { exact: false }), ID_OK);
-    await user.type(screen.getByLabelText(content.yaqeen.dobLabel, { exact: false }), '1990-01-01');
+    await pickDateOfBirth(user);
     await user.click(screen.getByRole('button', { name: content.yaqeen.submit }));
 
     expect(await screen.findByText(content.success.title)).toBeInTheDocument();
+  });
+
+  it('P-395: the DatePicker hands Yaqeen the same local ISO date string the native input did', async () => {
+    const mock = createMockIdentityProvider({ latencyMs: 0 });
+    const sent: unknown[] = [];
+    setIdentityServiceForTesting({
+      ...mock,
+      activateAccount: (token, input) => {
+        sent.push(input);
+        return mock.activateAccount(token, input);
+      },
+    });
+    const { user } = renderActivation(TOKEN_YAQEEN);
+    await screen.findByRole('heading', { level: 1, name: content.heading });
+    await user.type(screen.getByLabelText(content.yaqeen.nationalIdLabel, { exact: false }), ID_OK);
+    await pickDateOfBirth(user);
+    await user.click(screen.getByRole('button', { name: content.yaqeen.submit }));
+
+    await screen.findByText(content.success.title);
+    expect(sent).toEqual([{ kind: 'yaqeen', nationalId: ID_OK, dateOfBirth: localTodayIso() }]);
   });
 
   it('J-02/F4/AC-2: a Yaqeen failure blocks activation with J-01’s handling', async () => {
@@ -104,7 +150,7 @@ describe('J-02/F4 — Nominee Account Activation & Portal Access', () => {
       screen.getByLabelText(content.yaqeen.nationalIdLabel, { exact: false }),
       ID_YAQEEN_FAILS
     );
-    await user.type(screen.getByLabelText(content.yaqeen.dobLabel, { exact: false }), '1990-01-01');
+    await pickDateOfBirth(user);
     await user.click(screen.getByRole('button', { name: content.yaqeen.submit }));
 
     expect(await screen.findByText(content.yaqeen.failedTitle)).toBeInTheDocument();
