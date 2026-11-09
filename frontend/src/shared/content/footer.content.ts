@@ -27,7 +27,8 @@ import { expertHubBranding } from './branding';
  * (about / support / policies / social) are real, external `fa.gov.sa` URLs,
  * taken from the Academy site's own footer (redesign 2026-10-28). Its RSS and
  * mobile-app entries are not carried: the site has no feed, and the app is two
- * store links, not one.
+ * store links, not one. Nor is its «تسجيل الدخول»: that signs in to the Academy
+ * site, a different account flow from Expert Hub's own sign-in in the header.
  *
  * Arabic is authoritative; English is a best-effort translation for the locale
  * toggle. Editing footer wording only ever touches this file.
@@ -108,12 +109,6 @@ const ar: FooterContent = {
       id: 'skills-framework',
       label: 'إطار المهارات المالية',
       href: 'https://fa.gov.sa/FinancialSkills/FrameworkStructure',
-      external: true,
-    },
-    {
-      id: 'academy-login',
-      label: 'تسجيل الدخول',
-      href: 'https://fa.gov.sa/Account/Login',
       external: true,
     },
     {
@@ -239,12 +234,6 @@ const en: FooterContent = {
       id: 'skills-framework',
       label: 'Financial Skills Framework',
       href: 'https://fa.gov.sa/FinancialSkills/FrameworkStructure',
-      external: true,
-    },
-    {
-      id: 'academy-login',
-      label: 'Sign in',
-      href: 'https://fa.gov.sa/Account/Login',
       external: true,
     },
     {
