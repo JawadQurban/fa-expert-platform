@@ -907,14 +907,18 @@ describe('EH-TP-05 — New Application', () => {
     ).toBe(true);
     expect(screen.getByText(content.repeatable.added('المؤهل 2'))).toBeInTheDocument();
 
-    // Edited in place, and entries do not share values.
+    // Edited in place, and entries do not share values. P-395: one entry is
+    // open at a time — the first folded to its one-line summary.
     fireEvent.change(
       container.querySelector('[id="eh-field-education-n1::generalSpecialization"] input')!,
       { target: { value: 'الاقتصاد' } }
     );
+    const first = screen.getByRole('group', { name: 'المؤهل 1' });
+    expect(within(first).getByText(content.repeatable.noAnswers)).toBeInTheDocument();
+    expect(within(first).queryByText(/الاقتصاد/)).not.toBeInTheDocument();
     expect(
-      container.querySelector('[id="eh-field-education-1::generalSpecialization"] input')
-    ).toHaveValue('');
+      container.querySelector('[id="eh-field-education-1::generalSpecialization"]')
+    ).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'إزالة المؤهل 2' }));
     expect(screen.queryByRole('group', { name: 'المؤهل 2' })).not.toBeInTheDocument();
@@ -1018,10 +1022,47 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByLabelText(/الاسم الأول \(بالعربية\)/)).toHaveValue('خالد');
     await next(second.user);
     await stepHeading(QUALIFICATIONS);
-    expect(screen.getByRole('group', { name: 'المؤهل 1' })).toBeInTheDocument();
+    // P-395: a complete saved entry reads as one line, its file included…
+    const saved = screen.getByRole('group', { name: 'المؤهل 1' });
+    expect(saved.textContent).toContain('بكالوريوس');
+    expect(saved.textContent).toContain(content.repeatable.attached('شهادة التأهيل العلمي'));
+    // …and «تعديل» opens it, answers and certificate intact.
+    await second.user.click(within(saved).getByRole('button', { name: 'تعديل المؤهل 1' }));
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('بكالوريوس');
-    // The entry's own certificate came back inside the entry.
     expect(screen.getByText('degree.pdf')).toBeInTheDocument();
+  }, 40000);
+
+  it('opens the first entry with an error; an error in a folded entry links to its «تعديل»', async () => {
+    // P-395 (J-Education): one entry open at a time, no error out of reach.
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, QUALIFICATIONS);
+    await user.click(screen.getByRole('button', { name: '+ إضافة مؤهل' }));
+    // Both empty: the gate opens the first and folds the second, marked.
+    await next(user);
+    await screen.findByText(content.validation.summaryTitle);
+    expect(
+      container.querySelector('[id="eh-field-education-1::qualificationType"]')
+    ).not.toBeNull();
+    const second = screen.getByRole('group', { name: 'المؤهل 2' });
+    expect(within(second).getByText(content.fieldGroup.needsFix)).toBeInTheDocument();
+    // The summary's line for the folded entry lands on its «تعديل»…
+    const summary = document.getElementById('eh-application-error-summary')!;
+    const link = within(summary)
+      .getAllByRole('link')
+      .find((candidate) => candidate.textContent?.startsWith('المؤهل 2'))!;
+    await user.click(link);
+    expect(document.activeElement).toBe(
+      within(second).getByRole('button', { name: 'تعديل المؤهل 2' })
+    );
+    // …which opens it, its errors shown, and folds the first.
+    await user.click(document.activeElement as HTMLElement);
+    expect(
+      container.querySelector('[id="eh-field-education-n1::qualificationType"]')
+    ).not.toBeNull();
+    expect(container.querySelector('[id="eh-field-education-1::qualificationType"]')).toBeNull();
+    await expectNoA11yViolations(container);
   }, 40000);
 
   it('has no accessibility violations on a repeatable step with two entries', async () => {

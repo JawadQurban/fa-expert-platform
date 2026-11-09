@@ -65,6 +65,38 @@
   border-color: var(--fads-ref-primary-100);
 }
 
+/* A saved entry in one line (`.v2-entry`): icon, title and summary, actions. */
+.summaryEntry {
+  padding: 0;
+}
+
+.summaryEntry[data-invalid] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+}
+
+.summaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+}
+
+.summaryText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.summaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+}
+
 /* One child inside the DS Card body, so its gap never opens between bands. */
 .frame {
   display: flex;

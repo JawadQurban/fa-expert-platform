@@ -74,6 +74,13 @@ export interface NewApplicationContent {
     readonly nameEn: string;
   };
   readonly repeatable: {
+    /** P-395 — a collapsed entry's «تعديل», and its name for a screen reader. */
+    readonly edit: string;
+    readonly editLabel: (entry: string) => string;
+    /** A collapsed entry with nothing answered yet. */
+    readonly noAnswers: string;
+    /** A collapsed entry's file, in its summary line. */
+    readonly attached: (label: string) => string;
     readonly remove: string;
     readonly removeLabel: (entry: string) => string;
     readonly added: (entry: string) => string;
@@ -289,6 +296,10 @@ const ar: NewApplicationContent = {
     nameEn: 'الاسم (بالإنجليزية)',
   },
   repeatable: {
+    edit: 'تعديل',
+    editLabel: (entry) => `تعديل ${entry}`,
+    noAnswers: 'لم تُعبّأ بعد.',
+    attached: (label) => `${label} مرفقة`,
     remove: 'إزالة',
     removeLabel: (entry) => `إزالة ${entry}`,
     added: (entry) => `تمت إضافة ${entry}.`,
@@ -507,6 +518,10 @@ const en: NewApplicationContent = {
     nameEn: 'Name (English)',
   },
   repeatable: {
+    edit: 'Edit',
+    editLabel: (entry) => `Edit ${entry}`,
+    noAnswers: 'Not filled in yet.',
+    attached: (label) => `${label} attached`,
     remove: 'Remove',
     removeLabel: (entry) => `Remove ${entry}`,
     added: (entry) => `${entry} added.`,

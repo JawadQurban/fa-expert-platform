@@ -231,6 +231,11 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   /** Repeatable sections, keyed by section id (`normalizeEntries`). */
   const [entries, setEntries] = useState<Record<string, readonly ApplicationEntryDto[]>>({});
   const entryCounter = useRef(0);
+  /**
+   * P-395 — the one entry open for editing in each repeatable section; the
+   * others read as one-line summaries. `null` = all collapsed.
+   */
+  const [openEntries, setOpenEntries] = useState<Readonly<Record<string, string | null>>>({});
   const [attachments, setAttachments] = useState<readonly DraftAttachmentDto[]>([]);
   const [uploadFiles, setUploadFiles] = useState<Record<string, readonly UploadedFile[]>>({});
 
@@ -857,6 +862,8 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       [section.id]: [...(current[section.id] ?? []), { entryId, values: {} }],
     }));
     setLiveMessage(content.repeatable.added(entryTitle(section, locale, index)));
+    // The new entry is the one open; the one being edited folds to its summary.
+    setOpenEntries((current) => ({ ...current, [section.id]: entryId }));
     setPendingFocus(`eh-entry-fields-${entryId}`);
     markDirty();
   };
@@ -883,6 +890,9 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       void service.removeAttachment(attachment.id);
     }
     setLiveMessage(content.repeatable.removed(entryTitle(section, locale, Math.max(index, 0))));
+    setOpenEntries((current) =>
+      current[section.id] === entryId ? { ...current, [section.id]: null } : current
+    );
     setPendingFocus(`eh-add-${section.id}`);
     markDirty();
   };
@@ -908,11 +918,16 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   const checkSection = (
     section: ApplicationSectionSchema,
     errors: Record<string, string>,
-    items: ErrorSummaryItem[]
+    items: ErrorSummaryItem[],
+    toOpen: Record<string, string | null>
   ) => {
     if (section.repeatable != null) {
       const rules = entryAttachmentRules(schema, section.id, services);
+      const start = items.length;
+      /** Each item's entry, so items of a collapsed entry can be retargeted. */
+      const owners: string[] = [];
       (entries[section.id] ?? []).forEach((entry, index) => {
+        const before = items.length;
         const title = entryTitle(section, locale, index);
         for (const field of visibleSectionFields(schema, section.id, services, entry.values)) {
           const message = validateFieldValue(
@@ -943,7 +958,22 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
             });
           }
         }
+        owners.push(...items.slice(before).map(() => entry.entryId));
       });
+      /*
+       * P-395 — one entry open at a time: the first entry holding an error
+       * opens, and an error in an entry left collapsed links to its «تعديل»,
+       * which opens it. No error is ever out of reach of the summary.
+       */
+      const first = owners[0];
+      if (first != null) {
+        toOpen[section.id] = first;
+        owners.forEach((owner, offset) => {
+          if (owner !== first) {
+            items[start + offset] = { ...items[start + offset], targetId: `eh-entry-${owner}` };
+          }
+        });
+      }
     } else {
       for (const field of visibleSectionFields(schema, section.id, services, values)) {
         const message = validateFieldValue(
@@ -984,15 +1014,18 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     const errors: Record<string, string> = {};
     // In the order the step shows them, so the first item is the first field.
     const items: ErrorSummaryItem[] = [...missingRuleItems(step.rulesBefore)];
+    const toOpen: Record<string, string | null> = {};
     for (const section of step.sections) {
-      checkSection(section, errors, items);
+      checkSection(section, errors, items, toOpen);
     }
     items.push(...missingRuleItems(step.rulesAfter));
 
     setFieldErrors(errors);
     setSummaryItems(items);
+    setOpenEntries((current) => ({ ...current, ...toOpen }));
     if (items.length > 0) {
-      focusFieldTarget(items[0].targetId);
+      // Deferred: the entry that holds the first error may only now be opening.
+      setPendingFocus(items[0].targetId);
       return false;
     }
     return true;
@@ -1017,10 +1050,36 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     return true;
   };
 
+  /**
+   * P-395 — arriving on a step opens, in each repeatable section, the first
+   * entry that is not complete yet; a complete entry reads as its summary.
+   * Decided on arrival, never while typing, so an entry does not fold away
+   * under the applicant's hands the moment it becomes valid.
+   */
+  const firstIncompleteEntries = (step: StepId): Record<string, string | null> => {
+    const opened: Record<string, string | null> = {};
+    const target = plan.steps.find((candidate) => candidate.id === step);
+    for (const section of target?.sections ?? []) {
+      if (section.repeatable == null) {
+        continue;
+      }
+      opened[section.id] =
+        (entries[section.id] ?? []).find(
+          (entry) =>
+            Object.keys(completeness.fieldErrors).some((key) =>
+              key.startsWith(`${entry.entryId}::`)
+            ) ||
+            completeness.missingAttachmentRuleIds.some((key) => key.endsWith(`::${entry.entryId}`))
+        )?.entryId ?? null;
+    }
+    return opened;
+  };
+
   const goToStep = (next: StepId) => {
     setSummaryItems([]);
     setStepId(next);
     setVisited((current) => new Set([...current, next]));
+    setOpenEntries((current) => ({ ...current, ...firstIncompleteEntries(next) }));
   };
 
   const handleNext = () => {
@@ -1419,6 +1478,14 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                         onSelectFiles={(rule, entryId, selected) =>
                           handleSelectFiles(rule, selected, entryId)
                         }
+                        openEntryId={openEntries[currentSection.id] ?? null}
+                        onOpen={(entryId) => {
+                          setOpenEntries((current) => ({
+                            ...current,
+                            [currentSection.id]: entryId,
+                          }));
+                          setPendingFocus(`eh-entry-fields-${entryId}`);
+                        }}
                         onRemoveFile={(ruleId, entryId, fileId) =>
                           handleRemoveFile(ruleId, fileId, entryId)
                         }

@@ -22,6 +22,7 @@ import {
   visibleSectionFields,
 } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
+import { entrySummaryParts } from '../applicationFormLayout';
 import { DynamicFieldRenderer } from './DynamicFieldRenderer';
 import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './RepeatableSection.module.css';
@@ -72,6 +73,8 @@ export function RepeatableSection({
   onRemove,
   onSelectFiles,
   onRemoveFile,
+  openEntryId,
+  onOpen,
 }: {
   readonly schema: ApplicationFormSchemaDto;
   readonly section: ApplicationSectionSchema;
@@ -94,6 +97,12 @@ export function RepeatableSection({
     selected: File[]
   ) => void;
   readonly onRemoveFile: (ruleId: string, entryId: string, fileId: string) => void;
+  /**
+   * P-395 — the one entry open for editing; every other entry reads as a
+   * one-line summary with «تعديل». `null` = all collapsed.
+   */
+  readonly openEntryId: string | null;
+  readonly onOpen: (entryId: string) => void;
 }) {
   const minEntries = section.repeatable?.minEntries ?? 0;
   const entryRules = entryAttachmentRules(schema, section.id, services);
@@ -156,6 +165,80 @@ export function RepeatableSection({
           {entries.map((entry, index) => {
             const title = entryTitle(section, locale, index);
             const headingId = `eh-entry-title-${entry.entryId}`;
+            const removeButton = entries.length > minEntries && (
+              <Button
+                variant="tertiary"
+                size="sm"
+                onClick={() => onRemove(entry.entryId)}
+                aria-label={content.repeatable.removeLabel(title)}
+              >
+                {content.repeatable.remove}
+              </Button>
+            );
+
+            if (entry.entryId !== openEntryId) {
+              /*
+               * A saved entry in one line (`.v2-entry`). An entry holding an
+               * error says so; the error summary's link for it lands on
+               * «تعديل» (the row's id), which opens it.
+               */
+              const entryInvalid = Object.keys(errors).some((key) =>
+                key.startsWith(`${entry.entryId}::`)
+              );
+              const attached = entryRules.filter((rule) =>
+                (files[`${rule.id}::${entry.entryId}`] ?? []).some(
+                  (file) => file.status === 'success'
+                )
+              );
+              const parts = [
+                ...entrySummaryParts(schema, section.id, entry, services, locale, content),
+                ...attached.map((rule) => content.repeatable.attached(ruleLabel(rule, locale))),
+              ];
+              return (
+                <Card
+                  key={entry.entryId}
+                  as="div"
+                  effect="stroke"
+                  role="group"
+                  aria-labelledby={headingId}
+                  className={styles.summaryEntry}
+                  data-invalid={entryInvalid || undefined}
+                >
+                  <div id={`eh-entry-${entry.entryId}`} className={styles.summaryRow}>
+                    <IconTile
+                      icon={entryInvalid ? 'alert-circle' : 'note-01'}
+                      tone={entryInvalid ? 'error' : 'primary'}
+                    />
+                    <div className={styles.summaryText}>
+                      <Typography as="h4" id={headingId} variant="text-md" weight="bold">
+                        {title}
+                      </Typography>
+                      <Typography as="p" variant="text-sm" color="muted">
+                        {parts.length === 0 ? content.repeatable.noAnswers : parts.join(' · ')}
+                      </Typography>
+                    </div>
+                    {entryInvalid && (
+                      <Tag variant="error" size="xs">
+                        {content.fieldGroup.needsFix}
+                      </Tag>
+                    )}
+                    <div className={styles.summaryActions}>
+                      <Button
+                        variant="tertiary"
+                        size="sm"
+                        onClick={() => onOpen(entry.entryId)}
+                        aria-label={content.repeatable.editLabel(title)}
+                        iconStart={<Icon name="note-edit" size="sm" tone="inherit" decorative />}
+                      >
+                        {content.repeatable.edit}
+                      </Button>
+                      {removeButton}
+                    </div>
+                  </div>
+                </Card>
+              );
+            }
+
             return (
               <Card
                 key={entry.entryId}
@@ -180,16 +263,7 @@ export function RepeatableSection({
                     >
                       {title}
                     </Typography>
-                    {entries.length > minEntries && (
-                      <Button
-                        variant="tertiary"
-                        size="sm"
-                        onClick={() => onRemove(entry.entryId)}
-                        aria-label={content.repeatable.removeLabel(title)}
-                      >
-                        {content.repeatable.remove}
-                      </Button>
-                    )}
+                    {removeButton}
                   </div>
 
                   <div id={`eh-entry-fields-${entry.entryId}`} className={styles.fields}>

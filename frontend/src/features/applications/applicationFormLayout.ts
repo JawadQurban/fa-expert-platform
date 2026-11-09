@@ -5,6 +5,14 @@ import type {
   ApplicationFieldValue,
   ApplicationSectionSchema,
 } from './applicationForm.types';
+import type { ApplicationService } from './application.types';
+import type { ApplicationEntryDto, ApplicationFormSchemaDto } from './applicationForm.types';
+import {
+  fieldLabel,
+  isOtherTextField,
+  otherAnswerText,
+  visibleSectionFields,
+} from './applicationValidation';
 import { choiceLabel, choiceList } from './fieldChoices';
 import type { NewApplicationContent } from './newApplication.content';
 import { formatDate } from '../../shared/formatting';
@@ -294,4 +302,48 @@ export function verifiedRows(
     });
   }
   return rows;
+}
+
+/* ── a repeatable entry in one line (collapsed entries, the review) ────── */
+
+/**
+ * An entry's first answers as short parts — «دكتوراه · إدارة الأعمال · جامعة
+ * الملك سعود». Empty answers are skipped, a ticked box reads as its label,
+ * and «أخرى» reads as what was written (BUG-006), as in the full review.
+ */
+export function entrySummaryParts(
+  schema: ApplicationFormSchemaDto,
+  sectionId: string,
+  entry: ApplicationEntryDto,
+  services: readonly ApplicationService[],
+  locale: Locale,
+  content: NewApplicationContent,
+  maxParts = 3
+): readonly string[] {
+  const parts: string[] = [];
+  for (const field of visibleSectionFields(schema, sectionId, services, entry.values)) {
+    if (parts.length >= maxParts) {
+      break;
+    }
+    if (isOtherTextField(schema, field)) {
+      continue;
+    }
+    const value = entry.values[field.id];
+    if (field.type === 'checkbox') {
+      if (value === true) {
+        parts.push(fieldLabel(field, locale));
+      }
+      continue;
+    }
+    const empty =
+      value == null || (typeof value === 'string' ? value.trim() === '' : value === false);
+    if (empty || (Array.isArray(value) && value.length === 0)) {
+      continue;
+    }
+    parts.push(
+      otherAnswerText(schema, field, entry.values, locale) ??
+        answerText(field, value, locale, content, true)
+    );
+  }
+  return parts;
 }
