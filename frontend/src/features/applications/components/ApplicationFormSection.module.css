@@ -55,12 +55,63 @@
   grid-column: 1 / -1;
 }
 
-/* `P-392` verified data: read-only, on a success tint. */
-.cell[data-verified] {
-  padding: var(--fads-ref-space-3);
+/* The section's groups, one under the other. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+}
+
+/* `P-392` verified identity as a summary card (`.v2-vdata`), on the
+   success tint the Alert tokens carry (gap G15). */
+.verified {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-5);
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-alert-border-tinted-success);
-  border-radius: var(--fads-sys-radius-md);
+  border-radius: var(--fads-sys-radius-lg);
   background-color: var(--fads-sys-alert-bg-tinted-success);
+}
+
+.verifiedHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
+.verifiedRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--fads-ref-space-4);
+  margin: 0;
+}
+
+.verifiedRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.verifiedRow dt {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+.verifiedRow dd {
+  margin: 0;
+  font-weight: var(--fads-ref-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.verifiedNote {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
 }
 
 @media (max-width: 40rem) {

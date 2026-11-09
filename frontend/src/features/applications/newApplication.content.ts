@@ -1,6 +1,7 @@
 import type { Locale } from '@/types';
 import type { ApplicationService } from './application.types';
 import type { ValidationMessages } from './applicationValidation';
+import type { FieldGroupKey } from './applicationFormLayout';
 import { getMyApplicationsContent } from './myApplications.content';
 
 /**
@@ -54,6 +55,23 @@ export interface NewApplicationContent {
   /** A section's field group: its header tag while a field holds an error. */
   readonly fieldGroup: {
     readonly needsFix: string;
+    /** P-395 — a sub-group whose required answers are all valid. */
+    readonly complete: string;
+    /** P-395 — a sub-group with nothing required in it. */
+    readonly optional: string;
+    /** P-395 — sub-group titles inside a section (J-Personal). */
+    readonly titles: Readonly<Record<FieldGroupKey, string>>;
+  };
+  /**
+   * P-395 (J-Personal-Verified) — the `P-392` identity the Academy verified,
+   * shown as a summary card. It does not name a source: for a signed-in
+   * applicant it is the Academy's own record (FAST), not always Yaqeen.
+   */
+  readonly verified: {
+    readonly title: string;
+    readonly note: string;
+    readonly nameAr: string;
+    readonly nameEn: string;
   };
   readonly repeatable: {
     readonly remove: string;
@@ -254,6 +272,21 @@ const ar: NewApplicationContent = {
   },
   fieldGroup: {
     needsFix: 'يحتاج تصحيح',
+    complete: 'مكتمل',
+    optional: 'اختياري',
+    titles: {
+      name: 'الاسم',
+      identity: 'الهوية',
+      sector: 'القطاع والمجال',
+      links: 'الروابط',
+      other: 'بيانات أخرى',
+    },
+  },
+  verified: {
+    title: 'بيانات موثّقة',
+    note: 'بيانات هويتك الموثّقة لدى الأكاديمية تُعرض كما هي ولا تُعدَّل هنا.',
+    nameAr: 'الاسم (بالعربية)',
+    nameEn: 'الاسم (بالإنجليزية)',
   },
   repeatable: {
     remove: 'إزالة',
@@ -457,6 +490,21 @@ const en: NewApplicationContent = {
   },
   fieldGroup: {
     needsFix: 'Needs correction',
+    complete: 'Complete',
+    optional: 'Optional',
+    titles: {
+      name: 'Name',
+      identity: 'Identity',
+      sector: 'Sector and field',
+      links: 'Links',
+      other: 'Other details',
+    },
+  },
+  verified: {
+    title: 'Verified details',
+    note: 'Identity details the Academy has verified are shown as they are and cannot be changed here.',
+    nameAr: 'Name (Arabic)',
+    nameEn: 'Name (English)',
   },
   repeatable: {
     remove: 'Remove',

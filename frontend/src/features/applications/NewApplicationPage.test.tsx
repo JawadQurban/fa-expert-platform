@@ -8,6 +8,7 @@ import {
   screen,
   seedExpertHubSession,
   userEvent,
+  within,
 } from '../../test/renderExpertHub';
 import { expertHubPaths } from '../../app/router/paths';
 import type { ApplicationSummaryDto } from './application.types';
@@ -823,7 +824,13 @@ describe('EH-TP-05 — New Application', () => {
     await selectService(user, 'مدرب');
     await next(user);
 
-    expect(await screen.findByDisplayValue('1105419996')).toBeInTheDocument();
+    // P-395 (J-Personal-Verified): a verified identity number is not an
+    // input — it reads in the «بيانات موثّقة» card.
+    const card = (
+      await screen.findByRole('heading', { level: 3, name: content.verified.title })
+    ).closest('section')!;
+    expect(within(card).getByText('1105419996')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('1105419996')).not.toBeInTheDocument();
     // Said out loud: silence would present the Academy's record as the
     // applicant's own entry, on fields they are about to put their name to.
     expect(screen.getByText(content.prefill.title)).toBeInTheDocument();
@@ -1060,12 +1067,51 @@ describe('EH-TP-05 — New Application', () => {
     const { user } = await renderPage();
 
     await next(user);
-    const firstName = await screen.findByLabelText(/الاسم الأول \(بالعربية\)/);
-
-    expect(firstName).toHaveValue('جواد');
-    expect(firstName).toHaveAttribute('readonly');
+    // P-395 (J-Personal-Verified): the verified value is a summary card, not
+    // a field — no input to edit, and the draft's «خبير» nowhere.
+    const card = (
+      await screen.findByRole('heading', { level: 3, name: content.verified.title })
+    ).closest('section')!;
+    expect(within(card).getByText('جواد')).toBeInTheDocument();
+    expect(within(card).getByText(content.verified.note)).toBeInTheDocument();
+    // The card names no source it cannot vouch for.
+    expect(card.textContent).not.toContain('يقين');
+    expect(screen.queryByLabelText(/الاسم الأول \(بالعربية\)/)).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('خبير')).not.toBeInTheDocument();
     // A field FAST did not supply stays the applicant's to answer.
     expect(screen.getByLabelText(/الاسم الأخير \(بالعربية\)/)).not.toHaveAttribute('readonly');
+  });
+
+  it('splits the basic information into its sub-groups, each with a status', async () => {
+    // P-395 (J-Personal): names, identity, sector, links — then the photo.
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await stepHeading('المعلومات الأساسية');
+    for (const title of Object.values(content.fieldGroup.titles).filter(
+      (title) => title !== content.fieldGroup.titles.other
+    )) {
+      expect(screen.getByRole('group', { name: title })).toBeInTheDocument();
+    }
+    // A field lives in its own group.
+    expect(
+      within(screen.getByRole('group', { name: content.fieldGroup.titles.identity })).getByRole(
+        'combobox',
+        { name: /الجنسية/ }
+      )
+    ).toBeInTheDocument();
+    // Nothing required among the links: optional, said so.
+    expect(
+      within(screen.getByRole('group', { name: content.fieldGroup.titles.links })).getByText(
+        content.fieldGroup.optional
+      )
+    ).toBeInTheDocument();
+    await fillPersonal(user);
+    expect(
+      within(screen.getByRole('group', { name: content.fieldGroup.titles.name })).getByText(
+        content.fieldGroup.complete
+      )
+    ).toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 });

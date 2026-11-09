@@ -25,44 +25,13 @@ import {
   visibleSectionFields,
   type CompletenessResult,
 } from '../applicationValidation';
-import { choiceLabel, choiceList } from '../fieldChoices';
+import { answerText } from '../applicationFormLayout';
 import type { NewApplicationContent } from '../newApplication.content';
 import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './ApplicationReview.module.css';
 
 /** A flat section with more answers than this reads better across the row. */
 const WIDE_SECTION_FIELDS = 6;
-
-function displayValue(
-  field: ApplicationFieldSchema,
-  value: ApplicationFieldValue | undefined,
-  locale: Locale,
-  content: NewApplicationContent
-): string {
-  if (field.type === 'checkbox') {
-    return value === true ? content.review.yes : content.review.no;
-  }
-  if (field.type === 'multi-select') {
-    // The chosen options' names, in the order they were chosen — a fetched
-    // option (a FAST programme) by the name stored with it.
-    const selected = choiceList(value) ?? [];
-    const labels = selected.map((stored) => choiceLabel(field, stored, locale));
-    return labels.length === 0
-      ? content.review.notProvided
-      : labels.join(locale === 'ar' ? '، ' : ', ');
-  }
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (text === '') {
-    return content.review.notProvided;
-  }
-  if (field.type === 'select') {
-    const option = field.options?.find((candidate) => candidate.value === text);
-    if (option != null) {
-      return locale === 'en' ? option.labelEn : option.labelAr;
-    }
-  }
-  return text;
-}
 
 /**
  * EH-TP-05 step 4 — read-only review grouped by section, with an Edit action
@@ -114,7 +83,7 @@ export function ApplicationReview({
     shown: Readonly<Record<string, ApplicationFieldValue>>
   ): string =>
     otherAnswerText(schema, field, shown, locale) ??
-    displayValue(field, shown[field.id], locale, content);
+    answerText(field, shown[field.id], locale, content);
 
   // A repeatable entry keys its errors `entryId::fieldId`. The label shown
   // names the entry too: a required field on the third qualification is not

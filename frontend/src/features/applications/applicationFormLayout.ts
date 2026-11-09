@@ -1,4 +1,13 @@
-import type { ApplicationAttachmentRule, ApplicationSectionSchema } from './applicationForm.types';
+import type { Locale } from '@/types';
+import type {
+  ApplicationAttachmentRule,
+  ApplicationFieldSchema,
+  ApplicationFieldValue,
+  ApplicationSectionSchema,
+} from './applicationForm.types';
+import { choiceLabel, choiceList } from './fieldChoices';
+import type { NewApplicationContent } from './newApplication.content';
+import { formatDate } from '../../shared/formatting';
 
 /**
  * How the join-request form is LAID OUT over the schema (P-395, redesign
@@ -120,4 +129,169 @@ export function planFormSteps(
     stepOfSection,
     stepOfRule,
   };
+}
+
+/* ── field sub-groups inside a section (J-Personal) ─────────────────────── */
+
+/** A sub-group's key — its title and order come from here and the content. */
+export type FieldGroupKey = 'name' | 'identity' | 'sector' | 'links' | 'other';
+
+/**
+ * Sub-groups inside a section, keyed by section then field code (the schema
+ * has no group attribute). A field the map does not name falls into
+ * `other`, after the named groups, so a field the served map adds still shows.
+ */
+const FIELD_GROUPS: Readonly<
+  Record<string, readonly { readonly key: FieldGroupKey; readonly fields: readonly string[] }[]>
+> = {
+  personal: [
+    {
+      key: 'name',
+      fields: [
+        'firstNameAr',
+        'middleNameAr',
+        'thirdNameAr',
+        'lastNameAr',
+        'firstNameEn',
+        'middleNameEn',
+        'thirdNameEn',
+        'lastNameEn',
+      ],
+    },
+    { key: 'identity', fields: ['idNumber', 'dateOfBirth', 'nationality', 'gender'] },
+    { key: 'sector', fields: ['sector', 'domain', 'domainOther'] },
+    { key: 'links', fields: ['linkedin', 'personalWebsite'] },
+  ],
+};
+
+export interface FieldGroup {
+  readonly key: FieldGroupKey;
+  readonly fields: readonly ApplicationFieldSchema[];
+}
+
+/**
+ * The section's fields (already visible and in display order) split into
+ * its sub-groups, empty groups dropped. `null` when the section has none.
+ */
+export function groupSectionFields(
+  sectionId: string,
+  fields: readonly ApplicationFieldSchema[]
+): readonly FieldGroup[] | null {
+  const groups = FIELD_GROUPS[sectionId];
+  if (groups == null) {
+    return null;
+  }
+  const named = new Set(groups.flatMap((group) => group.fields));
+  return [
+    ...groups.map((group) => ({
+      key: group.key,
+      fields: fields.filter((field) => group.fields.includes(field.id)),
+    })),
+    { key: 'other' as const, fields: fields.filter((field) => !named.has(field.id)) },
+  ].filter((group) => group.fields.length > 0);
+}
+
+/* ── how an answer reads (review, verified data, entry summaries) ───────── */
+
+/** A stored `YYYY-MM-DD` as a Gregorian date in the reader's language. */
+function readDate(text: string, locale: Locale): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (match == null) {
+    return text;
+  }
+  return formatDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])), locale, {
+    dateStyle: 'long',
+    calendar: 'gregory',
+  });
+}
+
+/**
+ * One answer as words: an option's name, never its code; yes/no for a box;
+ * `notProvided` for an empty answer. `formatDates` reads a date as words
+ * (the verified card); the review keeps the stored form, as it always has.
+ */
+export function answerText(
+  field: ApplicationFieldSchema,
+  value: ApplicationFieldValue | undefined,
+  locale: Locale,
+  content: NewApplicationContent,
+  formatDates = false
+): string {
+  if (field.type === 'checkbox') {
+    return value === true ? content.review.yes : content.review.no;
+  }
+  if (field.type === 'multi-select') {
+    // The chosen options' names, in the order they were chosen — a fetched
+    // option (a FAST programme) by the name stored with it.
+    const selected = choiceList(value) ?? [];
+    const labels = selected.map((stored) => choiceLabel(field, stored, locale));
+    return labels.length === 0
+      ? content.review.notProvided
+      : labels.join(locale === 'ar' ? '، ' : ', ');
+  }
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (text === '') {
+    return content.review.notProvided;
+  }
+  if (field.type === 'select') {
+    const option = field.options?.find((candidate) => candidate.value === text);
+    if (option != null) {
+      return locale === 'en' ? option.labelEn : option.labelAr;
+    }
+  }
+  if (field.type === 'date' && formatDates) {
+    return readDate(text, locale);
+  }
+  return text;
+}
+
+/* ── the verified identity card (J-Personal-Verified) ───────────────────── */
+
+/** A name read as one line when every one of its parts is verified. */
+const NAME_LINES: readonly {
+  readonly key: 'nameAr' | 'nameEn';
+  readonly fields: readonly string[];
+}[] = [
+  { key: 'nameAr', fields: ['firstNameAr', 'middleNameAr', 'thirdNameAr', 'lastNameAr'] },
+  { key: 'nameEn', fields: ['firstNameEn', 'middleNameEn', 'thirdNameEn', 'lastNameEn'] },
+];
+
+/**
+ * `P-392` verified fields as label/value rows, in the section's order. A
+ * name whose parts are all verified reads as one line; otherwise each part
+ * keeps its own label, so a row never claims more than was verified.
+ */
+export function verifiedRows(
+  verified: readonly ApplicationFieldSchema[],
+  values: Readonly<Record<string, ApplicationFieldValue>>,
+  locale: Locale,
+  content: NewApplicationContent
+): readonly { readonly id: string; readonly label: string; readonly value: string }[] {
+  const ids = new Set(verified.map((field) => field.id));
+  const whole = NAME_LINES.filter((line) => line.fields.every((id) => ids.has(id)));
+  const folded = new Set(whole.flatMap((line) => line.fields));
+  const rows: { id: string; label: string; value: string }[] = [];
+  for (const field of verified) {
+    const line = whole.find((candidate) => candidate.fields[0] === field.id);
+    if (line != null) {
+      rows.push({
+        id: line.key,
+        label: content.verified[line.key],
+        value: line.fields
+          .map((id) => values[id])
+          .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
+          .join(' '),
+      });
+      continue;
+    }
+    if (folded.has(field.id)) {
+      continue;
+    }
+    rows.push({
+      id: field.id,
+      label: locale === 'en' ? field.labelEn : field.labelAr,
+      value: answerText(field, values[field.id], locale, content, true),
+    });
+  }
+  return rows;
 }
