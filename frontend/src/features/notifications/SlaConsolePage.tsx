@@ -254,18 +254,20 @@ export default function SlaConsolePage() {
     {
       key: 'action',
       header: copy.columns.action,
-      // `BR-0705` — every deadline is editable here, including one a journey
-      // left without a number: this screen is where that number is set.
-      render: (row) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-label={copy.edit(nameOf(row))}
-          onClick={() => openEditor(row)}
-        >
-          {copy.editShort}
-        </Button>
-      ),
+      // P-395 (reverses the `BR-0705` reading that every row is editable): a
+      // deadline the journey left without a number has nothing to edit until
+      // the number is decided, so its action cell stays empty, as designed.
+      render: (row) =>
+        row.status === 'undefined-duration' ? null : (
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={copy.edit(nameOf(row))}
+            onClick={() => openEditor(row)}
+          >
+            {copy.editShort}
+          </Button>
+        ),
     },
   ];
 

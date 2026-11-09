@@ -351,6 +351,18 @@ describe('CAP-07 — communication & notifications', () => {
     expect(screen.getAllByText(content.sla.undefinedDuration)).toHaveLength(3);
   });
 
+  it('P-395 (reverses BR-0705 every-row editing): a deadline with no duration offers no edit', async () => {
+    await renderSla();
+    for (const row of listSlaMatrix()) {
+      const button = screen.queryByRole('button', { name: content.sla.edit(row.nameAr) });
+      if (row.status === 'undefined-duration') {
+        expect(button).not.toBeInTheDocument();
+      } else {
+        expect(button).toBeInTheDocument();
+      }
+    }
+  });
+
   it('P-395 (reverses P-205): the capability column shows the capability code', async () => {
     await renderSla();
     const table = screen.getByRole('table', { name: content.nav.sla });
