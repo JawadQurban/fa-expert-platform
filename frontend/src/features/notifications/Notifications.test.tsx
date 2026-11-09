@@ -333,6 +333,17 @@ describe('CAP-07 — communication & notifications', () => {
     expect(await screen.findByText(content.templates.statuses.approved)).toBeInTheDocument();
   });
 
+  it('P-395: the template list shows the Arabic subject only; the editor holds the English one', async () => {
+    injectProvider({ templates: [APPROVED_TEMPLATE] });
+    const { user } = await renderTemplates();
+    expect(screen.getByText(APPROVED_TEMPLATE.subjectAr)).toBeInTheDocument();
+    expect(screen.queryByText(APPROVED_TEMPLATE.subjectEn)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: content.templates.edit('TPL-TEST') }));
+    expect(screen.getByLabelText(content.templates.subjectEnLabel)).toHaveValue(
+      APPROVED_TEMPLATE.subjectEn
+    );
+  });
+
   it('F-0703: the editor asks for both languages side by side', async () => {
     const { user } = await renderTemplates();
     await user.click(screen.getByRole('button', { name: content.templates.newTemplate }));

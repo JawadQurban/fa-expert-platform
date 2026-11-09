@@ -263,12 +263,11 @@ export default function NotificationTemplatesPage() {
                     <Typography as="h2" variant="text-sm" weight="bold">
                       <bdi className={styles.code}>{template.code}</bdi>
                     </Typography>
-                    {/* Both subjects: `BR-0701` approves the two together. */}
-                    <Typography as="p" variant="text-sm">
-                      <bdi>{template.subjectAr}</bdi>
-                    </Typography>
-                    <Typography as="p" variant="text-sm" color="muted">
-                      <bdi>{template.subjectEn}</bdi>
+                    {/* One subject, the Arabic one (P-395, as designed); the
+                        English subject is on the edit view, and `BR-0701`
+                        still approves the two together. */}
+                    <Typography as="p" variant="text-sm" lang="ar" dir="rtl">
+                      {template.subjectAr}
                     </Typography>
                     <p className={styles.metaLine}>
                       <Icon name="task-edit-01" size="sm" tone="inherit" decorative />
