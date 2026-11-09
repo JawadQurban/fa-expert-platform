@@ -165,13 +165,13 @@ export default function TrainerProfilePage() {
   const copy = content.profile;
 
   const experienceValue =
-    // The answered range (e.g. آ«ظ…ظ† 1 ط¥ظ„ظ‰ 5 ط³ظ†ظˆط§طھآ») â€” no number exists.
+    // The answered range (e.g. «من 1 إلى 5 سنوات») — no number exists.
     trainer.yearsExperience == null && trainer.identityCard.experience !== ''
       ? trainer.identityCard.experience
       : content.yearsValue(trainer.yearsExperience);
   const servicesLine = trainer.services
     .map((service) => content.services[service])
-    .join(locale === 'ar' ? 'طŒ ' : ', ');
+    .join(locale === 'ar' ? '، ' : ', ');
 
   return (
     // The brand record hero is itself a region named by the `<h1>`, so the page
@@ -193,7 +193,7 @@ export default function TrainerProfilePage() {
         personImage={trainer.avatarUrl == null ? undefined : apiUrl(trainer.avatarUrl)}
         tags={
           <>
-            {/* AC-2 â€” internal-only (`BR-0408`). */}
+            {/* AC-2 — internal-only (`BR-0408`). */}
             <Tag variant={FILE_STATUS_VARIANT[trainer.fileStatus]} size="sm">
               {content.fileStatuses[trainer.fileStatus]}
             </Tag>
@@ -208,7 +208,7 @@ export default function TrainerProfilePage() {
           </>
         }
         end={
-          // The two figures staff read first â€” the score only once there is one.
+          // The two figures staff read first — the score only once there is one.
           <dl className={styles.heroStats}>
             {trainer.evaluation.overall != null && (
               <div className={styles.heroStat}>
@@ -244,7 +244,7 @@ export default function TrainerProfilePage() {
         ]}
       />
 
-      {/* J-13 â€” say what *Idle* does NOT mean, right under the record. */}
+      {/* J-13 — say what *Idle* does NOT mean, right under the record. */}
       {trainer.fileStatus === 'idle' && (
         <Alert tone="info" surface="tinted" role="note">
           {content.idleNote}
@@ -252,7 +252,7 @@ export default function TrainerProfilePage() {
       )}
 
       {/*
-        AC-1 â€” one screen. Everything below renders together, not in tabs: the
+        AC-1 — one screen. Everything below renders together, not in tabs: the
         design's tab order (overview, record, agreement, evaluation, documents)
         is kept as the order of the stack.
       */}
@@ -343,7 +343,7 @@ export default function TrainerProfilePage() {
       </Panel>
 
       {/*
-        RUN-017 â€” the approved application in full: every section the trainer
+        RUN-017 — the approved application in full: every section the trainer
         was accredited on, its attachments, and (F-0301 only) the bank data.
         The screening screen's own components, so one application reads the
         same wherever staff meet it.
@@ -368,12 +368,12 @@ export default function TrainerProfilePage() {
         )}
       </Panel>
 
-      {/* RUN-025 â€” F-0411, only for a viewer who holds it. */}
+      {/* RUN-025 — F-0411, only for a viewer who holds it. */}
       {trainer.canSetFileStatus && (
         <FileStatusControl trainer={trainer} content={content} onSaved={setTrainer} />
       )}
 
-      {/* F2 â€” the identity card. */}
+      {/* F2 — the identity card. */}
       <IdentityCardPanel
         trainerId={trainer.trainerId}
         card={trainer.identityCard}
@@ -381,7 +381,7 @@ export default function TrainerProfilePage() {
         locale={locale}
       />
 
-      {/* AC-1 â€” the record with the Academy. */}
+      {/* AC-1 — the record with the Academy. */}
       <Panel title={copy.recordHeading} titleId="eh-trainer-record" icon="presentation-01">
         {trainer.record.length === 0 ? (
           <Typography as="p" variant="text-sm" color="muted">
@@ -406,7 +406,7 @@ export default function TrainerProfilePage() {
         )}
       </Panel>
 
-      {/* AC-1 â€” the active agreement. */}
+      {/* AC-1 — the active agreement. */}
       <Panel title={copy.agreementHeading} titleId="eh-trainer-agreement" icon="note-01">
         {trainer.agreement == null ? (
           <Typography as="p" variant="text-sm" color="muted">
@@ -449,7 +449,7 @@ export default function TrainerProfilePage() {
         )}
       </Panel>
 
-      {/* AC-1 â€” the evaluation, WITH its last sync date. */}
+      {/* AC-1 — the evaluation, WITH its last sync date. */}
       <Panel title={copy.evaluationHeading} titleId="eh-trainer-evaluation" icon="give-star">
         <div className={styles.rating}>
           <div className={styles.ratingScore}>
@@ -465,7 +465,7 @@ export default function TrainerProfilePage() {
                 <Rating value={trainer.evaluation.overall} size="sm" brand />
               </>
             )}
-            {/* Provenance â€” the internal view shows what the trainer's does not. */}
+            {/* Provenance — the internal view shows what the trainer's does not. */}
             <Typography as="p" variant="text-xs" color="muted">
               {trainer.evaluation.lastSyncedAt == null
                 ? copy.evaluationNeverSynced
