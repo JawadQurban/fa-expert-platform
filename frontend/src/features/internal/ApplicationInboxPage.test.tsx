@@ -99,7 +99,10 @@ describe('EH-INT-02 — Application Inbox', () => {
   it('filters by status through the status tab strip (SR-Requests-v2)', async () => {
     const { user } = await renderInbox();
     const tabs = screen.getByRole('tablist', { name: inbox.filters.statusLabel });
-    await user.click(within(tabs).getByRole('tab', { name: content.statuses.approved }));
+    // The tab names carry their count once the API answers (P-395).
+    await user.click(
+      await within(tabs).findByRole('tab', { name: new RegExp(`^${content.statuses.approved} `) })
+    );
     const table = await screen.findByRole('table', { name: inbox.list.caption });
     // Only the approved applicant remains.
     expect(within(table).getByText('أ. طلال العنزي')).toBeInTheDocument();
