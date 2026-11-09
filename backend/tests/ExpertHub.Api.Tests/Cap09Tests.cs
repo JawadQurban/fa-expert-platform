@@ -350,6 +350,180 @@ public sealed class Cap09Tests
         Assert.Equal("ظرف طارئ", request.GetProperty("note").GetString());
     }
 
+    [Fact]
+    public async Task The_home_to_do_list_carries_only_the_callers_own_open_moves()
+    {
+        // TR-Home-v2 «بانتظارك» (P-395) — read from the tables the linked pages
+        // read, under the same ownership, never assembled in the browser.
+        using var trainer = await SignInAsync("cap09-todo", "مدرب المهام", null);
+        using var other = await SignInAsync("cap09-todo-other", "مدرب آخر", null);
+        await SeedApplicationAsync("cap09-todo", ApplicationStatuses.Draft);
+        await SeedApplicationAsync("cap09-todo", ApplicationStatuses.InterviewScheduled);
+        await SeedApplicationAsync("cap09-todo", ApplicationStatuses.AgreementPending);
+        await SeedApplicationAsync("cap09-todo-other", ApplicationStatuses.Draft);
+
+        var dueAt = DateTime.UtcNow.AddDays(5);
+        await using (var db = _database.CreateContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.ExternalIdentityId == "cap09-todo");
+            var otherUser = await db.Users.SingleAsync(u => u.ExternalIdentityId == "cap09-todo-other");
+            var apps = await db.Applications.Where(a => a.ApplicantUserId == user.UserId).ToListAsync();
+            var interviewing = apps.Single(a => a.Status == ApplicationStatuses.InterviewScheduled);
+            var agreementApp = apps.Single(a => a.Status == ApplicationStatuses.AgreementPending);
+
+            var profile = NewProfile(user.UserId, agreementApp.ApplicationId);
+            var otherProfile = NewProfile(otherUser.UserId,
+                await db.Applications.Where(a => a.ApplicantUserId == otherUser.UserId)
+                    .Select(a => a.ApplicationId).SingleAsync());
+            db.TrainerProfiles.AddRange(profile, otherProfile);
+            db.Agreements.Add(new Agreement
+            {
+                AgreementId = Guid.NewGuid(),
+                TrainerUserId = user.UserId,
+                ApplicationId = agreementApp.ApplicationId,
+                Reference = "AGR-2026-0901",
+                Status = AgreementStatuses.SentToApplicant,
+                FieldValues = "{}",
+                CreatedBy = user.UserId,
+                CreatedAt = DateTime.UtcNow,
+                SentToApplicantAt = DateTime.UtcNow,
+            });
+            var interview = new Interview
+            {
+                InterviewId = Guid.NewGuid(),
+                ApplicationId = interviewing.ApplicationId,
+                Status = InterviewStatuses.AwaitingSelection,
+                CreatedAt = DateTime.UtcNow,
+            };
+            db.Interviews.Add(interview);
+            await db.SaveChangesAsync();
+            db.InterviewSlots.Add(new InterviewSlot
+            {
+                SlotId = Guid.NewGuid(), InterviewId = interview.InterviewId,
+                StartsAt = DateTime.UtcNow.AddDays(4),
+            });
+
+            // Mine: one open offer, one lapsed one, one engagement owing material
+            // and one withdrawn engagement whose material nobody owes.
+            AddOffer(db, profile.TrainerId, user.UserId, "ASR-TODO-1", OfferStatuses.AwaitingResponse, dueAt);
+            AddOffer(db, profile.TrainerId, user.UserId, "ASR-TODO-LAPSED", OfferStatuses.AwaitingResponse,
+                DateTime.UtcNow.AddHours(-1));
+            AddEngagementWithMaterial(db, profile.TrainerId, user.UserId, "ASR-TODO-MAT",
+                EngagementStatuses.Upcoming, SubmissionStatuses.ChangesRequested);
+            AddEngagementWithMaterial(db, profile.TrainerId, user.UserId, "ASR-TODO-GONE",
+                EngagementStatuses.Withdrawn, SubmissionStatuses.AwaitingUpload);
+            // Theirs: never on my list.
+            AddOffer(db, otherProfile.TrainerId, otherUser.UserId, "ASR-TODO-THEIRS",
+                OfferStatuses.AwaitingResponse, dueAt);
+            await db.SaveChangesAsync();
+        }
+
+        var todos = (await GetAsync(trainer, "/api/v1/me/home")).GetProperty("todos")
+            .EnumerateArray().ToList();
+
+        Assert.Equal(
+            new[] { "offer", "agreement", "interview", "material", "draft" },
+            todos.Select(t => t.GetProperty("kind").GetString()).ToArray());
+        var offer = todos[0];
+        Assert.Equal("ASR-TODO-1", offer.GetProperty("reference").GetString());
+        Assert.Equal("برنامج ASR-TODO-1", offer.GetProperty("programName").GetString());
+        Assert.Equal(1, offer.GetProperty("slotNumber").GetInt32());
+        Assert.Equal("SLA-0501", offer.GetProperty("sla").GetProperty("slaId").GetString());
+        Assert.True(offer.GetProperty("sla").GetProperty("daysRemaining").GetInt32() > 0);
+        Assert.Equal("ASR-TODO-MAT", todos[3].GetProperty("reference").GetString());
+        Assert.Equal("changes_requested", todos[3].GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, todos[4].GetProperty("reference").ValueKind);
+        Assert.Equal(JsonValueKind.String, todos[4].GetProperty("updatedAt").ValueKind);
+
+        // The other trainer sees their own draft and offer, none of mine.
+        var theirs = (await GetAsync(other, "/api/v1/me/home")).GetProperty("todos")
+            .EnumerateArray().ToList();
+        Assert.Equal(new[] { "offer", "draft" },
+            theirs.Select(t => t.GetProperty("kind").GetString()).ToArray());
+        Assert.Equal("ASR-TODO-THEIRS", theirs[0].GetProperty("reference").GetString());
+    }
+
+    private static TrainerProfile NewProfile(Guid userId, Guid applicationId) => new()
+    {
+        TrainerId = Guid.NewGuid(),
+        UserId = userId,
+        ApplicationId = applicationId,
+        FileStatus = TrainerFileStatuses.Active,
+        VisibilityConsent = false,
+        CreatedAt = DateTime.UtcNow,
+    };
+
+    private static (AssignmentRequest Request, AssignmentSlot Slot) AddRequest(
+        ExpertHubDbContext db, string reference, Guid createdBy)
+    {
+        var request = new AssignmentRequest
+        {
+            RequestId = Guid.NewGuid(),
+            Reference = reference,
+            ServiceType = "training",
+            RequestType = "تنفيذ برنامج تدريبي",
+            CentreId = "centre-1",
+            ResponsibleEmployee = "موظف المركز",
+            RequiredHeadcount = 1,
+            Status = "matching",
+            FormValues = JsonSerializer.Serialize(new { programName = $"برنامج {reference}" }),
+            CreatedBy = createdBy,
+            CreatedAt = DateTime.UtcNow,
+        };
+        var slot = new AssignmentSlot
+        {
+            SlotId = Guid.NewGuid(), RequestId = request.RequestId, SlotNumber = 1, FastSyncState = "none",
+        };
+        db.AssignmentRequests.Add(request);
+        db.AssignmentSlots.Add(slot);
+        return (request, slot);
+    }
+
+    private static AssignmentOffer AddOffer(
+        ExpertHubDbContext db, Guid trainerId, Guid userId, string reference, string status,
+        DateTime? dueAt)
+    {
+        var (_, slot) = AddRequest(db, reference, userId);
+        var offer = new AssignmentOffer
+        {
+            OfferId = Guid.NewGuid(),
+            SlotId = slot.SlotId,
+            TrainerId = trainerId,
+            Status = status,
+            Currency = "SAR",
+            SentAt = DateTime.UtcNow.AddDays(-1),
+            ResponseDueAt = dueAt,
+        };
+        db.AssignmentOffers.Add(offer);
+        return offer;
+    }
+
+    private static void AddEngagementWithMaterial(
+        ExpertHubDbContext db, Guid trainerId, Guid userId, string reference, string engagementStatus,
+        string materialStatus)
+    {
+        var offer = AddOffer(db, trainerId, userId, reference, OfferStatuses.Accepted, null);
+        var engagement = new Engagement
+        {
+            EngagementId = Guid.NewGuid(),
+            OfferId = offer.OfferId,
+            TrainerId = trainerId,
+            SlotId = offer.SlotId,
+            Status = engagementStatus,
+            ConfirmedAt = DateTime.UtcNow,
+        };
+        db.Engagements.Add(engagement);
+        db.MaterialSubmissions.Add(new MaterialSubmission
+        {
+            SubmissionId = Guid.NewGuid(),
+            EngagementId = engagement.EngagementId,
+            Kind = "training-material",
+            Status = materialStatus,
+            FastSyncState = "none",
+            OpenedAt = DateTime.UtcNow,
+        });
+    }
+
     /* ── the seeded definitions ────────────────────────────────────────────── */
 
     [Fact]

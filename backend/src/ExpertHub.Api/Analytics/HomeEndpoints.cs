@@ -47,7 +47,9 @@ internal sealed record PortalHomeWire(
     bool VisibilityConsent,
     IReadOnlyList<HomeNotificationWire> Notifications,
     bool HasActivity,
-    HomeInterviewWire? UpcomingInterview = null);
+    HomeInterviewWire? UpcomingInterview = null,
+    // «بانتظارك» (`TR-Home-v2`, P-395) — what the caller owes a move on.
+    IReadOnlyList<HomeTodoWire>? Todos = null);
 
 /// <summary>The caller's next confirmed interview (BUG-028), or a reschedule
 /// they asked for and are waiting on — read from J-06's record, own scope.</summary>
@@ -172,6 +174,8 @@ public static class HomeEndpoints
             var notifications = await RecentNotificationsAsync(db, actor.UserId, ct);
             var upcomingInterview = await UpcomingInterviewAsync(
                 db, actor.UserId, InterviewMeeting.Length(configuration), ct);
+            var todos = await HomeTodos.ForAsync(
+                db, actor.UserId, profile?.TrainerId, InterviewMeeting.Length(configuration), ct);
 
             return Results.Ok(new PortalHomeWire(
                 actor.FullNameAr,
@@ -187,8 +191,10 @@ public static class HomeEndpoints
                 // the person, decided here so the page never guesses.
                 HasActivity: applications.Count > 0
                     || programsCount > 0
-                    || notifications.Count > 0,
-                UpcomingInterview: upcomingInterview));
+                    || notifications.Count > 0
+                    || todos.Count > 0,
+                UpcomingInterview: upcomingInterview,
+                Todos: todos));
         }).RequireAuthorization().WithName("PortalHome");
 
         return v1;

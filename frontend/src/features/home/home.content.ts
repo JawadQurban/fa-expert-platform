@@ -72,6 +72,27 @@ export interface HomeContent {
     /** The action when a time is waiting to be picked. */
     readonly choose: string;
   };
+  /** «بانتظارك» (`TR-Home-v2`, P-395) — the moves the trainer owes. */
+  readonly todo: {
+    readonly heading: string;
+    /** The small line over each item, naming what kind of move it is. */
+    readonly kinds: {
+      readonly offer: string;
+      readonly agreement: string;
+      readonly interview: string;
+      readonly material: string;
+      readonly draft: string;
+    };
+    readonly agreementTitle: string;
+    readonly interviewTitle: string;
+    readonly slot: (slot: number) => string;
+    readonly updated: (date: string) => string;
+    readonly offerCta: string;
+    readonly detailsCta: string;
+    readonly uploadCta: string;
+    readonly draftCta: string;
+    readonly draftNoReference: string;
+  };
   readonly empty: {
     readonly title: string;
     readonly body: string;
@@ -176,6 +197,25 @@ const ar: HomeContent = {
     open: 'تفاصيل المقابلة',
     choose: 'اختيار موعد المقابلة',
   },
+  todo: {
+    heading: 'بانتظارك',
+    kinds: {
+      offer: 'عروض الإسناد',
+      agreement: 'قرارك على الاتفاقية',
+      interview: 'اختر موعد المقابلة',
+      material: 'المادة العلمية',
+      draft: 'مسودة',
+    },
+    agreementTitle: 'بانتظار توقيع الاتفاقية',
+    interviewTitle: 'مقابلة مجدولة',
+    slot: (slot) => `المقعد رقم ${arNumber(slot)}`,
+    updated: (date) => `آخر تحديث ${date}`,
+    offerCta: 'قبول العرض أو رفضه',
+    detailsCta: 'عرض التفاصيل',
+    uploadCta: 'رفع المادة العلمية',
+    draftCta: 'أكمل الطلب',
+    draftNoReference: 'مسودة — بدون رقم مرجعي',
+  },
   empty: {
     title: 'لا يوجد نشاط بعد',
     body: 'ابدأ رحلتك بتقديم طلب انضمام؛ ستظهر حالتك ومؤشراتك هنا فور توفرها.',
@@ -274,7 +314,25 @@ const en: HomeContent = {
     open: 'Interview details',
     choose: 'Choose an interview time',
   },
-
+  todo: {
+    heading: 'Waiting on you',
+    kinds: {
+      offer: 'Assignment offers',
+      agreement: 'Your decision on the agreement',
+      interview: 'Choose an interview time',
+      material: 'Training material',
+      draft: 'Draft',
+    },
+    agreementTitle: 'Awaiting agreement signature',
+    interviewTitle: 'Interview scheduled',
+    slot: (slot) => `Slot ${formatNumber(slot, 'en')}`,
+    updated: (date) => `Last updated ${date}`,
+    offerCta: 'Accept or reject the offer',
+    detailsCta: 'View details',
+    uploadCta: 'Upload training material',
+    draftCta: 'Resume application',
+    draftNoReference: 'Draft — no reference number',
+  },
   empty: {
     title: 'No activity yet',
     body: 'Start by submitting an application; your status and metrics will appear here as soon as they exist.',

@@ -908,7 +908,7 @@ public static class EngagementEndpoints
                select new { profile.TrainerId, user.FullNameAr })
             .ToDictionaryAsync(x => x.TrainerId, x => x.FullNameAr, ct);
 
-    private static CreateRequestInputWire? FormOf(AssignmentRequest request) =>
+    internal static CreateRequestInputWire? FormOf(AssignmentRequest request) =>
         JsonSerializer.Deserialize<CreateRequestInputWire>(
             request.FormValues, AssignmentEndpoints.WireJson);
 

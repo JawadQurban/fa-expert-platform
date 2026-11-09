@@ -15,6 +15,7 @@ import { HomeMetricCard } from './components/HomeMetricCard';
 import { RatingSummary } from './components/RatingSummary';
 import { NotificationsPreview } from './components/NotificationsPreview';
 import { CompleteProfilePrompt } from './components/CompleteProfilePrompt';
+import { TodoList } from './components/TodoList';
 import styles from './PortalHomePage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
 import { PageHead } from '../../shared/workspace/PageHead';
@@ -34,9 +35,11 @@ import { formatDate, formatNumber } from '../../shared/formatting';
  * the main column, the next interview and the rating at the side — and the
  * quick links as a full-width tile card last.
  *
- * ⚠️ The design's «بانتظارك» to-do list is NOT built: `PortalHomeDto` carries
- * no offers, agreement, material or draft items (owner decision, group B). No
- * placeholder is left for it.
+ * The «بانتظارك» to-do list (P-395) leads the main column: offers, an agreement
+ * awaiting the trainer's decision, interview times to pick, material to upload
+ * and a draft to finish, each from `PortalHomeDto.todos` — the server reads them
+ * under the same ownership as the pages they link to. An empty home shows the
+ * empty state alone, without the quick links (P-395).
  *
  * Role note: the spec role-resolves `/expert-hub` (trainer → this, staff →
  * EH-INT-01); implemented at `/expert-hub/home` behind the trainer guard for now
@@ -277,6 +280,7 @@ export default function PortalHomePage() {
   ];
 
   const interview = home.upcomingInterview;
+  const todos = home.todos ?? [];
 
   return (
     <Section aria-labelledby={TITLE_ID}>
@@ -311,6 +315,14 @@ export default function PortalHomePage() {
             <>
               <div className={styles.grid}>
                 <div className={styles.mainColumn}>
+                  {/* «بانتظارك» (P-395) — the server's list of moves owed; no
+                      card at all when nothing is waiting. */}
+                  {todos.length > 0 && (
+                    <Panel title={content.todo.heading} titleId="eh-home-todo" flush>
+                      <TodoList todos={todos} content={content} locale={locale} />
+                    </Panel>
+                  )}
+
                   <Panel label={content.metricsLabel} flush>
                     <ul className={styles.metrics} aria-label={content.metricsLabel}>
                       {metrics.map((metric) => (
@@ -421,22 +433,20 @@ export default function PortalHomePage() {
               {renderShortcuts()}
             </>
           ) : (
-            <>
-              <Panel label={content.empty.title}>
-                <EmptyState
-                  icon={<Icon name="note-add" size="featured" tone="primary" decorative />}
-                  title={content.empty.title}
-                  description={content.empty.body}
-                  action={
-                    <Button variant="primary" size="md" href={expertHubPaths.applicationsNew}>
-                      {content.empty.cta}
-                    </Button>
-                  }
-                />
-              </Panel>
-              {/* Owner decision: the design drops these under the empty state; kept. */}
-              {renderShortcuts()}
-            </>
+            /* TR-Home-v2-Empty (P-395) — the empty state alone: its one action
+               is the way forward, and the quick links no longer sit under it. */
+            <Panel label={content.empty.title}>
+              <EmptyState
+                icon={<Icon name="note-add" size="featured" tone="primary" decorative />}
+                title={content.empty.title}
+                description={content.empty.body}
+                action={
+                  <Button variant="primary" size="md" href={expertHubPaths.applicationsNew}>
+                    {content.empty.cta}
+                  </Button>
+                }
+              />
+            </Panel>
           )}
         </div>
       </Container>
