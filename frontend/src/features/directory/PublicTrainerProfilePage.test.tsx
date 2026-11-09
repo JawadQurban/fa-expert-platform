@@ -53,15 +53,18 @@ describe('EH-PUB-03 — Public Trainer Profile', () => {
   // `P-335` (2026-10-06) fixes what the public profile shows: name, field,
   // short bio, programmes delivered, photo and classification — no rating
   // (`P-40`/`P-41`) and no city.
-  it('publishes the P-335 set: classification as text, no rating, no city', async () => {
+  it('publishes the P-335 set: classification as a coloured Tag (P-395), no rating, no city', async () => {
     renderProfile('trn-001');
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
     // No star rating anywhere — the DS `Rating` renders role="img".
     expect(screen.queryByRole('img', { name: /من 5/ })).not.toBeInTheDocument();
-    // Classification is shown, as plain text.
+    // Classification is shown once, as a coloured DS Tag (P-395 reverses P-335
+    // item 9): trn-001 is an expert, so the Tag is the success tone.
     const classifications = getTrainerClassificationLabels('ar');
     const shown = Object.values(classifications).filter((label) => screen.queryByText(label));
     expect(shown).toHaveLength(1);
+    const tag = screen.getByText(classifications.expert).closest('[data-variant]');
+    expect(tag).toHaveAttribute('data-variant', 'success');
     // City is no longer published.
     expect(screen.queryByText('الرياض')).not.toBeInTheDocument();
   });

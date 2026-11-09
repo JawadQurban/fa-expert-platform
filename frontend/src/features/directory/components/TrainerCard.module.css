@@ -34,21 +34,12 @@
   padding-inline: var(--fads-ref-space-5);
 }
 
-/* Avatar on the start side, the classification text on the end side. */
+/* Avatar on the start side, the classification Tag on the end side. */
 .top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--fads-sys-space-inline-sm);
-}
-
-/* P-335: classification is text, never a badge. */
-.classification {
-  color: var(--fads-ref-primary-700);
-  font-size: var(--fads-sys-typography-text-xs);
-  font-weight: var(--fads-ref-font-weight-semibold);
-  line-height: var(--fads-sys-typography-line-height-xs);
-  text-align: end;
 }
 
 .name {

@@ -70,7 +70,7 @@ export interface DirectoryContent {
 
 /** EH-PUB-03 — the single public profile page. */
 export interface PublicProfileContent {
-  /** `P-335` — classification is public, shown as text. */
+  /** `P-335` — classification is public; a coloured `Tag` since `P-395`. */
   readonly classifications: Readonly<Record<TrainerClassification, string>>;
   readonly documentTitle: (name: string) => string;
   readonly breadcrumbLabel: string;

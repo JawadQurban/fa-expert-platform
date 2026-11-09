@@ -17,11 +17,12 @@ import { apiUrl } from '../../shared/services/apiClient';
 import { IconTile } from '../../shared/workspace/IconTile';
 import { Panel } from '../../shared/workspace/Panel';
 import { RecordHead } from '../../shared/workspace/RecordHead';
+import { ClassificationTag } from './components/TrainerCard';
 
 /**
  * EH-PUB-03 — Public Trainer Profile (`/expert-hub/directory/:trainerId`,
  * public). One consented trainer's public profile, limited to what `P-335`
- * publishes: photo, name, classification (as text), field, the approved short
+ * publishes: photo, name, classification (a coloured `Tag`, `P-395`), field, the approved short
  * bio (`P-331`) and the programs delivered with the Academy — "with no
  * financial or sensitive personal data" (`BR-1004`, corrected). No rating
  * (`P-40`/`P-41`) and no city.
@@ -158,15 +159,21 @@ export default function PublicTrainerProfilePage() {
           label={content.breadcrumbLabel}
         />
 
-        {/* Identity hero — whitelisted identity only. `P-335`: classification is
-            published as text above the name, never a badge. */}
+        {/* Identity hero — whitelisted identity only. The classification is a
+            coloured Tag above the name (`P-395` reverses `P-335` item 9). */}
         <RecordHead
           tone="brand"
           titleId="eh-profile-title"
           title={trainer.name}
           person={trainer.name}
           personImage={trainer.photoUrl == null ? undefined : apiUrl(trainer.photoUrl)}
-          eyebrow={content.classifications[trainer.classification]}
+          eyebrow={
+            <ClassificationTag
+              classification={trainer.classification}
+              label={content.classifications[trainer.classification]}
+              size="md"
+            />
+          }
           end={
             <div className={styles.stat}>
               <IconTile icon="presentation-01" tone="onBrand" />
