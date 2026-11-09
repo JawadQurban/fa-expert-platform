@@ -45,11 +45,26 @@ const ID_OPEN_APPLICATION = '1000000002';
 const ID_MATCHED_ELIGIBLE = '1000000003';
 const ID_NO_MATCH = '1000000004';
 
+/** The local calendar date as `YYYY-MM-DD` — what the gate must send. */
+function localIsoToday(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** P-395 — the date of birth is the DS DatePicker; «اليوم» completes a pick. */
+async function pickDob(user: ReturnType<typeof renderAsGuest>['user'], label: string) {
+  await user.click(screen.getByRole('button', { name: new RegExp(label) }));
+  await user.click(
+    await screen.findByRole('button', { name: new RegExp(`^${content.datePicker.todayLabel}`) })
+  );
+}
+
 /** Walk the Yaqeen path with a given id. */
 async function verifyWithYaqeen(user: ReturnType<typeof renderAsGuest>['user'], id: string) {
   await user.click(screen.getByRole('radio', { name: content.idTypes['citizen-resident'] }));
   await user.type(screen.getByLabelText(content.yaqeen.nationalIdLabel, { exact: false }), id);
-  await user.type(screen.getByLabelText(content.yaqeen.dobLabel, { exact: false }), '1990-01-01');
+  await pickDob(user, content.yaqeen.dobLabel);
   await user.click(screen.getByRole('button', { name: content.yaqeen.submit }));
 }
 
@@ -111,6 +126,23 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
   });
 
   /* ── J-01 §5 — the five decision-table rows ────────────────────────────── */
+
+  it('P-395: the DatePicker sends the same local YYYY-MM-DD the date input did', async () => {
+    const sent: string[] = [];
+    const mock = createMockIdentityProvider({ latencyMs: 0 });
+    setIdentityServiceForTesting({
+      ...mock,
+      verifyWithYaqeen: (input) => {
+        sent.push(input.dateOfBirth);
+        return mock.verifyWithYaqeen(input);
+      },
+    });
+    const { user } = renderAsGuest();
+    await screen.findByRole('heading', { level: 2, name: content.heading });
+    await verifyWithYaqeen(user, ID_NO_MATCH);
+    await screen.findByText(content.outcomes.noMatchTitle);
+    expect(sent).toEqual([localIsoToday()]);
+  });
 
   it('§5: Yaqeen failure blocks progress with a clear error', async () => {
     const { user } = renderAsGuest();
@@ -204,7 +236,7 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
       screen.getByLabelText(content.manual.documentNumberLabel, { exact: false }),
       'P1234567'
     );
-    await user.type(screen.getByLabelText(content.manual.dobLabel, { exact: false }), '1988-05-05');
+    await pickDob(user, content.manual.dobLabel);
     await user.type(
       screen.getByLabelText(content.manual.fullNameLabel, { exact: false }),
       'John Smith'
@@ -298,7 +330,7 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
       screen.getByLabelText(content.manual.documentNumberLabel, { exact: false }),
       'P1234567'
     );
-    await user.type(screen.getByLabelText(content.manual.dobLabel, { exact: false }), '1988-05-05');
+    await pickDob(user, content.manual.dobLabel);
     await user.type(
       screen.getByLabelText(content.manual.fullNameLabel, { exact: false }),
       'John Smith'

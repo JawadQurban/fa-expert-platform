@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Alert, Card } from '@ds/composite';
+import { Alert, Card, DatePicker } from '@ds/composite';
 import { Button, Icon, Radio, RadioGroup, Tag, TextInput, Typography } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -21,6 +21,23 @@ import { IconTile } from '../../shared/workspace/IconTile';
 import styles from './IdentityGate.module.css';
 
 type OutcomeTone = 'info' | 'success' | 'warning' | 'error';
+
+/**
+ * The date of birth travels as `YYYY-MM-DD`, exactly as the native date input
+ * sent it; the DS DatePicker works in `Date`. Both directions go through the
+ * local calendar date — never `toISOString()`, which shifts a local midnight
+ * to the previous day east of UTC (Riyadh is UTC+3).
+ */
+function parseIsoDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match == null ? null : new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function toIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 const OUTCOME_ICON: Record<OutcomeTone, IconName> = {
   info: 'information-circle',
@@ -153,6 +170,24 @@ export function IdentityGate({
     await resolveAndReport(result.value);
     setBusy(false);
   };
+
+  /** P-395 — the DS DatePicker, on the Gregorian calendar the value is in. */
+  const dobPicker = (label: string) => (
+    <DatePicker
+      label={label}
+      value={dateOfBirth === '' ? null : parseIsoDate(dateOfBirth)}
+      onChange={(date) => setDateOfBirth(toIsoDate(date))}
+      locale={locale}
+      calendar="gregorian"
+      requiredField
+      errorText={errorFor('dob-required')}
+      placeholder={content.datePicker.placeholder}
+      todayLabel={content.datePicker.todayLabel}
+      previousMonthLabel={content.datePicker.previousMonthLabel}
+      nextMonthLabel={content.datePicker.nextMonthLabel}
+      yearDropdownLabel={content.datePicker.yearDropdownLabel}
+    />
+  );
 
   /*
    * Redesign (`.v2-idc2`): one card, two panes. The side pane names the step
@@ -360,14 +395,7 @@ export function IdentityGate({
               inputMode="numeric"
               errorText={errorFor('national-id-required') ?? errorFor('national-id-format')}
             />
-            <TextInput
-              label={content.yaqeen.dobLabel}
-              type="date"
-              value={dateOfBirth}
-              onChange={(event) => setDateOfBirth(event.target.value)}
-              requiredField
-              errorText={errorFor('dob-required')}
-            />
+            {dobPicker(content.yaqeen.dobLabel)}
           </div>
           <div className={styles.formAction}>
             <Button variant="primary" size="lg" disabled={busy} onClick={() => void submitYaqeen()}>
@@ -397,14 +425,7 @@ export function IdentityGate({
               requiredField
               errorText={errorFor('document-number-required')}
             />
-            <TextInput
-              label={content.manual.dobLabel}
-              type="date"
-              value={dateOfBirth}
-              onChange={(event) => setDateOfBirth(event.target.value)}
-              requiredField
-              errorText={errorFor('dob-required')}
-            />
+            {dobPicker(content.manual.dobLabel)}
             <div className={styles.fullWidth}>
               <TextInput
                 label={content.manual.fullNameLabel}

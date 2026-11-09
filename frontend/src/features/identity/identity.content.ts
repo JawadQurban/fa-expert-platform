@@ -69,6 +69,15 @@ export interface IdentityContent {
     readonly continueToForm: string;
   };
 
+  /** Control labels for the DS DatePicker the date of birth uses. */
+  readonly datePicker: {
+    readonly placeholder: string;
+    readonly todayLabel: string;
+    readonly previousMonthLabel: string;
+    readonly nextMonthLabel: string;
+    readonly yearDropdownLabel: string;
+  };
+
   /** Governing rule 2 — a guest may fill the form but not save a draft. */
   readonly guest: {
     readonly bannerTitle: string;
@@ -171,6 +180,14 @@ const ar: IdentityContent = {
     continueToForm: 'المتابعة إلى الطلب',
   },
 
+  datePicker: {
+    placeholder: 'اختر تاريخًا',
+    todayLabel: 'اليوم',
+    previousMonthLabel: 'الشهر السابق',
+    nextMonthLabel: 'الشهر التالي',
+    yearDropdownLabel: 'اختر السنة',
+  },
+
   guest: {
     bannerTitle: 'أنت تعبّئ الطلب كزائر',
     bannerBody:
@@ -265,6 +282,14 @@ const en: IdentityContent = {
       'You cannot have more than one application at a time. You can track your existing one from your portal.',
     blockedOpenAction: 'Track my application',
     continueToForm: 'Continue to the application',
+  },
+
+  datePicker: {
+    placeholder: 'Select a date',
+    todayLabel: 'Today',
+    previousMonthLabel: 'Previous month',
+    nextMonthLabel: 'Next month',
+    yearDropdownLabel: 'Select year',
   },
 
   guest: {
