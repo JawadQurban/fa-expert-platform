@@ -129,6 +129,9 @@ export default function SubmissionQueuePage() {
                 submission.rounds.length > 0
                   ? submission.rounds[submission.rounds.length - 1]
                   : null;
+              // `P-395` — the row shows the file, the uploader and the kind only;
+              // what the upload belongs to (`BUG-049`) is on the review page.
+              // It still names a row that has no file yet.
               const belongsTo = content.belongsTo(
                 submission.programName,
                 submission.requestReference
@@ -143,12 +146,6 @@ export default function SubmissionQueuePage() {
                     <Typography as="span" variant="text-xs" color="muted">
                       <bdi>{copy.submittedBy(submission.trainerName)}</bdi>
                     </Typography>
-                    {/* `BUG-049` — which programme / request this upload is for. */}
-                    {latest != null && (
-                      <Typography as="span" variant="text-xs" color="muted">
-                        <bdi>{belongsTo}</bdi>
-                      </Typography>
-                    )}
                   </div>
                   <div className={styles.actions}>
                     {/* Which of the two paths — visible before it matters. */}

@@ -203,6 +203,9 @@ export default function SubmissionReviewPage() {
       title={content.roundsHeading}
       titleId="eh-submission-rounds"
       icon="task-daily-01"
+      // `BUG-049` — which programme / request this upload is for. `P-395` took
+      // it out of the hero; it heads the evidence it describes instead.
+      meta={<bdi>{content.belongsTo(submission.programName, submission.requestReference)}</bdi>}
       footer={syncBar || undefined}
     >
       {submission.rounds.length > 0 && (
@@ -242,8 +245,6 @@ export default function SubmissionReviewPage() {
         meta={[
           <bdi>{copy.submittedBy(submission.trainerName)}</bdi>,
           content.openedOn(dates.format(new Date(submission.openedAt))),
-          // `BUG-049` — which programme / request this upload is for.
-          <bdi>{content.belongsTo(submission.programName, submission.requestReference)}</bdi>,
         ]}
         tags={
           <>

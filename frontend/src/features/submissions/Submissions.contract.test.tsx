@@ -7,6 +7,7 @@ import {
   renderExpertHubAt,
   screen,
   seedExpertHubSession,
+  within,
 } from '../../test/renderExpertHub';
 import { expertHubPaths } from '../../app/router/paths';
 import type { ExpertHubApiClient } from '../../shared/services/apiClient';
@@ -95,7 +96,7 @@ describe('J-20 contract — pages against the real API responses', () => {
     }
   });
 
-  it('BUG-049: every surface names the programme and the assignment request the upload is for', async () => {
+  it('BUG-049 / P-395: the programme and request are named to the trainer and on the review page — not in the queue rows', async () => {
     const belongsTo = content.belongsTo(detail.programName, detail.requestReference);
     expect(belongsTo).toContain('برنامج القيادة');
     expect(belongsTo).toContain('ASR-2026-0001');
@@ -115,13 +116,18 @@ describe('J-20 contract — pages against the real API responses', () => {
     });
     seedExpertHubSession(['internal']);
     const queue = renderExpertHubAt(expertHubPaths.internalSubmissions);
-    expect(await screen.findByText(belongsTo)).toBeInTheDocument();
+    // P-395 — the queue row shows the file, uploader and kind only.
+    expect(
+      await screen.findByText(internalSubmissions[0].rounds.at(-1)?.fileName ?? '')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(belongsTo)).not.toBeInTheDocument();
     queue.unmount();
 
-    // …and the review page.
+    // …and the review page heads its evidence with it.
     serve({ [`v1/internal/submissions/${id}`]: detail });
     await renderReview();
-    expect(await screen.findByText(belongsTo)).toBeInTheDocument();
+    const rounds = await screen.findByRole('region', { name: content.roundsHeading });
+    expect(within(rounds).getByText(belongsTo)).toBeInTheDocument();
   });
 
   it('trainer: a changes_requested submission shows the upload control and its round', async () => {
