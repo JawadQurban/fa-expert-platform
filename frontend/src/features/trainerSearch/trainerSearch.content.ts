@@ -81,6 +81,10 @@ export interface TrainerSearchContent {
     readonly documentTitle: (name: string) => string;
     readonly breadcrumbLabel: string;
     readonly breadcrumbSearch: string;
+    /** `P-395` — the tab strip's name and the two tabs that are not a card heading. */
+    readonly tabsLabel: string;
+    readonly overviewTab: string;
+    readonly documentsTab: string;
     readonly personalHeading: string;
     readonly applicationHeading: string;
     readonly applicationDescription: string;
@@ -156,6 +160,9 @@ export interface TrainerSearchContent {
     readonly missingSource: string;
     readonly missingList: (fields: string) => string;
     readonly export: string;
+    /** `P-395` — the hero button that opens the card's dialog, and its close. */
+    readonly open: string;
+    readonly close: string;
     /** BUG-051 / `P-387` — the card could not be turned into a PDF. */
     readonly exportFailed: string;
   };
@@ -227,6 +234,9 @@ const ar: TrainerSearchContent = {
     documentTitle: (name) => `${name} — الملف الشامل`,
     breadcrumbLabel: 'مسار التنقل',
     breadcrumbSearch: 'قاعدة المدربين',
+    tabsLabel: 'ملف المدرب',
+    overviewTab: 'نظرة عامة',
+    documentsTab: 'المستندات',
     personalHeading: 'البيانات الشخصية',
     applicationHeading: 'بيانات الطلب المعتمد',
     applicationDescription: 'كل ما اعتُمد عليه المدرب، قسمًا قسمًا.',
@@ -296,6 +306,8 @@ const ar: TrainerSearchContent = {
     missingSource: 'لا يوجد مصدر لهذا الحقل في ملف المدرب حتى الآن.',
     missingList: (fields) => `حقول بلا مصدر في النظام: ${fields}.`,
     export: 'تصدير البطاقة (PDF)',
+    open: 'البطاقة التعريفية',
+    close: 'إغلاق',
     exportFailed: 'تعذّر تصدير البطاقة كملف PDF. حاول مجددًا.',
   },
 
@@ -366,6 +378,9 @@ const en: TrainerSearchContent = {
     documentTitle: (name) => `${name} — unified profile`,
     breadcrumbLabel: 'Breadcrumb',
     breadcrumbSearch: 'Trainer database',
+    tabsLabel: 'Trainer profile',
+    overviewTab: 'Overview',
+    documentsTab: 'Documents',
     personalHeading: 'Personal details',
     applicationHeading: 'Approved application data',
     applicationDescription: 'Everything the trainer was accredited on, section by section.',
@@ -436,6 +451,8 @@ const en: TrainerSearchContent = {
     missingSource: 'There is no source for this field in the trainer profile yet.',
     missingList: (fields) => `Fields with no source in the system: ${fields}.`,
     export: 'Export the card (PDF)',
+    open: 'Identity card',
+    close: 'Close',
     exportFailed: 'The card could not be exported as a PDF. Try again.',
   },
 

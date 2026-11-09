@@ -58,9 +58,22 @@ async function renderSearch() {
   return result;
 }
 
-function renderTrainer(id: string) {
+function renderTrainer(id: string, hash = '') {
   seedExpertHubSession(['internal']);
-  return renderExpertHubAt(expertHubPaths.internalTrainer(id));
+  return renderExpertHubAt(`${expertHubPaths.internalTrainer(id)}${hash}`);
+}
+
+type User = ReturnType<typeof renderTrainer>['user'];
+
+/** `P-395` — the profile is tabbed; open one by its name. */
+async function openTab(user: User, name: string) {
+  await user.click(screen.getByRole('tab', { name }));
+}
+
+/** `P-395` — the identity card opens in a dialog from the hero. */
+async function openCard(user: User) {
+  await user.click(screen.getByRole('button', { name: content.identityCard.open }));
+  return screen.findByRole('dialog', { name: content.identityCard.heading });
 }
 
 /**
@@ -332,32 +345,71 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
 
   /* ── F1/AC-1 — the unified profile ─────────────────────────────────────── */
 
-  it('J-15/F1/AC-1: shows everything the AC enumerates, in one screen', async () => {
-    renderTrainer(ACTIVE);
+  it('J-15/F1/AC-1 (P-395): shows everything the AC enumerates, one tab at a time', async () => {
+    const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
-    // Personal data · record with the Academy · evaluation · agreement · status.
+    // The file status sits in the hero, above every tab.
+    expect(screen.getByText(content.fileStatuses.active)).toBeInTheDocument();
+    // P-395 reverses "one untabbed screen": the design's five tabs, overview first.
+    const tablist = screen.getByRole('tablist', { name: content.profile.tabsLabel });
+    expect(
+      within(tablist)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent)
+    ).toEqual([
+      content.profile.overviewTab,
+      content.profile.recordHeading,
+      content.profile.agreementHeading,
+      content.profile.evaluationHeading,
+      content.profile.documentsTab,
+    ]);
+    expect(
+      screen.getByRole('heading', { level: 2, name: content.profile.personalHeading })
+    ).toBeInTheDocument();
+    // Record · agreement · evaluation — each a tab, with its card heading.
     // As section headings — the hero also labels its score «التقييم».
     for (const heading of [
-      content.profile.personalHeading,
       content.profile.recordHeading,
-      content.profile.evaluationHeading,
       content.profile.agreementHeading,
+      content.profile.evaluationHeading,
     ]) {
+      await openTab(user, heading);
       expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { level: 2, name: content.profile.personalHeading })
+      ).not.toBeInTheDocument();
     }
-    expect(screen.getByText(content.fileStatuses.active)).toBeInTheDocument();
-    // "One screen" — not tabbed away.
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('P-395: a tab is deep-linkable through the URL hash', async () => {
+    renderTrainer(ACTIVE, '#agreement');
+    await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    expect(screen.getByRole('tab', { name: content.profile.agreementHeading })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: content.profile.agreementHeading })
+    ).toBeInTheDocument();
+  });
+
+  it('P-395: an unknown hash opens the overview', async () => {
+    renderTrainer(ACTIVE, '#nothing');
+    await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    expect(screen.getByRole('tab', { name: content.profile.overviewTab })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
   });
 
   it('J-15/F1/AC-1: the evaluation carries its last sync date', async () => {
-    renderTrainer(ACTIVE);
+    renderTrainer(ACTIVE, '#evaluation');
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
     expect(screen.getByText(/آخر مزامنة للتقييم/)).toBeInTheDocument();
   });
 
   it('an un-synced evaluation says so rather than showing a bare number', async () => {
-    renderTrainer(UNRATED);
+    renderTrainer(UNRATED, '#evaluation');
     await screen.findByRole('heading', { level: 1, name: 'م. نورة الشمري' });
     expect(screen.getByText(content.profile.evaluationNeverSynced)).toBeInTheDocument();
     expect(screen.getByText(content.notEvaluated)).toBeInTheDocument();
@@ -372,9 +424,9 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
   /* ── F2 — the identity card ────────────────────────────────────────────── */
 
   it('J-15/F2/AC-1: the card carries the matrix rows and nothing else', async () => {
-    renderTrainer(ACTIVE);
+    const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
-    const card = screen.getByText(content.identityCard.heading).closest('section') as HTMLElement;
+    const card = await openCard(user);
     for (const label of [
       // Notion «Identity Card Template Fields», 2026-09-29: front cover + the
       // inner panel's four groups.
@@ -395,9 +447,28 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
     }
   });
 
-  it('J-15 matrix: related fields and social accounts come from the profile, so no row is reported missing', async () => {
-    renderTrainer(ACTIVE);
+  it('P-395: the card is a dialog that traps focus and hands it back to the hero button', async () => {
+    const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    // Not on the page until asked for.
+    expect(screen.queryByText(content.identityCard.sections.academic)).not.toBeInTheDocument();
+    const opener = screen.getByRole('button', { name: content.identityCard.open });
+    const dialog = await openCard(user);
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    // The design's «export unavailable» note is obsolete since P-387.
+    expect(within(dialog).queryByText(/غير متاح/)).not.toBeInTheDocument();
+    await expectNoA11yViolations(dialog);
+    await user.click(
+      within(dialog).getAllByRole('button', { name: content.identityCard.close })[1]
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+  });
+
+  it('J-15 matrix: related fields and social accounts come from the profile, so no row is reported missing', async () => {
+    const { user } = renderTrainer(ACTIVE);
+    await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    await openCard(user);
     expect(screen.getByText('القيادة وإدارة الأعمال العالمية')).toBeInTheDocument();
     expect(screen.getByText('https://www.linkedin.com/in/example')).toBeInTheDocument();
     expect(screen.queryByText(content.identityCard.missingSource)).not.toBeInTheDocument();
@@ -414,20 +485,23 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
           : result;
       },
     });
-    renderTrainer(ACTIVE);
+    const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
     const application = screen.getByRole('region', { name: content.profile.applicationHeading });
     // The identity data the profile never showed — from the application.
     expect(within(application).getByText('1012345678')).toBeInTheDocument();
     expect(within(application).getByText('سعودي')).toBeInTheDocument();
+    // The files and the bank data are on the documents tab (P-395).
+    await openTab(user, content.profile.documentsTab);
     expect(screen.getByText('cv.pdf')).toBeInTheDocument();
     const bank = screen.getByRole('region', { name: profileContent.bankData.heading });
     expect(within(bank).getByText('SA0380000000608010167519')).toBeInTheDocument();
   });
 
   it('RUN-017: no bank-data panel for a viewer the server withheld it from', async () => {
-    renderTrainer(ACTIVE);
+    renderTrainer(ACTIVE, '#documents');
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    expect(screen.getByText('cv.pdf')).toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: profileContent.bankData.heading })
     ).not.toBeInTheDocument();
@@ -479,8 +553,9 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
   });
 
   it('the card shows the overview, the two most recent roles, and degree / university / year', async () => {
-    renderTrainer(ACTIVE);
+    const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    await openCard(user);
     expect(screen.getByText('البنوك')).toBeInTheDocument();
     expect(screen.getByText('ورش عمل متخصصة')).toBeInTheDocument();
     // A role still held reads «حتى الآن»; years go through the formatter.
@@ -496,14 +571,17 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
     pdf.toPng.mockReset().mockResolvedValue('data:image/png;base64,AAAA');
     const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    await openCard(user);
     const button = screen.getByRole('button', { name: content.identityCard.export });
     expect(button).toBeEnabled();
 
     await user.click(button);
 
     await waitFor(() => expect(pdf.save).toHaveBeenCalledWith('trainer-card-د-سارة-العتيبي.pdf'));
-    // The captured node is the card — its rows, not the panel's chrome.
+    // The captured node is the card — its rows, not the dialog's chrome — and it
+    // is drawn outside the dialog (P-395), so nothing of the dialog's box is inherited.
     const captured = pdf.toPng.mock.calls[0][0];
+    expect(captured.closest('[role="dialog"]')).toBeNull();
     expect(within(captured).getByText(content.identityCard.fields.certifications)).toBeTruthy();
     expect(within(captured).queryByText(content.identityCard.heading)).toBeNull();
     expect(within(captured).queryByRole('button')).toBeNull();
@@ -526,6 +604,7 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
     pdf.toPng.mockReset().mockRejectedValue(new Error('canvas tainted'));
     const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    await openCard(user);
     const button = screen.getByRole('button', { name: content.identityCard.export });
 
     await user.click(button);
@@ -547,6 +626,7 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
     );
     const { user } = renderTrainer(ACTIVE);
     await screen.findByRole('heading', { level: 1, name: 'د. سارة العتيبي' });
+    await openCard(user);
     const button = screen.getByRole('button', { name: content.identityCard.export });
 
     await user.click(button);

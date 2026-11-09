@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
-import { Alert } from '@ds/composite';
+import { createPortal, flushSync } from 'react-dom';
+import { Alert, Modal } from '@ds/composite';
 import { Avatar, Button, Icon, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import {
@@ -11,8 +11,6 @@ import {
 import type { TrainerSearchContent } from '../trainerSearch.content';
 import { apiUrl } from '../../../shared/services/apiClient';
 import { formatDate } from '../../../shared/formatting';
-import { Panel } from '../../../shared/workspace/Panel';
-import { IconTile } from '../../../shared/workspace/IconTile';
 import brandPattern from '@/assets/icons/background pattern.svg';
 import fullLogo from '@/assets/branding/full_logo-ar.svg';
 import {
@@ -38,11 +36,17 @@ import styles from './IdentityCardPanel.module.css';
  * `null` (no source) still renders as explicitly unavailable rather than being
  * dropped, so a gap is never hidden.
  *
+ * **A dialog** (`P-395`): the card opens from the profile hero's «البطاقة
+ * التعريفية» button in a DS `Modal`, which traps focus and returns it to that
+ * button. The design's «export unavailable» note is not shipped — the export
+ * below works.
+ *
  * **PDF export** (BUG-051, `P-387`): the card is drawn into an A4 PDF in the
  * browser (`identityCardPdf.ts`): the same rows as the screen, on a sheet with
  * the Academy's logo over the brand pattern, and no heading, description, gap
  * note or button. It reuses the data this screen already holds; there is no
- * endpoint. ⚠️ The sheet is temporary, built from the design system (owner ruling
+ * endpoint. The sheet is portalled to `document.body`, outside the dialog, so
+ * the capture never inherits the dialog's type or scroll box. ⚠️ The sheet is temporary, built from the design system (owner ruling
  * 2026-11-01), until the owner supplies a branded template.
  */
 /**
@@ -71,11 +75,15 @@ function roleText(
 }
 
 export function IdentityCardPanel({
+  open,
+  onClose,
   trainerId,
   card,
   content,
   locale,
 }: {
+  readonly open: boolean;
+  readonly onClose: () => void;
   /** The file-name fallback when the card has no name. */
   readonly trainerId: string;
   readonly card: IdentityCardDto;
@@ -210,59 +218,67 @@ export function IdentityCardPanel({
   );
 
   return (
-    <Panel>
-      <div className={styles.head}>
-        <IconTile icon="co-present" />
-        <div className={styles.headText}>
-          <Typography as="h2" variant="text-lg" weight="bold">
-            {copy.heading}
-          </Typography>
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title={copy.heading}
+        dismissLabel={copy.close}
+        footer={
+          <div className={styles.actions}>
+            <Button
+              variant="primary"
+              size="md"
+              loading={exporting}
+              iconStart={<Icon name="download-01" size="sm" decorative />}
+              onClick={() => void exportPdf()}
+            >
+              {copy.export}
+            </Button>
+            <Button variant="tertiary" size="md" onClick={onClose}>
+              {copy.close}
+            </Button>
+          </div>
+        }
+      >
+        <div className={styles.panel}>
           <Typography as="p" variant="text-sm" color="muted">
             {copy.description}
           </Typography>
+
+          {cardBody(livePhoto)}
+
+          {/* `Q19` — name the gaps once, for the person who can report them. */}
+          {missingLabels.length > 0 && (
+            <Alert tone="warning" surface="tinted" role="note">
+              {copy.missingList(missingLabels.join('، '))}
+            </Alert>
+          )}
+
+          {exportFailed && (
+            <Alert tone="error" surface="tinted" role="alert">
+              {copy.exportFailed}
+            </Alert>
+          )}
         </div>
-      </div>
+      </Modal>
 
-      {cardBody(livePhoto)}
-
-      {/* The A4 sheet, off screen and only while exporting. */}
-      {exportPhoto !== undefined && (
-        <div className={styles.sheetHost} aria-hidden="true">
-          <div ref={sheetRef} className={styles.sheet} style={{ inlineSize: A4_SHEET_WIDTH_PX }}>
-            <div
-              className={styles.sheetBrand}
-              style={{ backgroundImage: `url("${brandPattern}")` }}
-            >
-              <img className={styles.sheetLogo} src={fullLogo} alt="" />
+      {/* The A4 sheet, off screen and only while exporting — outside the dialog. */}
+      {exportPhoto !== undefined &&
+        createPortal(
+          <div className={styles.sheetHost} aria-hidden="true">
+            <div ref={sheetRef} className={styles.sheet} style={{ inlineSize: A4_SHEET_WIDTH_PX }}>
+              <div
+                className={styles.sheetBrand}
+                style={{ backgroundImage: `url("${brandPattern}")` }}
+              >
+                <img className={styles.sheetLogo} src={fullLogo} alt="" />
+              </div>
+              {cardBody(exportPhoto ?? undefined)}
             </div>
-            {cardBody(exportPhoto ?? undefined)}
-          </div>
-        </div>
-      )}
-
-      {/* `Q19` — name the gaps once, for the person who can report them. */}
-      {missingLabels.length > 0 && (
-        <Alert tone="warning" surface="tinted" role="note">
-          {copy.missingList(missingLabels.join('، '))}
-        </Alert>
-      )}
-
-      <div>
-        <Button
-          variant="secondary"
-          size="md"
-          loading={exporting}
-          iconStart={<Icon name="download-01" size="sm" decorative />}
-          onClick={() => void exportPdf()}
-        >
-          {copy.export}
-        </Button>
-      </div>
-      {exportFailed && (
-        <Alert tone="error" surface="tinted" role="alert">
-          {copy.exportFailed}
-        </Alert>
-      )}
-    </Panel>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

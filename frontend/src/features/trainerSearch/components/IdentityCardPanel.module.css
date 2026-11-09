@@ -6,18 +6,11 @@
   gap: var(--fads-sys-space-stack-md);
 }
 
-/* The panel's own head: an icon tile, the title and what the card is. */
-.head {
+/* The dialog's footer: export, then close (`P-395`). */
+.actions {
   display: flex;
-  align-items: flex-start;
-  gap: var(--fads-ref-space-3);
-}
-
-.headText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
-  min-inline-size: 0;
+  flex-wrap: wrap;
+  gap: var(--fads-sys-space-inline-sm);
 }
 
 /* The business card's header band: photo and name. */
@@ -89,7 +82,7 @@
 .card {
   display: flex;
   flex-direction: column;
-  /* A bordered "business card" inside the panel (redesign `.v2-idc`). */
+  /* A bordered "business card" inside the dialog (redesign `.v2-idc`). */
   gap: var(--fads-ref-space-4);
   padding: var(--fads-ref-space-4);
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
