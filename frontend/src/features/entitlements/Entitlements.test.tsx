@@ -181,6 +181,18 @@ describe('CAP-06 / J-28 — Financial entitlements', () => {
     expect(screen.getByText('قيد الصرف')).toBeInTheDocument();
   });
 
+  it('P-395: «مصروف» is toned success and «قيد الصرف» info; any other status stays neutral', async () => {
+    await renderMine();
+    const tagOf = (label: string) => screen.getByText(label).closest('[data-variant]');
+    expect(tagOf('مصروف')).toHaveAttribute('data-variant', 'success');
+    expect(tagOf('قيد الصرف')).toHaveAttribute('data-variant', 'information');
+    // A status the ruling does not name — the seeded «موقوف مؤقتًا» — is not guessed at.
+    const onHold = screen.queryByText('موقوف مؤقتًا');
+    if (onHold != null) {
+      expect(onHold.closest('[data-variant]')).toHaveAttribute('data-variant', 'neutral');
+    }
+  });
+
   it('a pending entitlement shows no invented disbursement date', async () => {
     await renderMine();
     expect(screen.getByText(content.noDate)).toBeInTheDocument();

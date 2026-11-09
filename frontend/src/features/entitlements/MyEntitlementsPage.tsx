@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
 import { Icon, Tag, Typography } from '@ds/primitives';
+import type { TagVariant } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
 import { localized } from '../../shared/types/localizedText';
@@ -38,6 +39,23 @@ import { dateFormatter, numberFormatter } from '../../shared/formatting';
  */
 
 type Phase = 'loading' | 'error' | 'ready';
+
+/**
+ * `TR-Ent-v2` (P-395, reversing Q27's all-neutral): the two statuses the owner
+ * named take a tone — «مصروف» success, «قيد الصرف» info. ERP's codes are opaque
+ * and §8.6 still enumerates nothing, so the match is on ERP's own Arabic label,
+ * the one thing the ruling names; any other status, known or not, stays
+ * neutral. The label is always the text, so the tone never carries meaning
+ * alone (WCAG 1.4.1).
+ */
+const STATUS_TONES: Readonly<Record<string, TagVariant>> = {
+  مصروف: 'success',
+  'قيد الصرف': 'information',
+};
+
+function statusTone(status: TrainerEntitlementDto['status']): TagVariant {
+  return STATUS_TONES[status.label.ar.trim()] ?? 'neutral';
+}
 
 export default function MyEntitlementsPage() {
   const { locale } = useLocale();
@@ -109,11 +127,9 @@ export default function MyEntitlementsPage() {
     {
       key: 'status',
       header: content.columns.status,
-      // ⚠️ ERP's own status, rendered as given — the platform enumerates none
-      // of them (`Q27`), so every one is toned the same. The design tones them
-      // per status; that is an owner decision.
+      // ERP's own status, its label rendered as given; toned per P-395.
       render: (row) => (
-        <Tag variant="neutral" size="sm">
+        <Tag variant={statusTone(row.status)} size="sm">
           {localized(row.status.label, locale)}
         </Tag>
       ),
