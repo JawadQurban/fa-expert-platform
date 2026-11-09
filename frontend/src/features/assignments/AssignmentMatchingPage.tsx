@@ -1,17 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Loading } from '@ds/composite';
-import {
-  Avatar,
-  Button,
-  Checkbox,
-  Icon,
-  Link,
-  Select,
-  Tag,
-  TextInput,
-  Tooltip,
-} from '@ds/primitives';
+import { Avatar, Button, Checkbox, Icon, Link, Tag, TextInput, Tooltip } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../app/router/paths';
@@ -33,6 +23,8 @@ import {
 } from './matching.types';
 import { SlotTrackingPanel } from '../engagements/components/SlotTrackingPanel';
 import { RequestDetailsPanel } from './RequestDetailsPanel';
+import { RankAnnouncer, RankMoveControls } from './RankMoveControls';
+import { RANK_ROW_ATTRIBUTE, useRankOrder } from './rankOrder';
 import { getAssignmentService } from './assignmentService';
 import { getAssignmentsContent } from './assignments.content';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
@@ -114,7 +106,8 @@ export default function AssignmentMatchingPage() {
   const [known, setKnown] = useState<Readonly<Record<string, { name: string }>>>({});
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [decisions, setDecisions] = useState<Record<string, CandidateDecision>>({});
-  const [ranks, setRanks] = useState<Record<string, string>>({});
+  /** F4/AC-2 — the rows' order is the preference order (drag-to-rank, P-395). */
+  const rankOrder = useRankOrder(pool?.members.map((member) => member.trainerId) ?? []);
   const [issues, setIssues] = useState<readonly PoolValidationCode[]>([]);
   const [busy, setBusy] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
@@ -288,10 +281,8 @@ export default function AssignmentMatchingPage() {
     const approvedIds = decided
       .filter((entry) => entry.decision === 'approved')
       .map((entry) => entry.trainerId);
-    // F4/AC-2 — the preference order, read from the per-candidate rank inputs.
-    const preferenceOrder = [...approvedIds].sort(
-      (a, b) => Number(ranks[a] ?? '99') - Number(ranks[b] ?? '99')
-    );
+    // F4/AC-2 — the preference order: the approved, in the rows' order.
+    const preferenceOrder = rankOrder.order.filter((id) => approvedIds.includes(id));
 
     const input = { decisions: decided, preferenceOrder };
     const found = validatePoolDecision(input, pool.members);
@@ -306,7 +297,7 @@ export default function AssignmentMatchingPage() {
       if (result.ok) {
         setPool(result.value);
         setDecisions({});
-        setRanks({});
+        rankOrder.reset();
         justDecided.current = true;
         setReloadKey((key) => key + 1);
       } else {
@@ -523,6 +514,28 @@ export default function AssignmentMatchingPage() {
       )}
     </div>
   );
+
+  /* AS-Pool (P-395) — rows in the working order; the accepted rows' order is
+     the preference order. */
+  const membersById = new Map(pool.members.map((member) => [member.trainerId, member]));
+  const orderedMembers = rankOrder.order.flatMap((id) => {
+    const member = membersById.get(id);
+    return member == null ? [] : [member];
+  });
+  const approvedInOrder = orderedMembers
+    .filter((member) => decisions[member.trainerId] === 'approved')
+    .map((member) => member.trainerId);
+  const announceAt = (order: readonly string[], id: string) => {
+    const name = membersById.get(id)?.name ?? id;
+    rankOrder.announce(copy.rankOrder.movedTo(name, order.indexOf(id) + 1, order.length));
+  };
+  const moveMember = (id: string, toIndex: number, announce: boolean) => {
+    const next = rankOrder.moveTo(id, toIndex);
+    if (announce) {
+      announceAt(next, id);
+    }
+  };
+  const announceMember = (id: string) => announceAt(rankOrder.order, id);
 
   const decidedSoFar = pool.members.filter(
     (member) => (decisions[member.trainerId] ?? 'pending') !== 'pending'
@@ -778,22 +791,31 @@ export default function AssignmentMatchingPage() {
                   </Alert>
                 )}
                 <ul className={styles.members}>
-                  {pool.members.map((member) => {
+                  {orderedMembers.map((member, index) => {
                     const decision = decisions[member.trainerId] ?? 'pending';
                     const missing =
                       decision === 'pending' && issues.includes('decisions-incomplete');
+                    const rank = approvedInOrder.indexOf(member.trainerId);
                     return (
                       <li
                         key={member.trainerId}
                         className={styles.member}
                         data-decision={decision}
                         data-missing={missing || undefined}
+                        {...{ [RANK_ROW_ATTRIBUTE]: member.trainerId }}
                       >
-                        {/* The rank badge shows the chosen rank (no drag-to-rank). */}
+                        <RankMoveControls
+                          id={member.trainerId}
+                          name={member.name}
+                          index={index}
+                          total={orderedMembers.length}
+                          labels={copy.rankOrder}
+                          onMove={moveMember}
+                          onMoved={announceMember}
+                        />
+                        {/* The rank badge: the place among the accepted rows. */}
                         <span className={styles.rank} aria-hidden="true">
-                          {decision === 'approved' && ranks[member.trainerId] != null
-                            ? formatNumber(Number(ranks[member.trainerId]), locale)
-                            : '—'}
+                          {rank < 0 ? '—' : formatNumber(rank + 1, locale)}
                         </span>
                         <div className={styles.who}>
                           <Avatar name={member.name} size="md" decorative />
@@ -848,20 +870,6 @@ export default function AssignmentMatchingPage() {
                               {copy.reject}
                             </Button>
                           </div>
-                          {/* F4/AC-2 — rank only what has been approved. */}
-                          {decision === 'approved' && (
-                            <Select
-                              label={copy.rankLabel(member.name)}
-                              value={ranks[member.trainerId] ?? ''}
-                              onValueChange={(value) =>
-                                setRanks((current) => ({ ...current, [member.trainerId]: value }))
-                              }
-                              options={pool.members.map((_, index) => ({
-                                value: String(index + 1),
-                                label: String(index + 1),
-                              }))}
-                            />
-                          )}
                         </div>
                       </li>
                     );
@@ -871,6 +879,7 @@ export default function AssignmentMatchingPage() {
                   <Icon name="information-circle" size="sm" tone="inherit" decorative />
                   {copy.rankHint}
                 </p>
+                <RankAnnouncer message={rankOrder.announcement} />
               </Panel>
 
               {/* The decision bar: progress, then the one submit. */}

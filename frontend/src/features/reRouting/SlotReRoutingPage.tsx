@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Loading } from '@ds/composite';
-import { Avatar, Button, Checkbox, Icon, Link, Select, Tag, TextInput } from '@ds/primitives';
+import { Avatar, Button, Checkbox, Icon, Link, Tag, TextInput } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import { formatDate } from '../../shared/formatting';
@@ -33,6 +33,8 @@ import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { RecordHead } from '../../shared/workspace/RecordHead';
 import { Panel } from '../../shared/workspace/Panel';
 import { IconTile } from '../../shared/workspace/IconTile';
+import { RankAnnouncer, RankMoveControls } from '../assignments/RankMoveControls';
+import { RANK_ROW_ATTRIBUTE, useRankOrder } from '../assignments/rankOrder';
 import styles from './SlotReRoutingPage.module.css';
 import { formatNumber } from '../../shared/formatting';
 
@@ -96,7 +98,8 @@ export default function SlotReRoutingPage() {
   const [manualResults, setManualResults] = useState<readonly MatchCandidateDto[]>([]);
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [decisions, setDecisions] = useState<Record<string, CandidateDecision>>({});
-  const [ranks, setRanks] = useState<Record<string, string>>({});
+  /** F3 — the rows' order is the preference order (drag-to-rank, P-395). */
+  const rankOrder = useRankOrder(cycle?.pool.members.map((member) => member.trainerId) ?? []);
   const [issues, setIssues] = useState<readonly PoolValidationCode[]>([]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<ExpertHubApiError | null>(null);
@@ -220,9 +223,8 @@ export default function SlotReRoutingPage() {
     const approvedIds = decided
       .filter((entry) => entry.decision === 'approved')
       .map((entry) => entry.trainerId);
-    const preferenceOrder = [...approvedIds].sort(
-      (a, b) => Number(ranks[a] ?? '99') - Number(ranks[b] ?? '99')
-    );
+    // The approved, in the rows' order.
+    const preferenceOrder = rankOrder.order.filter((id) => approvedIds.includes(id));
 
     const input = { decisions: decided, preferenceOrder };
     const found = validatePoolDecision(input, cycle.pool.members);
@@ -237,7 +239,7 @@ export default function SlotReRoutingPage() {
       .then(async (result) => {
         if (result.ok) {
           setDecisions({});
-          setRanks({});
+          rankOrder.reset();
         } else {
           setActionError(result.error);
         }
@@ -341,6 +343,28 @@ export default function SlotReRoutingPage() {
       ))}
     </span>
   );
+
+  /* AS-Slot-Awaiting (P-395) — rows in the working order; the accepted rows'
+     order is the preference order. */
+  const membersById = new Map(cycle.pool.members.map((member) => [member.trainerId, member]));
+  const orderedMembers = rankOrder.order.flatMap((id) => {
+    const member = membersById.get(id);
+    return member == null ? [] : [member];
+  });
+  const approvedInOrder = orderedMembers
+    .filter((member) => decisions[member.trainerId] === 'approved')
+    .map((member) => member.trainerId);
+  const announceAt = (order: readonly string[], id: string) => {
+    const name = membersById.get(id)?.name ?? id;
+    rankOrder.announce(content.rankOrder.movedTo(name, order.indexOf(id) + 1, order.length));
+  };
+  const moveMember = (id: string, toIndex: number, announce: boolean) => {
+    const next = rankOrder.moveTo(id, toIndex);
+    if (announce) {
+      announceAt(next, id);
+    }
+  };
+  const announceMember = (id: string) => announceAt(rankOrder.order, id);
 
   const decidedSoFar = cycle.pool.members.filter(
     (member) => (decisions[member.trainerId] ?? 'pending') !== 'pending'
@@ -756,21 +780,30 @@ export default function SlotReRoutingPage() {
                 </Alert>
               )}
               <ul className={styles.members}>
-                {cycle.pool.members.map((member) => {
+                {orderedMembers.map((member, index) => {
                   const decision = decisions[member.trainerId] ?? 'pending';
                   const missing = decision === 'pending' && issues.includes('decisions-incomplete');
+                  const rank = approvedInOrder.indexOf(member.trainerId);
                   return (
                     <li
                       key={member.trainerId}
                       className={styles.member}
                       data-decision={decision}
                       data-missing={missing || undefined}
+                      {...{ [RANK_ROW_ATTRIBUTE]: member.trainerId }}
                     >
-                      {/* The rank badge shows the chosen rank (no drag-to-rank). */}
+                      <RankMoveControls
+                        id={member.trainerId}
+                        name={member.name}
+                        index={index}
+                        total={orderedMembers.length}
+                        labels={content.rankOrder}
+                        onMove={moveMember}
+                        onMoved={announceMember}
+                      />
+                      {/* The rank badge: the place among the accepted rows. */}
                       <span className={styles.rank} aria-hidden="true">
-                        {decision === 'approved' && ranks[member.trainerId] != null
-                          ? formatNumber(Number(ranks[member.trainerId]), locale)
-                          : '—'}
+                        {rank < 0 ? '—' : formatNumber(rank + 1, locale)}
                       </span>
                       <div className={styles.whoRow}>
                         <Avatar name={member.name} size="md" decorative />
@@ -813,19 +846,6 @@ export default function SlotReRoutingPage() {
                             {content.reject}
                           </Button>
                         </div>
-                        {decision === 'approved' && (
-                          <Select
-                            label={content.rankLabel(member.name)}
-                            value={ranks[member.trainerId] ?? ''}
-                            onValueChange={(value) =>
-                              setRanks((current) => ({ ...current, [member.trainerId]: value }))
-                            }
-                            options={cycle.pool.members.map((_, position) => ({
-                              value: String(position + 1),
-                              label: String(position + 1),
-                            }))}
-                          />
-                        )}
                       </div>
                     </li>
                   );
@@ -835,6 +855,7 @@ export default function SlotReRoutingPage() {
                 <Icon name="information-circle" size="sm" tone="inherit" decorative />
                 {content.rankHint}
               </p>
+              <RankAnnouncer message={rankOrder.announcement} />
             </Panel>
 
             <div className={styles.bar}>

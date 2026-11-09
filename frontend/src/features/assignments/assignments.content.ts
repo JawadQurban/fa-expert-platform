@@ -2,6 +2,7 @@ import type { Locale } from '@/types';
 import { getMyApplicationsContent } from '../applications/myApplications.content';
 import type { AssignmentRequestStatus, AssignmentServiceType } from './assignment.types';
 import type { MatchExclusionReason, WeightedCriterionId } from './matching.types';
+import type { RankOrderLabels } from './rankOrder';
 import type {
   CentreRequestType,
   CentreRequestValidationCode,
@@ -247,7 +248,8 @@ export interface AssignmentsContent {
     readonly reject: string;
     readonly rankHeading: string;
     readonly rankHint: string;
-    readonly rankLabel: (name: string) => string;
+    /** Drag-to-rank's buttons and announcement (P-395). */
+    readonly rankOrder: RankOrderLabels;
     readonly submitDecision: string;
     readonly decidedHeading: string;
     readonly goingForward: string;
@@ -524,7 +526,14 @@ const ar: AssignmentsContent = {
     reject: 'رفض',
     rankHeading: 'ترتيب الأفضلية',
     rankHint: 'رتّب المرشحين المقبولين من الأفضل إلى ما دونه.',
-    rankLabel: (name) => `ترتيب ${name}`,
+    rankOrder: {
+      moveUp: 'أعلى',
+      moveDown: 'أسفل',
+      moveUpLabel: (name) => `نقل ${name} إلى أعلى`,
+      moveDownLabel: (name) => `نقل ${name} إلى أسفل`,
+      movedTo: (name, position, total) =>
+        `${name} الآن في الموضع ${fmtAr(position)} من ${fmtAr(total)}`,
+    },
     submitDecision: 'اعتماد القرار',
     decidedHeading: 'نتيجة المراجعة',
     goingForward: 'ينتقل إلى عرض الإسناد',
@@ -803,7 +812,13 @@ const en: AssignmentsContent = {
     reject: 'Reject',
     rankHeading: 'Preference order',
     rankHint: 'Rank the approved candidates from most to least preferred.',
-    rankLabel: (name) => `Rank ${name}`,
+    rankOrder: {
+      moveUp: 'Up',
+      moveDown: 'Down',
+      moveUpLabel: (name) => `Move ${name} up`,
+      moveDownLabel: (name) => `Move ${name} down`,
+      movedTo: (name, position, total) => `${name} is now at position ${position} of ${total}`,
+    },
     submitDecision: 'Confirm the decision',
     decidedHeading: 'Review outcome',
     goingForward: 'Moves to the assignment offer',

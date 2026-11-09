@@ -1,0 +1,29 @@
+/* Drag-to-rank controls (AS-Pool, AS-Slot-Awaiting): the ⋮⋮ handle, then the
+   up / down buttons that are its keyboard and single-pointer equal. */
+.controls {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+}
+
+.handle {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--fads-ref-space-6);
+  block-size: var(--fads-ref-space-8);
+  color: var(--fads-sys-color-text-muted);
+  font-weight: var(--fads-ref-font-weight-bold);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.buttons {
+  display: inline-flex;
+  flex-direction: column;
+}

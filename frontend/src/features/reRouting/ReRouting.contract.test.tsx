@@ -294,10 +294,14 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
     const approve = screen.getAllByRole('button', { name: content.approve });
     const reject = screen.getAllByRole('button', { name: content.reject });
     await user.click(approve[0]);
-    await user.click(reject[1]);
+    await user.click(approve[1]);
     await user.click(reject[2]);
-    await user.click(screen.getByRole('combobox', { name: content.rankLabel(first.name) }));
-    await user.click(await screen.findByRole('option', { name: '1' }));
+    // Drag-to-rank's button path (P-395, WCAG 2.5.7): the second goes first,
+    // and where it landed is said.
+    await user.click(
+      screen.getByRole('button', { name: content.rankOrder.moveUpLabel(second.name) })
+    );
+    expect(screen.getByText(content.rankOrder.movedTo(second.name, 1, 3))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: content.submitDecision }));
 
     expect(await screen.findByText(content.decidedTitle)).toBeInTheDocument();
@@ -308,10 +312,10 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
       body: {
         decisions: [
           { trainerId: first.trainerId, decision: 'approved' },
-          { trainerId: second.trainerId, decision: 'rejected' },
+          { trainerId: second.trainerId, decision: 'approved' },
           { trainerId: third.trainerId, decision: 'rejected' },
         ],
-        preferenceOrder: [first.trainerId],
+        preferenceOrder: [second.trainerId, first.trainerId],
       },
     });
     expect(calls.at(-1)).toEqual({ method: 'GET', path: `${BASE}/cycle` });

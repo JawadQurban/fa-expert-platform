@@ -9,6 +9,7 @@ import {
 import { arNumber } from '../../shared/formatting';
 import { getTrainerClassificationLabels } from '../directory/directory.content';
 import type { MatchExclusionReason, WeightedCriterionId } from '../assignments/matching.types';
+import type { RankOrderLabels } from '../assignments/rankOrder';
 
 /**
  * J-19 copy — Arabic authoritative, English best-effort.
@@ -92,7 +93,8 @@ export interface ReRoutingContent {
   readonly decisionNote: string;
   readonly approve: string;
   readonly reject: string;
-  readonly rankLabel: (name: string) => string;
+  /** Drag-to-rank's buttons and announcement (P-395). */
+  readonly rankOrder: RankOrderLabels;
   readonly rankHint: string;
   readonly submitDecision: string;
   readonly decidedTitle: string;
@@ -209,7 +211,14 @@ const ar: ReRoutingContent = {
   decisionNote: 'راجع كل مرشح على حدة: اقبله أو ارفضه، ثم رتّب المقبولين حسب الأفضلية.',
   approve: 'قبول',
   reject: 'رفض',
-  rankLabel: (name) => `ترتيب ${name}`,
+  rankOrder: {
+    moveUp: 'أعلى',
+    moveDown: 'أسفل',
+    moveUpLabel: (name) => `نقل ${name} إلى أعلى`,
+    moveDownLabel: (name) => `نقل ${name} إلى أسفل`,
+    movedTo: (name, position, total) =>
+      `${name} الآن في الموضع ${fmtAr(position)} من ${fmtAr(total)}`,
+  },
   rankHint: 'رتّب المرشحين المقبولين من الأفضل إلى ما دونه.',
   submitDecision: 'اعتماد القرار',
   decidedTitle: 'اعتُمد المرشحون',
@@ -331,7 +340,13 @@ const en: ReRoutingContent = {
     'Review each candidate individually — approve or reject — then rank the approved by preference.',
   approve: 'Approve',
   reject: 'Reject',
-  rankLabel: (name) => `Rank ${name}`,
+  rankOrder: {
+    moveUp: 'Up',
+    moveDown: 'Down',
+    moveUpLabel: (name) => `Move ${name} up`,
+    moveDownLabel: (name) => `Move ${name} down`,
+    movedTo: (name, position, total) => `${name} is now at position ${position} of ${total}`,
+  },
   rankHint: 'Rank the approved candidates from most to least preferred.',
   submitDecision: 'Confirm the decision',
   decidedTitle: 'Candidates approved',

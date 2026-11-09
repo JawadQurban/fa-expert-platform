@@ -239,10 +239,6 @@ describe('EH-INT-09d — Re-routing After Offer Rejection (J-19)', () => {
     await user.click(reject[1]);
     await user.click(reject[2]);
 
-    const rank = screen.getAllByRole('combobox')[0];
-    await user.click(rank);
-    await user.click(await screen.findByRole('option', { name: '1' }));
-
     await user.click(screen.getByRole('button', { name: content.submitDecision }));
     expect(await screen.findByText(content.decidedTitle)).toBeInTheDocument();
   });
