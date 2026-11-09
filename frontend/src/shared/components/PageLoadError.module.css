@@ -31,6 +31,10 @@
   background-color: var(--fads-sys-alert-icon-bg-error);
 }
 
+.stack[data-kind='warning'] .mark {
+  background-color: var(--fads-sys-alert-icon-bg-warning);
+}
+
 .stack[data-kind='notFound'] .mark {
   background-color: var(--fads-sys-alert-icon-bg-neutral);
 }
