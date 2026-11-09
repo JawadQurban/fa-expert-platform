@@ -480,6 +480,42 @@ public sealed class NotificationTests
         Assert.Equal(2, fromOnly.GetArrayLength());
     }
 
+    [Fact]
+    public async Task The_log_names_each_event_from_the_catalogue_beside_its_code()
+    {
+        // P-395 — the log showed `EV-0101` alone; the name comes from the
+        // event catalogue on the server, never derived by the client.
+        var (trainer, _) = await SeedRecipientsAsync();
+        string nameAr;
+        string nameEn;
+        await using (var db = _database.CreateContext())
+        {
+            var catalogued = await db.NotificationEvents.SingleAsync(e => e.EventCode == "EV-0101");
+            nameAr = catalogued.NameAr;
+            nameEn = catalogued.NameEn;
+            db.AppendNotificationLog(new NotificationLogEntry
+            {
+                LogId = Guid.NewGuid(),
+                EventCode = "EV-0101",
+                RecipientUserId = trainer,
+                Channel = "email",
+                Language = "ar",
+                TemplateCode = "TPL-ANY",
+                TemplateVersion = 1,
+                SendStatus = "success",
+                SentAt = DateTime.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
+        await SignInAdministratorAsync();
+
+        var entry = Assert.Single((await GetJsonAsync("/api/v1/internal/notifications/log")).EnumerateArray());
+        Assert.Equal("EV-0101", entry.GetProperty("eventCode").GetString());
+        Assert.Equal(nameAr, entry.GetProperty("eventNameAr").GetString());
+        Assert.Equal(nameEn, entry.GetProperty("eventNameEn").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(nameAr));
+    }
+
     /* ── helpers ───────────────────────────────────────────────────────────── */
 
     private async Task<(Guid TrainerId, Guid StaffId)> SeedRecipientsAsync()

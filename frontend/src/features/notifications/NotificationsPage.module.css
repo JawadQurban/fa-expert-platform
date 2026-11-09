@@ -254,6 +254,14 @@
   letter-spacing: 0.02em;
 }
 
+/* A log row's event: its code, then its catalogue name (P-395), bold as one. */
+.logEvent {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
 /* A quiet line led by an icon: a version, a help note. */
 .metaLine {
   display: flex;

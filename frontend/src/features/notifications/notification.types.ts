@@ -274,6 +274,12 @@ export function validateRouting(
 interface NotificationLogFields {
   readonly logId: string;
   readonly eventCode: string;
+  /**
+   * The event's name from the server's catalogue (P-395), shown beside the
+   * code. `null` only for a code the catalogue no longer carries.
+   */
+  readonly eventNameAr: string | null;
+  readonly eventNameEn: string | null;
   readonly recipientName: string;
   readonly channel: NotificationChannel;
   readonly language: Locale;

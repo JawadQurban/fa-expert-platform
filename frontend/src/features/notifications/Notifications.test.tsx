@@ -459,6 +459,16 @@ describe('CAP-07 — communication & notifications', () => {
     }
   });
 
+  it('P-395: each log row names its event beside the code, from the catalogue the API joins', async () => {
+    await renderLog();
+    const table = await screen.findByRole('table', { name: content.log.resultsLabel });
+    for (const entry of MOCK_LOG) {
+      const event = MOCK_EVENTS.find((candidate) => candidate.eventCode === entry.eventCode);
+      expect(entry.eventNameAr).toBe(event?.nameAr);
+      expect(within(table).getAllByText(entry.eventNameAr ?? '').length).toBeGreaterThan(0);
+    }
+  });
+
   it('the log has no resend, and says why rather than leaving the gap silent', async () => {
     await renderLog();
     expect(screen.getByText(content.log.noResendNote)).toBeInTheDocument();

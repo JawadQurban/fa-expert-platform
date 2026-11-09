@@ -201,8 +201,17 @@ export default function NotificationLogPage() {
     {
       key: 'event',
       header: copy.columns.event,
-      // The DTO carries the code only; an event name needs API data.
-      render: (row: NotificationLogDto) => <bdi className={styles.code}>{row.eventCode}</bdi>,
+      // P-395 — the code, and beside it the name the server joins from the
+      // event catalogue (none is invented for a code it no longer carries).
+      render: (row: NotificationLogDto) => {
+        const name = locale === 'ar' ? row.eventNameAr : row.eventNameEn;
+        return (
+          <span className={styles.logEvent}>
+            <bdi className={styles.code}>{row.eventCode}</bdi>
+            {name != null && <bdi>{name}</bdi>}
+          </span>
+        );
+      },
     },
     {
       key: 'recipient',
