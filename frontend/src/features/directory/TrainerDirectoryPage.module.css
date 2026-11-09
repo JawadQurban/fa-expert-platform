@@ -98,10 +98,10 @@
   min-block-size: 12rem;
 }
 
-/* Responsive results grid — 3 columns desktop → 2 tablet → 1 phone. */
+/* Responsive results grid — 4 columns desktop → 2 tablet → 1 phone. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--fads-ref-space-5);
   margin: 0;
   padding: 0;
@@ -120,6 +120,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--fads-sys-space-inline-md);
+}
+
+/* Simple «السابق / التالي» pager (`.v2-dpager`). */
+.pager {
+  display: flex;
+  gap: var(--fads-ref-space-2);
 }
 
 @media (max-width: 64rem) {

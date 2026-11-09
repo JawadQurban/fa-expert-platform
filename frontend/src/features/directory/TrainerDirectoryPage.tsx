@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { EmptyState, ErrorState, Loading, Pagination } from '@ds/composite';
+import { EmptyState, ErrorState, Loading } from '@ds/composite';
 import { Button, Icon, Typography } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
@@ -41,12 +41,17 @@ import { IconTile } from '../../shared/workspace/IconTile';
  * rounded brand hero with the derived highlight counts as icon tiles → one
  * directory card holding the P-11 Filter Bar (toolbar band), the results grid
  * with its Loading / Empty / Error states, and a footer band with the count and
- * pagination. The redesign's 4 × 8 grid and simple pager are not adopted (owner
- * decision): page size 9 and the DS numbered `Pagination` stay.
+ * a simple «السابق / التالي» pager. `P-395` adopts the redesign's 4 × 8 grid
+ * and simple pager (the first pass kept 9 per page and the numbered DS
+ * `Pagination`).
  */
 
-/** Fixed page size (`05` §0.15 — a fixed default per page). */
-const PAGE_SIZE = 9;
+/**
+ * Fixed page size (`05` §0.15 — a fixed default per page): two rows of the
+ * 4-column grid (`P-395`). The API clamps `pageSize` to 1–100, so 8 is sent
+ * as-is (`DirectoryEndpoints.cs`).
+ */
+const PAGE_SIZE = 8;
 
 function formatCount(value: number, locale: Locale): string {
   return formatNumber(value, locale);
@@ -236,14 +241,24 @@ export default function TrainerDirectoryPage() {
                   {content.resultsCount(result.items.length, result.totalCount)}
                 </Typography>
                 {result.pageCount > 1 && (
-                  <Pagination
-                    page={result.page}
-                    pageCount={result.pageCount}
-                    onPageChange={setPage}
-                    label={content.pagination.label}
-                    previousLabel={content.pagination.previous}
-                    nextLabel={content.pagination.next}
-                  />
+                  <nav aria-label={content.pagination.label} className={styles.pager}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={result.page <= 1}
+                      onClick={() => setPage(result.page - 1)}
+                    >
+                      {content.pagination.previous}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={result.page >= result.pageCount}
+                      onClick={() => setPage(result.page + 1)}
+                    >
+                      {content.pagination.next}
+                    </Button>
+                  </nav>
                 )}
               </div>
             ) : undefined

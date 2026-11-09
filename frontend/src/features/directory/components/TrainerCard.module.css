@@ -11,6 +11,9 @@
   padding: 0;
   block-size: 100%;
   overflow: hidden;
+  /* The card is the link (`<a>`): it keeps the card's text colours. */
+  color: inherit;
+  text-decoration: none;
 }
 
 /* The DS Card wraps children in a gapped column; the regions own the spacing. */
@@ -19,10 +22,15 @@
   gap: 0;
 }
 
-/* Hover/focus affordance — CSS only; the links stay the interactive parts. */
+/* Hover/focus affordance on the whole-card link. */
 .card:hover,
-.card:focus-within {
+.card:focus-visible {
   border-color: var(--fads-ref-primary-600);
+}
+
+.card:focus-visible {
+  outline: var(--fads-sys-focus-ring-width) solid var(--fads-sys-focus-ring-color);
+  outline-offset: var(--fads-sys-focus-ring-offset);
 }
 
 .main {
@@ -44,9 +52,6 @@
 
 .name {
   margin: 0;
-}
-
-.nameLink {
   overflow-wrap: anywhere;
 }
 
@@ -88,6 +93,7 @@
 
 .go {
   flex: none;
+  color: var(--fads-sys-link-primary);
   font-size: var(--fads-sys-typography-text-sm);
   font-weight: var(--fads-ref-font-weight-semibold);
 }

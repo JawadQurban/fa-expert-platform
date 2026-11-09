@@ -1,5 +1,6 @@
+import { useId } from 'react';
 import { Card } from '@ds/composite';
-import { Avatar, Icon, Link, Tag, Typography } from '@ds/primitives';
+import { Avatar, Icon, Tag, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { expertHubPaths } from '../../../app/router/paths';
 import { formatNumber } from '../../../shared/formatting';
@@ -52,10 +53,12 @@ export function ClassificationTag({
  * card's top row (`P-395` reverses `P-335` item 9) and city is no longer
  * public. No rating (`P-40`/`P-41`).
  *
- * The name is the discernible link to the public profile (`05` EH-PUB-02 §18);
- * the footer's «عرض الملف التعريفي» link carries the trainer's name as its
- * accessible name (WCAG 2.4.4). The redesign's whole-card link is not used —
- * the card highlights on hover and focus instead.
+ * The whole card is one link to the public profile (`.v2-pcard`, `P-395`):
+ * a DS `Card` rendered as `<a>`, with no interactive content nested inside.
+ * Its accessible name is the trainer's name followed by the visible
+ * «عرض الملف التعريفي» cue (`aria-labelledby`), so every card's name is
+ * distinct (`05` EH-PUB-02 §18, WCAG 2.4.4) and contains its visible label
+ * (WCAG 2.5.3).
  */
 export function TrainerCard({
   trainer,
@@ -66,8 +69,17 @@ export function TrainerCard({
   readonly content: DirectoryContent;
   readonly locale: Locale;
 }) {
+  const id = useId();
+  const nameId = `${id}-name`;
+  const cueId = `${id}-cue`;
+  // The DS Card is polymorphic through `as`; its props are typed for the
+  // default element, so the anchor's own attributes travel in one object.
+  const anchor = {
+    href: expertHubPaths.directoryProfile(trainer.id),
+    'aria-labelledby': `${nameId} ${cueId}`,
+  };
   return (
-    <Card effect="stroke" className={styles.card}>
+    <Card as="a" effect="stroke" className={styles.card} {...anchor}>
       <div className={styles.main}>
         <div className={styles.top}>
           <Avatar
@@ -85,10 +97,8 @@ export function TrainerCard({
           />
         </div>
 
-        <Typography as="h2" variant="text-lg" weight="bold" className={styles.name}>
-          <Link href={expertHubPaths.directoryProfile(trainer.id)} className={styles.nameLink}>
-            {trainer.name}
-          </Link>
+        <Typography as="h2" id={nameId} variant="text-lg" weight="bold" className={styles.name}>
+          {trainer.name}
         </Typography>
 
         <ul className={styles.specialties} aria-label={content.card.specialtiesLabel}>
@@ -107,13 +117,10 @@ export function TrainerCard({
           <Icon name="presentation-01" size="sm" tone="inherit" decorative />
           {content.card.programsCount(formatNumber(trainer.programsDelivered, locale))}
         </span>
-        <Link
-          href={expertHubPaths.directoryProfile(trainer.id)}
-          aria-label={content.card.viewProfile(trainer.name)}
-          className={styles.go}
-        >
+        {/* The visible cue — part of the card link's name, not a second link. */}
+        <span id={cueId} className={styles.go}>
           {content.card.viewProfileShort}
-        </Link>
+        </span>
       </div>
     </Card>
   );

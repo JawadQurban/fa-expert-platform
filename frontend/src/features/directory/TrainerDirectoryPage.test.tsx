@@ -57,16 +57,24 @@ describe('EH-PUB-02 — Trainer Directory', () => {
     expect(screen.queryByText(/تقييمًا/)).not.toBeInTheDocument();
   });
 
-  it('exposes each result as a discernible link to its public profile', async () => {
+  // P-395: the whole card is one link — its name is the trainer's name plus the
+  // visible «عرض الملف التعريفي» cue, with no second link nested inside.
+  it('exposes each result as one whole-card link named for its trainer', async () => {
     await renderDirectory();
-    const link = await screen.findByRole('link', { name: 'د. سارة العتيبي' });
+    const link = await screen.findByRole('link', {
+      name: `د. سارة العتيبي ${content.card.viewProfileShort}`,
+    });
     expect(link).toHaveAttribute('href', expertHubPaths.directoryProfile('trn-001'));
+    expect(within(link).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(link).queryByRole('button')).not.toBeInTheDocument();
+    const results = screen.getByRole('list', { name: content.resultsLabel });
+    expect(within(results).getAllByRole('link')).toHaveLength(8);
   });
 
   it('shows a results count and the derived hero highlight stats', async () => {
     await renderDirectory();
-    // 18 consented, page size 9 → "showing 9 of 18" (Arabic numerals).
-    expect(await screen.findByText(content.resultsCount(9, 18))).toBeInTheDocument();
+    // 18 consented, page size 8 (P-395) → "showing 8 of 18" (Arabic numerals).
+    expect(await screen.findByText(content.resultsCount(8, 18))).toBeInTheDocument();
     // Hero stat labels render (derived counts, not invented metrics).
     expect(screen.getByText(content.stats.experts)).toBeInTheDocument();
     expect(screen.getByText(content.stats.specialties)).toBeInTheDocument();
@@ -88,7 +96,7 @@ describe('EH-PUB-02 — Trainer Directory', () => {
       items: [],
       totalCount: 0,
       page: 1,
-      pageSize: 9,
+      pageSize: 8,
       pageCount: 1,
       totalConsented: 0,
       specialtiesRepresented: 0,
@@ -106,6 +114,8 @@ describe('EH-PUB-02 — Trainer Directory', () => {
 
     await user.type(screen.getByRole('searchbox', { name: content.filters.searchLabel }), 'سارة');
     expect(paths.length).toBeGreaterThan(1);
+    // P-395: the client's page size (two rows of four) is sent as-is.
+    expect(new URLSearchParams(paths[0].split('?')[1]).get('pageSize')).toBe('8');
     // Nothing chosen → no specialty sent.
     for (const path of paths) {
       expect(new URLSearchParams(path.split('?')[1]).has('specialty')).toBe(false);
@@ -143,18 +153,24 @@ describe('EH-PUB-02 — Trainer Directory', () => {
     const search = await screen.findByRole('searchbox', { name: content.filters.searchLabel });
     await user.type(search, 'لا-يوجد-مطابق-إطلاقًا');
     expect(await screen.findByText(content.empty.title)).toBeInTheDocument();
+    // The card footer keeps its «لا توجد نتائج» line on the empty state (owner, 2026-11-09).
+    expect(screen.getByText(content.resultsCount(0, 0))).toBeInTheDocument();
     // "Clear" appears in both the Filter Bar and the empty state — either resets.
     await user.click(screen.getAllByRole('button', { name: content.filters.clear })[0]);
     expect(await screen.findByText('د. سارة العتيبي')).toBeInTheDocument();
   });
 
-  it('paginates beyond the fixed page size', async () => {
+  it('paginates beyond the fixed page size with the simple previous/next pager', async () => {
     const { user } = await renderDirectory();
-    // 18 consented / page size 9 → 2 pages; the 10th trainer (trn-010) sits on page 2.
+    // 18 consented / page size 8 → 3 pages; the 10th trainer (trn-010) sits on page 2.
     expect(screen.queryByText('أ. طلال العنزي')).not.toBeInTheDocument();
     const pagination = screen.getByRole('navigation', { name: content.pagination.label });
-    await user.click(within(pagination).getByRole('button', { name: content.pagination.next }));
+    const previous = within(pagination).getByRole('button', { name: content.pagination.previous });
+    const next = within(pagination).getByRole('button', { name: content.pagination.next });
+    expect(previous).toBeDisabled();
+    await user.click(next);
     expect(await screen.findByText('أ. طلال العنزي')).toBeInTheDocument();
+    expect(previous).toBeEnabled();
   });
 
   it('shows an error state with retry on load failure, and recovers', async () => {
