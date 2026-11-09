@@ -40,13 +40,13 @@ import { formatDate } from '../../shared/formatting';
  * the screening decision-maker then forwards to the approval committee or
  * rejects directly (`BR-0208`).
  *
- * Reading order (SR-Int-*-v2, stacked — the design's side column and stage
- * stepper are owner decisions): the brand record hero, the banners that need
- * attention (your recorded evaluation, the applicant's reschedule request,
- * the meeting being over), the «تذكرة المقابلة» card (its number, the time,
- * the services, the Teams link, the phase and the reschedule action), then
- * *your* evaluation, the other members' responses, the consolidated result
- * and the decision.
+ * Reading order (SR-Int-*-v2, P-395): the brand record hero, the banners that
+ * need attention (your recorded evaluation, the applicant's reschedule
+ * request, the meeting being over), then a main column with the «تذكرة
+ * المقابلة» card (its number, the time, the services, the Teams link, the
+ * phase and the reschedule action), *your* evaluation and the consolidated
+ * result, and a side column with the decision and the other members'
+ * responses — evidence first in the DOM.
  * Every capability boundary (`canEvaluate`, `canDecide`, `canReschedule`) is
  * **server-decided** and simply rendered — the frontend never infers authority
  * from a role string.
@@ -250,6 +250,7 @@ export default function InterviewEvaluationPage() {
       locale={locale}
       submitting={submitting}
       onSubmit={handleDecision}
+      onReschedule={viewer.canReschedule ? () => setRescheduleOpen(true) : undefined}
     />
   );
 
@@ -332,137 +333,152 @@ export default function InterviewEvaluationPage() {
           </Alert>
         )}
 
-        {/* J-06/F2 — the ticket every evaluation is filed against: its number,
-            the confirmed time, the services, and the Teams link or its pending
-            state. A `null` link is stated, never faked. */}
-        <Panel
-          title={content.ticket.heading}
-          titleId="eh-interview-ticket"
-          icon="co-present"
-          actions={
-            <>
-              <Tag variant={PHASE_VARIANT[detail.status]} size="sm">
-                {content.ticket.phases[detail.status]}
-              </Tag>
-              {ticket.rescheduleCount > 0 && (
-                <Tag variant="information" size="sm">
-                  {content.ticket.rescheduledCount(ticket.rescheduleCount)}
-                </Tag>
-              )}
-              {viewer.canReschedule && (
-                <Button variant="secondary" size="sm" onClick={() => setRescheduleOpen(true)}>
-                  {content.ticket.reschedule}
-                </Button>
-              )}
-            </>
-          }
-        >
-          <dl className={styles.ticketFacts}>
-            <div className={styles.ticketFact}>
-              <IconTile icon="note-01" />
-              <dt>{content.ticket.numberLabel}</dt>
-              <dd>
-                <bdi>{ticket.number}</bdi>
-              </dd>
-            </div>
-            <div className={styles.ticketFact}>
-              <IconTile icon="task-daily-01" />
-              <dt>{content.ticket.scheduledLabel}</dt>
-              <dd>{ticket.scheduledAt != null ? scheduled : '—'}</dd>
-            </div>
-            <div className={styles.ticketFact}>
-              <IconTile icon="task-done-01" />
-              <dt>{content.ticket.servicesLabel}</dt>
-              <dd>
-                {detail.acceptedServices
-                  .map((service) => content.services[service])
-                  .join(locale === 'ar' ? '، ' : ', ')}
-              </dd>
-            </div>
-            <div className={styles.ticketFact}>
-              <IconTile icon="presentation-online" />
-              <dt>{content.ticket.meetingLabel}</dt>
-              <dd>
-                {joinUrl != null ? (
-                  <Button variant="secondary" size="sm" href={joinUrl}>
-                    {content.ticket.join}
-                  </Button>
-                ) : ticket.meetingUrl == null && !meetingOver ? (
-                  <span className={styles.muted}>{content.ticket.meetingPending}</span>
-                ) : (
-                  '—'
-                )}
-              </dd>
-            </div>
-          </dl>
-          {ticket.scheduledAt == null && <p className={styles.ticketNote}>{scheduled}</p>}
-        </Panel>
-
-        {/* J-07/F1 — your own independent evaluation. */}
-        {ack != null ? null : viewer.canEvaluate ? (
-          <InterviewEvaluationForm
-            services={detail.acceptedServices}
-            model={detail.model}
-            content={content}
-            locale={locale}
-            submitting={submitting}
-            onSubmit={handleEvaluation}
-          />
-        ) : (
-          /* RUN-002 — the server says WHY; «not a member» only when it is true.
-             SR-Int-Awaiting/Scheduled-v2: a gate, drawn as an empty state. */
-          <Panel title={content.evaluation.heading} titleId="eh-interview-own" icon="task-edit-01">
-            <div className={styles.gate} role="status">
-              <IconTile icon="task-daily-01" tone="info" size="lg" />
-              <div className={styles.gateText}>
-                <Typography as="p" variant="text-md" weight="bold">
-                  {blocked?.title ?? content.evaluation.notAMemberTitle}
-                </Typography>
-                <Typography as="p" variant="text-sm" color="muted">
-                  {blocked?.body(scheduled) ?? content.evaluation.notAMemberBody}
-                </Typography>
-              </div>
-            </div>
-          </Panel>
-        )}
-
         {/*
-          J-07/F2/AC-1 — who is still outstanding, and why nothing is calculated.
-
-          The other members' responses are reference material, so they sit
-          behind a disclosure under your own evaluation rather than above it.
-          It shows names and response states only — never another member's
-          scores — so `BR-0203`'s independent judgement is not at stake.
+          SR-Int-*-v2 [P] — the ticket, your evaluation and the result in the
+          main column; the decision and the committee's responses in a side
+          column on the end side. Evidence first in the DOM (P-395): reading and
+          focus order reach the result before the decision taken on it. No CSS
+          reordering; the columns stack on a narrow screen.
         */}
-        {/* RUN-036 — open by default: a closed card read as an empty section.
-            It lists who responded, never a score, so BR-0203 is unaffected. */}
-        <details className={styles.committeeDisclosure} open>
-          <summary className={styles.committeeSummary}>
-            <IconTile icon="co-present" />
-            <Typography as="span" variant="text-md" weight="bold">
-              {content.committee.heading}
-            </Typography>
-          </summary>
-          <div className={styles.committeeBody}>
-            <CommitteeResponseList
+        <div className={styles.split}>
+          <div className={styles.mainColumn}>
+            {/* J-06/F2 — the ticket every evaluation is filed against: its number,
+                the confirmed time, the services, and the Teams link or its pending
+                state. A `null` link is stated, never faked. */}
+            <Panel
+              title={content.ticket.heading}
+              titleId="eh-interview-ticket"
+              icon="co-present"
+              actions={
+                <>
+                  <Tag variant={PHASE_VARIANT[detail.status]} size="sm">
+                    {content.ticket.phases[detail.status]}
+                  </Tag>
+                  {ticket.rescheduleCount > 0 && (
+                    <Tag variant="information" size="sm">
+                      {content.ticket.rescheduledCount(ticket.rescheduleCount)}
+                    </Tag>
+                  )}
+                  {viewer.canReschedule && (
+                    <Button variant="secondary" size="sm" onClick={() => setRescheduleOpen(true)}>
+                      {content.ticket.reschedule}
+                    </Button>
+                  )}
+                </>
+              }
+            >
+              <dl className={styles.ticketFacts}>
+                <div className={styles.ticketFact}>
+                  <IconTile icon="note-01" />
+                  <dt>{content.ticket.numberLabel}</dt>
+                  <dd>
+                    <bdi>{ticket.number}</bdi>
+                  </dd>
+                </div>
+                <div className={styles.ticketFact}>
+                  <IconTile icon="task-daily-01" />
+                  <dt>{content.ticket.scheduledLabel}</dt>
+                  <dd>{ticket.scheduledAt != null ? scheduled : '—'}</dd>
+                </div>
+                <div className={styles.ticketFact}>
+                  <IconTile icon="task-done-01" />
+                  <dt>{content.ticket.servicesLabel}</dt>
+                  <dd>
+                    {detail.acceptedServices
+                      .map((service) => content.services[service])
+                      .join(locale === 'ar' ? '، ' : ', ')}
+                  </dd>
+                </div>
+                <div className={styles.ticketFact}>
+                  <IconTile icon="presentation-online" />
+                  <dt>{content.ticket.meetingLabel}</dt>
+                  <dd>
+                    {joinUrl != null ? (
+                      <Button variant="secondary" size="sm" href={joinUrl}>
+                        {content.ticket.join}
+                      </Button>
+                    ) : ticket.meetingUrl == null && !meetingOver ? (
+                      <span className={styles.muted}>{content.ticket.meetingPending}</span>
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              {ticket.scheduledAt == null && <p className={styles.ticketNote}>{scheduled}</p>}
+            </Panel>
+
+            {/* J-07/F1 — your own independent evaluation. */}
+            {ack != null ? null : viewer.canEvaluate ? (
+              <InterviewEvaluationForm
+                services={detail.acceptedServices}
+                model={detail.model}
+                content={content}
+                locale={locale}
+                submitting={submitting}
+                onSubmit={handleEvaluation}
+              />
+            ) : (
+              /* RUN-002 — the server says WHY; «not a member» only when it is true.
+                 SR-Int-Awaiting/Scheduled-v2: a gate, drawn as an empty state. */
+              <Panel
+                title={content.evaluation.heading}
+                titleId="eh-interview-own"
+                icon="task-edit-01"
+              >
+                <div className={styles.gate} role="status">
+                  <IconTile icon="task-daily-01" tone="info" size="lg" />
+                  <div className={styles.gateText}>
+                    <Typography as="p" variant="text-md" weight="bold">
+                      {blocked?.title ?? content.evaluation.notAMemberTitle}
+                    </Typography>
+                    <Typography as="p" variant="text-sm" color="muted">
+                      {blocked?.body(scheduled) ?? content.evaluation.notAMemberBody}
+                    </Typography>
+                  </div>
+                </div>
+              </Panel>
+            )}
+
+            {/* J-07/F2 — consolidated result, or a named pending state. */}
+            <InterviewResultPanel
+              result={detail.result}
               committee={detail.committee}
-              viewerMemberId={viewer.memberId}
               content={content}
               locale={locale}
             />
           </div>
-        </details>
+          <div className={styles.sideColumn}>
+            {/* J-07/F3 — restricted to the screening decision-maker (`BR-0208`). */}
+            {detail.decision == null && decisionPanel}
+            {/*
+              J-07/F2/AC-1 — who is still outstanding, and why nothing is calculated.
 
-        {/* J-07/F2 — consolidated result, or a named pending state. */}
-        <InterviewResultPanel
-          result={detail.result}
-          committee={detail.committee}
-          content={content}
-          locale={locale}
-        />
-
-        {/* J-07/F3 — restricted to the screening decision-maker (`BR-0208`). */}
-        {detail.decision == null && decisionPanel}
+              The other members' responses are reference material, so they sit
+              behind a disclosure under your own evaluation rather than above it.
+              It shows names and response states only — never another member's
+              scores — so `BR-0203`'s independent judgement is not at stake.
+            */}
+            {/* RUN-036 — open by default: a closed card read as an empty section.
+                It lists who responded, never a score, so BR-0203 is unaffected. */}
+            <details className={styles.committeeDisclosure} open>
+              <summary className={styles.committeeSummary}>
+                <IconTile icon="co-present" />
+                <Typography as="span" variant="text-md" weight="bold">
+                  {content.committee.heading}
+                </Typography>
+              </summary>
+              <div className={styles.committeeBody}>
+                <CommitteeResponseList
+                  committee={detail.committee}
+                  viewerMemberId={viewer.memberId}
+                  content={content}
+                  locale={locale}
+                />
+              </div>
+            </details>
+          </div>
+        </div>
       </WorkspacePage>
 
       <RescheduleDialog

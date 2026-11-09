@@ -5,9 +5,9 @@ import {
   createServiceEvaluation,
   noServicePassed,
   pendingMembers,
-  toDecisionInput,
+  forwardEveryService,
+  rejectEveryService,
   validateEvaluation,
-  validatePostInterviewDecision,
   validateReschedule,
   isSlotTooSoon,
   rescheduleIssue,
@@ -195,57 +195,22 @@ describe('allMembersResponded / pendingMembers (BR-0220, F2/AC-1)', () => {
   });
 });
 
-describe('validatePostInterviewDecision (J-07/F3/AC-2, BR-0219, P-384)', () => {
+describe('the whole-request post-interview decision (P-395 over P-384)', () => {
   const both = ['trainer', 'consultant'] as const;
 
-  it('needs no reason to forward', () => {
-    expect(
-      validatePostInterviewDecision(['trainer'], {
-        trainer: { kind: 'forward', reason: null, reasonOther: '' },
-      })
-    ).toEqual([]);
-  });
-
-  it('P-384: needs a decision for every covered service, named per service', () => {
-    expect(
-      validatePostInterviewDecision(both, {
-        trainer: { kind: 'forward', reason: null, reasonOther: '' },
-      })
-    ).toEqual([{ code: 'decision-missing', service: 'consultant' }]);
-  });
-
-  it('accepts a listed rejection reason, and requires one per rejected service', () => {
-    expect(
-      validatePostInterviewDecision(both, {
-        trainer: { kind: 'forward', reason: null, reasonOther: '' },
-        consultant: { kind: 'reject', reason: 'insufficient-experience', reasonOther: '' },
-      })
-    ).toEqual([]);
-    expect(
-      validatePostInterviewDecision(both, {
-        trainer: { kind: 'reject', reason: null, reasonOther: '' },
-        consultant: { kind: 'reject', reason: 'insufficient-experience', reasonOther: '' },
-      })
-    ).toEqual([{ code: 'reason-missing', service: 'trainer' }]);
-  });
-
-  it('requires free text when the reason is "other"', () => {
-    expect(
-      validatePostInterviewDecision(['trainer'], {
-        trainer: { kind: 'reject', reason: 'other', reasonOther: '  ' },
-      })
-    ).toEqual([{ code: 'reason-other-missing', service: 'trainer' }]);
-  });
-
-  it('sends one decision per covered service, in order', () => {
-    expect(
-      toDecisionInput(both, {
-        trainer: { kind: 'forward', reason: null, reasonOther: '' },
-        consultant: { kind: 'reject', reason: 'other', reasonOther: 'خارج الاحتياج' },
-      })
-    ).toEqual({
+  it('forwards every covered service in one decision', () => {
+    expect(forwardEveryService(both)).toEqual({
       services: [
         { service: 'trainer', kind: 'forward' },
+        { service: 'consultant', kind: 'forward' },
+      ],
+    });
+  });
+
+  it('rejects every covered service with the one reason (BR-0219)', () => {
+    expect(rejectEveryService(both, 'other', 'خارج الاحتياج')).toEqual({
+      services: [
+        { service: 'trainer', kind: 'reject', reason: 'other', reasonOther: 'خارج الاحتياج' },
         { service: 'consultant', kind: 'reject', reason: 'other', reasonOther: 'خارج الاحتياج' },
       ],
     });

@@ -1,6 +1,6 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Alert, Modal } from '@ds/composite';
-import { Button, Radio, RadioGroup, Select, Textarea, Typography } from '@ds/primitives';
+import { Button, Select, Textarea, Typography } from '@ds/primitives';
 import type { SelectOption } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { expertHubPaths } from '../../../app/router/paths';
@@ -8,30 +8,25 @@ import type { ApplicationService } from '../../applications/application.types';
 import { REJECTION_REASONS } from '../../screening/screening.types';
 import type { RejectionReasonId } from '../../screening/screening.types';
 import type { InterviewsContent } from '../interviews.content';
-import {
-  noServicePassed,
-  toDecisionInput,
-  validatePostInterviewDecision,
-} from '../interview.types';
+import { forwardEveryService, noServicePassed, rejectEveryService } from '../interview.types';
 import type {
-  DecisionValidationIssue,
   PostInterviewDecisionInput,
   PostInterviewDecisionSummaryDto,
-  ServiceDecisionDraft,
   ServiceInterviewResultDto,
 } from '../interview.types';
 import { Panel } from '../../../shared/workspace/Panel';
 import styles from './PostInterviewDecisionPanel.module.css';
 import { formatDate } from '../../../shared/formatting';
 
-type Drafts = Readonly<Partial<Record<ApplicationService, ServiceDecisionDraft>>>;
-
-const EMPTY_DRAFT: ServiceDecisionDraft = { kind: null, reason: null, reasonOther: '' };
-
 /**
- * J-07/F3 — the post-interview decision, taken **per service** (P-384, UAT
- * BUG-027): the application had one interview, and each service it covered is
- * forwarded to the approval committee (J-09) or rejected with its own reason.
+ * J-07/F3 — the post-interview decision, taken for the **whole request**
+ * (SR-Int-Result-v2, P-395): two buttons, «تحويل إلى لجنة الاعتماد» and «رفض
+ * مباشر», each with its own confirmation dialog, the reason inside the reject
+ * one. The server still records the decision per covered service (P-384), so
+ * the one decision is sent as the same decision for every service, in one call;
+ * services exempted from the interview (J-08) still go on to the committee, so
+ * a direct rejection with exempted services is a partial outcome and the
+ * dialog and the recorded banner say so.
  * The constraints the journey sets are honoured here:
  *
  * - **Authority is server-decided** (`BR-0208`, AC-1): the page renders this
@@ -41,11 +36,13 @@ const EMPTY_DRAFT: ServiceDecisionDraft = { kind: null, reason: null, reasonOthe
  *   `null`, the choices render disabled with a named reason instead of
  *   disappearing, so the blocker is legible.
  * - **A rejection needs a reason** from the *platform-wide unified* list
- *   (AC-2, `BR-0219`) — per rejected service, imported from screening.
+ *   (AC-2, `BR-0219`), imported from screening.
  * - **The pass mark is advisory** (P-355): a service below it may still be
  *   forwarded; the confirmation names it.
  * - **After a no-show reschedule** (AC-4) only rejection is open, so forwarding
- *   is disabled on every service.
+ *   is disabled.
+ * - **A full no-show** (AC-3, SR-Int-NoShow-v2) offers «رفض مباشر» and
+ *   «إعادة الجدولة» instead of forwarding.
  */
 export function PostInterviewDecisionPanel({
   services,
@@ -60,6 +57,7 @@ export function PostInterviewDecisionPanel({
   onSubmit,
   fullNoShow = false,
   rejectOnly = false,
+  onReschedule,
 }: {
   /** The services the one interview covers — each is decided on its own. */
   readonly services: readonly ApplicationService[];
@@ -78,13 +76,16 @@ export function PostInterviewDecisionPanel({
   readonly fullNoShow?: boolean;
   /** J-07/F3/AC-4 — the rescheduled interview has not happened: reject only. */
   readonly rejectOnly?: boolean;
+  /** SR-Int-NoShow-v2 — offered beside rejection when every member was absent. */
+  readonly onReschedule?: () => void;
 }) {
   const copy = content.decision;
   const panelId = useId();
-  const errorsRef = useRef<HTMLDivElement>(null);
-  const [drafts, setDrafts] = useState<Drafts>({});
-  const [issues, setIssues] = useState<readonly DecisionValidationIssue[]>([]);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [referOpen, setReferOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [reason, setReason] = useState<RejectionReasonId | ''>('');
+  const [reasonOther, setReasonOther] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const separator = locale === 'ar' ? '، ' : ', ';
   const names = (list: readonly ApplicationService[]) =>
     list.map((service) => content.services[service]).join(separator);
@@ -143,6 +144,11 @@ export function PostInterviewDecisionPanel({
                 </ul>
               </>
             )}
+            {forwarded && exemptedServices.length > 0 && (
+              <Typography as="p" variant="text-sm">
+                {content.recorded.exemptedForwarded(names(exemptedServices))}
+              </Typography>
+            )}
             <Typography as="p" variant="text-xs" color="muted">
               {content.recorded.decidedBy(
                 decision.decidedByName,
@@ -165,30 +171,31 @@ export function PostInterviewDecisionPanel({
     label: content.rejectionReasons[id],
   }));
 
-  const update = (service: ApplicationService, patch: Partial<ServiceDecisionDraft>) => {
-    setDrafts((current) => ({
-      ...current,
-      [service]: { ...EMPTY_DRAFT, ...current[service], ...patch },
-    }));
-    setIssues([]);
+  const forwardedBelowMark = (result ?? [])
+    .filter((entry) => entry.passed === false && services.includes(entry.service))
+    .map((entry) => entry.service);
+  /** J-08 — exempted services still go on, so a rejection is then partial. */
+  const partialRejection = exemptedServices.length > 0;
+
+  const openReject = () => {
+    setReason('');
+    setReasonOther('');
+    setReasonError(null);
+    setRejectOpen(true);
   };
 
-  const handleSubmitClick = () => {
-    const found = validatePostInterviewDecision(services, drafts);
-    setIssues(found);
-    if (found.length > 0) {
-      errorsRef.current?.focus();
+  const confirmReject = () => {
+    if (reason === '') {
+      setReasonError(content.rejectDialog.reasonRequired);
       return;
     }
-    setConfirmOpen(true);
+    if (reason === 'other' && reasonOther.trim() === '') {
+      setReasonError(content.rejectDialog.otherRequired);
+      return;
+    }
+    setRejectOpen(false);
+    onSubmit(rejectEveryService(services, reason, reasonOther));
   };
-
-  const forwardedServices = services.filter((service) => drafts[service]?.kind === 'forward');
-  const rejectedServices = services.filter((service) => drafts[service]?.kind === 'reject');
-  const forwardedBelowMark = (result ?? [])
-    .filter((entry) => entry.passed === false && forwardedServices.includes(entry.service))
-    .map((entry) => entry.service);
-  const wholeRejection = forwardedServices.length === 0 && exemptedServices.length === 0;
 
   return (
     <Panel
@@ -225,128 +232,138 @@ export function PostInterviewDecisionPanel({
         </Alert>
       )}
 
-      {/* P-384 — one decision per service the interview covered. */}
-      {services.map((service) => {
-        const draft = drafts[service] ?? EMPTY_DRAFT;
-        const heading = copy.serviceHeading(content.services[service]);
-        return (
-          <section key={service} className={styles.service} aria-label={heading}>
-            <Typography as="h3" variant="text-sm" weight="bold">
-              {heading}
-            </Typography>
-            <RadioGroup
-              legend={copy.choiceLegend}
-              name={`${panelId}-${service}`}
-              value={draft.kind ?? ''}
-              disabled={locked}
-              onValueChange={(value) =>
-                update(service, { kind: value === 'reject' ? 'reject' : 'forward' })
-              }
-            >
-              <Radio value="forward" label={copy.forward} disabled={rejectOnly} />
-              <Radio value="reject" label={copy.reject} />
-            </RadioGroup>
-            {draft.kind === 'reject' && (
-              <>
-                <Select
-                  label={copy.reasonLabel}
-                  placeholder={copy.reasonPlaceholder}
-                  options={reasonOptions}
-                  value={draft.reason ?? ''}
-                  onValueChange={(value) => update(service, { reason: value as RejectionReasonId })}
-                  requiredField
-                />
-                {draft.reason === 'other' && (
-                  <Textarea
-                    label={copy.otherLabel}
-                    value={draft.reasonOther}
-                    onChange={(event) => update(service, { reasonOther: event.target.value })}
-                    requiredField
-                    rows={3}
-                  />
-                )}
-              </>
-            )}
-          </section>
-        );
-      })}
-
-      {issues.length > 0 && (
-        <div
-          ref={errorsRef}
-          className={styles.errors}
-          role="alert"
-          tabIndex={-1}
-          aria-labelledby={`${panelId}-errors-heading`}
-        >
-          <Typography as="h3" id={`${panelId}-errors-heading`} variant="text-md" weight="bold">
-            {copy.errorsHeading}
-          </Typography>
-          <ul className={styles.recordedList}>
-            {issues.map((issue) => (
-              <li key={`${issue.code}-${issue.service}`}>
-                {copy.errors[issue.code](content.services[issue.service])}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
+      {/* SR-Int-Result-v2 — one decision for the whole request. */}
       <div className={styles.actions}>
-        <Button variant="primary" size="md" fullWidth onClick={handleSubmitClick} disabled={locked}>
-          {copy.submit}
+        {fullNoShow && onReschedule != null ? (
+          <Button
+            variant="secondary"
+            size="md"
+            fullWidth
+            onClick={onReschedule}
+            disabled={submitting}
+          >
+            {content.ticket.reschedule}
+          </Button>
+        ) : (
+          !fullNoShow && (
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              onClick={() => setReferOpen(true)}
+              disabled={locked || rejectOnly}
+            >
+              {copy.forward}
+            </Button>
+          )
+        )}
+        <Button
+          variant="secondary"
+          destructive
+          size="md"
+          fullWidth
+          onClick={openReject}
+          disabled={locked}
+        >
+          {copy.rejectDirect}
         </Button>
       </div>
 
+      {/* SR-Int-Refer-v2 — «تأكيد التحويل إلى لجنة الاعتماد». */}
       <Modal
-        open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        title={content.decisionDialog.title}
-        dismissLabel={content.decisionDialog.cancel}
+        open={referOpen}
+        onClose={() => setReferOpen(false)}
+        title={content.referDialog.title}
+        dismissLabel={content.referDialog.cancel}
         footer={
           <>
             <Button
               variant="primary"
-              destructive={wholeRejection}
               size="md"
               onClick={() => {
-                setConfirmOpen(false);
-                onSubmit(toDecisionInput(services, drafts));
+                setReferOpen(false);
+                onSubmit(forwardEveryService(services));
               }}
             >
-              {content.decisionDialog.confirm}
+              {content.referDialog.confirm}
             </Button>
-            <Button variant="tertiary" size="md" onClick={() => setConfirmOpen(false)}>
-              {content.decisionDialog.cancel}
+            <Button variant="tertiary" size="md" onClick={() => setReferOpen(false)}>
+              {content.referDialog.cancel}
             </Button>
           </>
         }
       >
-        {forwardedServices.length > 0 && (
-          <Typography as="p" variant="text-md">
-            {content.decisionDialog.forwarded(names(forwardedServices))}
-          </Typography>
-        )}
-        {rejectedServices.length > 0 && (
-          <Typography as="p" variant="text-md">
-            {content.decisionDialog.rejected(names(rejectedServices))}
-          </Typography>
-        )}
-        {exemptedServices.length > 0 && (
-          <Typography as="p" variant="text-md">
-            {content.decisionDialog.exemptedStay(names(exemptedServices))}
-          </Typography>
-        )}
+        <Typography as="p" variant="text-md">
+          {content.referDialog.body}
+        </Typography>
+        {/* P-355 — the pass mark is advisory; the dialog names who is below it. */}
         {forwardedBelowMark.length > 0 && (
           <Alert tone="warning" surface="tinted" role="status">
-            {content.decisionDialog.notPassedNote(names(forwardedBelowMark))}
+            {content.referDialog.notPassedNote(names(forwardedBelowMark))}
           </Alert>
         )}
-        {wholeRejection && (
+      </Modal>
+
+      {/* SR-Int-Reject-v2 — «تأكيد الرفض المباشر», the reason inside it. */}
+      <Modal
+        open={rejectOpen}
+        onClose={() => setRejectOpen(false)}
+        title={content.rejectDialog.title}
+        dismissLabel={content.rejectDialog.cancel}
+        footer={
+          <>
+            <Button variant="primary" destructive size="md" onClick={confirmReject}>
+              {content.rejectDialog.confirm}
+            </Button>
+            <Button variant="tertiary" size="md" onClick={() => setRejectOpen(false)}>
+              {content.rejectDialog.cancel}
+            </Button>
+          </>
+        }
+      >
+        {partialRejection ? (
+          /* J-08 — the exempted services keep the application going: a partial
+             outcome, said as such rather than as a whole rejection. */
+          <>
+            <Typography as="p" variant="text-md">
+              {content.rejectDialog.rejected(names(services))}
+            </Typography>
+            <Typography as="p" variant="text-md">
+              {content.rejectDialog.exemptedStay(names(exemptedServices))}
+            </Typography>
+          </>
+        ) : (
+          <Alert tone="error" role="alert">
+            {content.rejectDialog.body}
+          </Alert>
+        )}
+        <div className={styles.dialogField}>
+          <Select
+            label={content.rejectDialog.reasonLabel}
+            placeholder={content.rejectDialog.reasonPlaceholder}
+            options={reasonOptions}
+            value={reason}
+            onValueChange={(value) => {
+              setReason(value as RejectionReasonId);
+              setReasonError(null);
+            }}
+            requiredField
+            errorText={reason === '' ? (reasonError ?? undefined) : undefined}
+          />
+        </div>
+        {reason === 'other' && (
           <div className={styles.dialogField}>
-            <Alert tone="error" role="alert">
-              {content.decisionDialog.wholeRejection}
-            </Alert>
+            <Textarea
+              label={content.rejectDialog.otherLabel}
+              value={reasonOther}
+              onChange={(event) => {
+                setReasonOther(event.target.value);
+                setReasonError(null);
+              }}
+              requiredField
+              rows={3}
+              errorText={reasonError ?? undefined}
+            />
           </div>
         )}
       </Modal>

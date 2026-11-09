@@ -6,18 +6,6 @@
   gap: var(--fads-sys-space-stack-sm);
 }
 
-/* P-384 — one block per covered service, the same shape the screening
-   decision uses for a service's path. */
-.service {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-sys-color-background-subtle);
-}
-
 .recordedList {
   margin: 0;
   padding-inline-start: var(--fads-sys-space-inset-md);
@@ -28,18 +16,7 @@
   color: var(--fads-sys-color-text-default);
 }
 
-.errors {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-status-error);
-  border-inline-start-width: var(--fads-sys-border-width-thick);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-sys-alert-bg-tinted-error);
-}
-
-/* The submit spans the card, under a rule (the decision card footer). */
+/* SR-Int-Result-v2 — the two whole-request buttons span the card, under a rule. */
 .actions {
   display: flex;
   flex-direction: column;

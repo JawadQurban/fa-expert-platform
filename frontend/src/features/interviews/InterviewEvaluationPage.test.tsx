@@ -11,6 +11,7 @@ import { expertHubPaths } from '../../app/router/paths';
 import { setInterviewServiceForTesting } from './interviewService';
 import { createMockInterviewProvider } from './mockInterviewProvider';
 import type { MockInterviewProviderOptions } from './mockInterviewProvider';
+import type { PostInterviewDecisionInput } from './interview.types';
 import { getInterviewsContent } from './interviews.content';
 import { MOCK_INTERVIEW_MODEL } from './mockInterviewModel';
 import { arNumber, numberFormatter } from '../../shared/formatting';
@@ -32,19 +33,13 @@ function injectProvider(options: MockInterviewProviderOptions = {}) {
   setInterviewServiceForTesting(createMockInterviewProvider({ latencyMs: 0, ...options }));
 }
 
-/** P-384 — the decision block of one covered service. */
-function decisionBlock(service: 'trainer' | 'consultant') {
-  return screen.getByRole('region', {
-    name: content.decision.serviceHeading(content.services[service]),
-  });
+/** SR-Int-Result-v2 (P-395) — the two whole-request decision buttons. */
+function forwardButton() {
+  return screen.getByRole('button', { name: content.decision.forward });
 }
 
-function forwardChoices() {
-  return screen.getAllByRole('radio', { name: content.decision.forward });
-}
-
-function rejectChoices() {
-  return screen.getAllByRole('radio', { name: content.decision.reject });
+function rejectButton() {
+  return screen.getByRole('button', { name: content.decision.rejectDirect });
 }
 
 async function renderInterview() {
@@ -125,10 +120,8 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
   it('blocks the post-interview decision while the result is pending (BR-0220)', async () => {
     await renderInterview();
     expect(await screen.findByText(content.decision.blockedTitle)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: content.decision.submit })).toBeDisabled();
-    for (const choice of [...forwardChoices(), ...rejectChoices()]) {
-      expect(choice).toBeDisabled();
-    }
+    expect(forwardButton()).toBeDisabled();
+    expect(rejectButton()).toBeDisabled();
   });
 
   it('requires every axis before submitting, but not a recommendation (F1/AC-1, AC-2)', async () => {
@@ -173,11 +166,8 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     // trainer (84 + 80) / 2 = 82 and consultant (76 + 64) / 2 = 70 — both pass.
     expect(await screen.findAllByText(content.result.thresholdMet(threshold))).toHaveLength(2);
     expect(screen.getByText(content.result.thresholdNote)).toBeInTheDocument();
-    // P-384 — one forward choice per covered service, each open.
-    expect(forwardChoices()).toHaveLength(2);
-    for (const choice of forwardChoices()) {
-      expect(choice).toBeEnabled();
-    }
+    // P-395 — one decision for the whole request.
+    expect(forwardButton()).toBeEnabled();
   });
 
   it('BUG-033: the pass mark is advisory — forwarding stays open when no service passed', async () => {
@@ -191,9 +181,8 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     const threshold = arNumber(70);
     expect(await screen.findAllByText(content.result.thresholdNotMet(threshold))).toHaveLength(2);
     expect(screen.getByText(content.decision.noPassTitle)).toBeInTheDocument();
-    for (const choice of [...forwardChoices(), ...rejectChoices()]) {
-      expect(choice).toBeEnabled();
-    }
+    expect(forwardButton()).toBeEnabled();
+    expect(rejectButton()).toBeEnabled();
   });
 
   it('names the services forwarded below the pass mark', async () => {
@@ -204,16 +193,10 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
       viewer: { canEvaluate: false },
     });
     const { user } = await renderInterview();
-    await screen.findByRole('region', {
-      name: content.decision.serviceHeading(content.services.trainer),
-    });
-    for (const choice of forwardChoices()) {
-      await user.click(choice);
-    }
-    await user.click(screen.getByRole('button', { name: content.decision.submit }));
-    const dialog = await screen.findByRole('dialog', { name: content.decisionDialog.title });
+    await user.click(await screen.findByRole('button', { name: content.decision.forward }));
+    const dialog = await screen.findByRole('dialog', { name: content.referDialog.title });
     expect(
-      within(dialog).getByText(content.decisionDialog.notPassedNote(content.services.consultant))
+      within(dialog).getByText(content.referDialog.notPassedNote(content.services.consultant))
     ).toBeInTheDocument();
   });
 
@@ -249,23 +232,37 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     expect(await screen.findByText(content.result.excludedNote)).toBeInTheDocument();
   });
 
-  it('enables the decision and forwards every service to the approval committee once complete (F3/AC-1)', async () => {
-    injectProvider({ allResponded: true, viewer: { canEvaluate: false } });
-    const { user } = await renderInterview();
-    await screen.findByRole('region', {
-      name: content.decision.serviceHeading(content.services.trainer),
+  it('SR-Int-Refer-v2: forwards the whole request, sending every service as forwarded (F3/AC-1, P-395)', async () => {
+    const base = createMockInterviewProvider({
+      latencyMs: 0,
+      allResponded: true,
+      viewer: { canEvaluate: false },
     });
+    const sent: PostInterviewDecisionInput[] = [];
+    setInterviewServiceForTesting({
+      ...base,
+      submitDecision: (applicationId, input) => {
+        sent.push(input);
+        return base.submitDecision(applicationId, input);
+      },
+    });
+    const { user } = await renderInterview();
+    await user.click(await screen.findByRole('button', { name: content.decision.forward }));
 
-    for (const choice of forwardChoices()) {
-      expect(choice).toBeEnabled();
-      await user.click(choice);
-    }
-    await user.click(screen.getByRole('button', { name: content.decision.submit }));
-
-    const dialog = await screen.findByRole('dialog', { name: content.decisionDialog.title });
-    await user.click(within(dialog).getByRole('button', { name: content.decisionDialog.confirm }));
+    const dialog = await screen.findByRole('dialog', { name: content.referDialog.title });
+    expect(within(dialog).getByText(content.referDialog.body)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: content.referDialog.confirm }));
 
     expect(await screen.findByText(content.recorded.forwardTitle)).toBeInTheDocument();
+    // P-384 still holds on the server: one entry per covered service, in one call.
+    expect(sent).toEqual([
+      {
+        services: [
+          { service: 'trainer', kind: 'forward' },
+          { service: 'consultant', kind: 'forward' },
+        ],
+      },
+    ]);
     expect(
       screen.getByText(content.recorded.serviceForwarded(content.services.trainer))
     ).toBeInTheDocument();
@@ -274,96 +271,84 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     ).toBeInTheDocument();
   });
 
-  it('P-384: decides each service on its own — one forwarded, one rejected with its reason', async () => {
+  it('SR-Int-Reject-v2: rejects the whole request with the reason chosen inside the dialog (BR-0219)', async () => {
     injectProvider({ allResponded: true, viewer: { canEvaluate: false } });
     const { user } = await renderInterview();
-    await screen.findByRole('region', {
-      name: content.decision.serviceHeading(content.services.trainer),
-    });
+    await user.click(await screen.findByRole('button', { name: content.decision.rejectDirect }));
 
-    await user.click(
-      within(decisionBlock('trainer')).getByRole('radio', { name: content.decision.forward })
-    );
-    await user.click(
-      within(decisionBlock('consultant')).getByRole('radio', { name: content.decision.reject })
-    );
-
-    // BR-0219 — the rejected service needs its reason before anything is sent.
-    await user.click(screen.getByRole('button', { name: content.decision.submit }));
-    const errors = await screen.findByRole('alert');
+    const dialog = await screen.findByRole('dialog', { name: content.rejectDialog.title });
+    expect(within(dialog).getByText(content.rejectDialog.body)).toBeInTheDocument();
+    // The reason is required before anything is sent.
+    await user.click(within(dialog).getByRole('button', { name: content.rejectDialog.confirm }));
     expect(
-      within(errors).getByText(
-        content.decision.errors['reason-missing'](content.services.consultant)
-      )
+      await within(dialog).findByText(content.rejectDialog.reasonRequired)
     ).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await user.click(
-      within(decisionBlock('consultant')).getByRole('combobox', { name: /سبب الرفض/ })
-    );
+    await user.click(within(dialog).getByRole('combobox', { name: /سبب الرفض/ }));
     await user.click(
       await screen.findByRole('option', {
         name: content.rejectionReasons['insufficient-experience'],
       })
     );
-    await user.click(screen.getByRole('button', { name: content.decision.submit }));
+    await user.click(within(dialog).getByRole('button', { name: content.rejectDialog.confirm }));
 
-    const dialog = await screen.findByRole('dialog', { name: content.decisionDialog.title });
-    expect(
-      within(dialog).getByText(content.decisionDialog.forwarded(content.services.trainer))
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(content.decisionDialog.rejected(content.services.consultant))
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).queryByText(content.decisionDialog.wholeRejection)
-    ).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: content.decisionDialog.confirm }));
-
-    // Something went on to the committee, so the application is forwarded.
-    expect(await screen.findByText(content.recorded.forwardTitle)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        content.recorded.serviceRejected(
-          content.services.consultant,
-          content.rejectionReasons['insufficient-experience']
+    expect(await screen.findByText(content.recorded.rejectTitle)).toBeInTheDocument();
+    for (const service of ['trainer', 'consultant'] as const) {
+      expect(
+        screen.getByText(
+          content.recorded.serviceRejected(
+            content.services[service],
+            content.rejectionReasons['insufficient-experience']
+          )
         )
-      )
-    ).toBeInTheDocument();
+      ).toBeInTheDocument();
+    }
   });
 
-  it('P-384: rejecting every service rejects the application, and the dialog says so', async () => {
-    injectProvider({ allResponded: true, viewer: { canEvaluate: false } });
-    const { user } = await renderInterview();
-    await screen.findByRole('region', {
-      name: content.decision.serviceHeading(content.services.trainer),
+  it('SR-Int-Reject-v2: with an exempted service the rejection is partial, and the dialog says so (J-08)', async () => {
+    const base = createMockInterviewProvider({
+      latencyMs: 0,
+      allResponded: true,
+      viewer: { canEvaluate: false },
     });
-
-    for (const service of ['trainer', 'consultant'] as const) {
-      await user.click(
-        within(decisionBlock(service)).getByRole('radio', { name: content.decision.reject })
-      );
-      await user.click(within(decisionBlock(service)).getByRole('combobox', { name: /سبب الرفض/ }));
-      await user.click(
-        await screen.findByRole('option', {
-          name: content.rejectionReasons['insufficient-experience'],
-        })
-      );
-    }
-    await user.click(screen.getByRole('button', { name: content.decision.submit }));
-
-    const dialog = await screen.findByRole('dialog', { name: content.decisionDialog.title });
-    expect(within(dialog).getByText(content.decisionDialog.wholeRejection)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: content.decisionDialog.confirm }));
-    expect(await screen.findByText(content.recorded.rejectTitle)).toBeInTheDocument();
+    setInterviewServiceForTesting({
+      ...base,
+      getInterviewDetail: async (applicationId) => {
+        const result = await base.getInterviewDetail(applicationId);
+        return result.ok
+          ? {
+              ok: true,
+              value: {
+                ...result.value,
+                acceptedServices: ['trainer'],
+                exemptedServices: ['consultant'],
+              },
+            }
+          : result;
+      },
+    });
+    const { user } = await renderInterview();
+    await user.click(await screen.findByRole('button', { name: content.decision.rejectDirect }));
+    const dialog = await screen.findByRole('dialog', { name: content.rejectDialog.title });
+    expect(
+      within(dialog).getByText(content.rejectDialog.rejected(content.services.trainer))
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(content.rejectDialog.exemptedStay(content.services.consultant))
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(content.rejectDialog.body)).not.toBeInTheDocument();
   });
 
   it('hides the decision panel from a member who is not the decision-maker (BR-0208)', async () => {
     injectProvider({ allResponded: true, viewer: { canDecide: false, canEvaluate: false } });
     await renderInterview();
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.queryByRole('button', { name: content.decision.submit })).not.toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: content.decision.forward })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: content.decision.forward })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: content.decision.rejectDirect })
+    ).not.toBeInTheDocument();
   });
 
   it('J-07/F3/AC-3: a full committee no-show says so, and offers reschedule and rejection', async () => {
@@ -373,23 +358,23 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     });
     await renderInterview();
     expect(await screen.findByText(content.decision.noShowTitle)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: content.ticket.reschedule })).toBeInTheDocument();
-    for (const choice of rejectChoices()) {
-      expect(choice).toBeEnabled();
-    }
+    // SR-Int-NoShow-v2 — the decision card offers «رفض مباشر» + «إعادة الجدولة».
+    const card = screen.getByRole('region', { name: content.decision.heading });
+    expect(
+      within(card).getByRole('button', { name: content.ticket.reschedule })
+    ).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: content.decision.rejectDirect })).toBeEnabled();
+    expect(
+      within(card).queryByRole('button', { name: content.decision.forward })
+    ).not.toBeInTheDocument();
   });
 
   it('J-07/F3/AC-4: before the rescheduled interview, rejection stays available and forwarding does not', async () => {
     injectProvider({ viewer: { canDecide: false, canReject: true, canEvaluate: false } });
     await renderInterview();
     expect(await screen.findByText(content.decision.rejectOnlyTitle)).toBeInTheDocument();
-    for (const choice of forwardChoices()) {
-      expect(choice).toBeDisabled();
-    }
-    for (const choice of rejectChoices()) {
-      expect(choice).toBeEnabled();
-    }
-    expect(screen.getByRole('button', { name: content.decision.submit })).toBeEnabled();
+    expect(forwardButton()).toBeDisabled();
+    expect(rejectButton()).toBeEnabled();
   });
 
   it('keeps the same interview number after a staff reschedule (J-06/F4/AC-6)', async () => {

@@ -118,3 +118,28 @@
   gap: var(--fads-ref-space-1);
   min-inline-size: 0;
 }
+
+/* SR-Int-*-v2 [P] — the ticket, evaluation and result in the main column, the
+   decision and committee responses in a side column on the end side. DOM
+   order is evidence first; nothing is reordered by CSS, and the columns stack
+   on a narrow screen. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--fads-sys-space-stack-md);
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mainColumn,
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  min-inline-size: 0;
+}
