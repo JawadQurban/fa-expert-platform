@@ -334,7 +334,11 @@ export default function EngagementDetailPage() {
                       {/* BUG-042 — the prospectus lives here since the confirmed card
                 went compact (P-395). */}
                       {details?.prospectus != null && (
-                        <ProspectusFile prospectus={details.prospectus} content={sharedContent} />
+                        <ProspectusFile
+                          prospectus={details.prospectus}
+                          content={sharedContent}
+                          answered
+                        />
                       )}
                     </Panel>
 

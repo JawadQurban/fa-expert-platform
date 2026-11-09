@@ -78,6 +78,8 @@ export interface EngagementsContent {
   readonly prospectus: {
     readonly heading: string;
     readonly description: string;
+    /** On the engagement, once the offer is answered. */
+    readonly engagementDescription: string;
     readonly preview: string;
     readonly download: string;
     readonly previewLabel: (fileName: string) => string;
@@ -211,6 +213,7 @@ const ar: EngagementsContent = {
   prospectus: {
     heading: 'النشرة التعريفية',
     description: 'النشرة التعريفية المرفقة بطلب الإسناد. استعرضها قبل الرد على العرض.',
+    engagementDescription: 'النشرة التعريفية المرفقة بطلب الإسناد.',
     preview: 'استعراض',
     download: 'تنزيل',
     previewLabel: (fileName) => `استعراض النشرة التعريفية ${fileName} (تُفتح في نافذة جديدة)`,
@@ -359,6 +362,7 @@ const en: EngagementsContent = {
     heading: 'Programme prospectus',
     description:
       'The prospectus attached to the assignment request. Review it before answering the offer.',
+    engagementDescription: 'The prospectus attached to the assignment request.',
     preview: 'Preview',
     download: 'Download',
     previewLabel: (fileName) => `Preview the prospectus ${fileName} (opens in a new window)`,

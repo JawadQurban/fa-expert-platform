@@ -19,9 +19,12 @@ import styles from './ProspectusFile.module.css';
 export function ProspectusFile({
   prospectus,
   content,
+  answered = false,
 }: {
   readonly prospectus: ProspectusDto;
   readonly content: EngagementsContent;
+  /** The offer is behind the trainer: drop «review it before answering». */
+  readonly answered?: boolean;
 }) {
   const copy = content.prospectus;
   const href = apiUrl(prospectus.url);
@@ -38,7 +41,7 @@ export function ProspectusFile({
           <bdi>{name}</bdi>
         </Typography>
         <Typography as="span" variant="text-xs" color="muted">
-          {copy.description}
+          {answered ? copy.engagementDescription : copy.description}
         </Typography>
       </span>
       <span className={styles.actions}>
