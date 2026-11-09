@@ -84,10 +84,13 @@ describe('navigation targets', () => {
     // route to content that already has one (P-123).
     const ids = getHeaderContent('ar').publicNav.map((link) => link.id);
     expect(ids).toEqual(['home', 'directory']);
-    expect(getExpertHubFooterContent('ar').summaryLinks.map((link) => link.id)).toEqual([
-      'home',
-      'directory',
-    ]);
+    // The footer's summary also carries the Academy's own pages (redesign
+    // 2026-10-28); its in-product links are still only these two.
+    expect(
+      getExpertHubFooterContent('ar')
+        .summaryLinks.filter((link) => link.external !== true)
+        .map((link) => link.id)
+    ).toEqual(['home', 'directory']);
   });
 
   it('nothing that was never a page survives in the path registry', () => {

@@ -1,0 +1,683 @@
+{
+ "name": "FADS",
+ "version": 1,
+ "meta": {
+  "source": "github",
+  "repo": "JawadQurban/fa-expert-platform",
+  "ref": "main@6e6ca21",
+  "package": "frontend",
+  "paths": {
+   "tokens": [
+    "frontend/src/design-system/tokens/generated/tokens.css",
+    "frontend/src/design-system/tokens/tokens.css"
+   ],
+   "assets": [
+    "frontend/src/assets/branding",
+    "frontend/src/assets/soical media"
+   ],
+   "docs": [
+    "frontend/src/design-system/README.md"
+   ]
+  },
+  "components": {
+   "Accordion": "frontend/src/design-system/composite/Accordion/Accordion.tsx",
+   "Alert": "frontend/src/design-system/composite/Alert/Alert.tsx",
+   "Avatar": "frontend/src/design-system/primitives/Avatar/Avatar.tsx",
+   "Breadcrumbs": "frontend/src/design-system/shell/Breadcrumbs/Breadcrumbs.tsx",
+   "Button": "frontend/src/design-system/primitives/Button/Button.tsx",
+   "ButtonClose": "frontend/src/design-system/primitives/ButtonClose/ButtonClose.tsx",
+   "ButtonMenu": "frontend/src/design-system/composite/ButtonMenu/ButtonMenu.tsx",
+   "Card": "frontend/src/design-system/composite/Card/Card.tsx",
+   "Checkbox": "frontend/src/design-system/primitives/Checkbox/Checkbox.tsx",
+   "Container": "frontend/src/design-system/layout/Container/Container.tsx",
+   "ContentSwitcher": "frontend/src/design-system/composite/ContentSwitcher/ContentSwitcher.tsx",
+   "DatePicker": "frontend/src/design-system/composite/DatePicker/DatePicker.tsx",
+   "Divider": "frontend/src/design-system/primitives/Divider/Divider.tsx",
+   "DropdownListItem": "frontend/src/design-system/primitives/DropdownListItem/DropdownListItem.tsx",
+   "EmptyState": "frontend/src/design-system/composite/EmptyState/EmptyState.tsx",
+   "ErrorState": "frontend/src/design-system/composite/ErrorState/ErrorState.tsx",
+   "Field": "frontend/src/design-system/primitives/Field/Field.tsx",
+   "FileUploader": "frontend/src/design-system/composite/FileUploader/FileUploader.tsx",
+   "FloatingButton": "frontend/src/design-system/primitives/FloatingButton/FloatingButton.tsx",
+   "Footer": "frontend/src/design-system/shell/Footer/Footer.tsx",
+   "Header": "frontend/src/design-system/shell/Header/Header.tsx",
+   "HeaderSubMenuItem": "frontend/src/design-system/composite/HeaderSubMenuItem/HeaderSubMenuItem.tsx",
+   "Icon": "frontend/src/design-system/primitives/Icon/Icon.tsx",
+   "InputPrefixSuffix": "frontend/src/design-system/primitives/InputPrefixSuffix/InputPrefixSuffix.tsx",
+   "ItemIcon": "frontend/src/design-system/composite/ItemIcon/ItemIcon.tsx",
+   "Link": "frontend/src/design-system/primitives/Link/Link.tsx",
+   "List": "frontend/src/design-system/composite/List/List.tsx",
+   "ListItem": "frontend/src/design-system/composite/ListItem/ListItem.tsx",
+   "Loading": "frontend/src/design-system/composite/Loading/Loading.tsx",
+   "Menu": "frontend/src/design-system/composite/Menu/Menu.tsx",
+   "MenuListItem": "frontend/src/design-system/composite/MenuListItem/MenuListItem.tsx",
+   "Modal": "frontend/src/design-system/composite/Modal/Modal.tsx",
+   "NavDrawer": "frontend/src/design-system/shell/NavDrawer/NavDrawer.tsx",
+   "NavHeaderSubMenu": "frontend/src/design-system/composite/NavHeaderSubMenu/NavHeaderSubMenu.tsx",
+   "Notification": "frontend/src/design-system/composite/Notification/Notification.tsx",
+   "NumberInput": "frontend/src/design-system/primitives/NumberInput/NumberInput.tsx",
+   "Pagination": "frontend/src/design-system/composite/Pagination/Pagination.tsx",
+   "Radio": "frontend/src/design-system/primitives/Radio/Radio.tsx",
+   "Rating": "frontend/src/design-system/composite/Rating/Rating.tsx",
+   "SearchBox": "frontend/src/design-system/primitives/SearchBox/SearchBox.tsx",
+   "SecondNavHeader": "frontend/src/design-system/composite/SecondNavHeader/SecondNavHeader.tsx",
+   "Section": "frontend/src/design-system/layout/Section/Section.tsx",
+   "Select": "frontend/src/design-system/primitives/Select/Select.tsx",
+   "Steps": "frontend/src/design-system/composite/Steps/Steps.tsx",
+   "Switch": "frontend/src/design-system/primitives/Switch/Switch.tsx",
+   "Table": "frontend/src/design-system/composite/Table/Table.tsx",
+   "Tabs": "frontend/src/design-system/composite/Tabs/Tabs.tsx",
+   "Tag": "frontend/src/design-system/primitives/Tag/Tag.tsx",
+   "TextInput": "frontend/src/design-system/primitives/TextInput/TextInput.tsx",
+   "Textarea": "frontend/src/design-system/primitives/Textarea/Textarea.tsx",
+   "Toast": "frontend/src/design-system/composite/Toast/Toast.tsx",
+   "Toc": "frontend/src/design-system/composite/Toc/Toc.tsx",
+   "TocItem": "frontend/src/design-system/composite/TocItem/TocItem.tsx",
+   "Tooltip": "frontend/src/design-system/primitives/Tooltip/Tooltip.tsx",
+   "TrailingIcon": "frontend/src/design-system/primitives/TrailingIcon/TrailingIcon.tsx",
+   "Typography": "frontend/src/design-system/primitives/Typography/Typography.tsx"
+  },
+  "synced": "2026-10-11"
+ },
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Light"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "fads-ref-neutral-25",
+    "value": "#fcfcfd",
+    "usage": "Neutral grey 25 — reference scale. Feeds `fads-sys-color-background-default`, `fads-sys-color-background-raised`, `fads-sys-color-text-inverse`, `fads-sys-color-on-color-text`."
+   },
+   {
+    "name": "fads-ref-neutral-50",
+    "value": "#f9fafb",
+    "usage": "Neutral grey 50 — reference scale. Feeds `fads-sys-color-background-subtle`."
+   },
+   {
+    "name": "fads-ref-neutral-100",
+    "value": "#f3f4f6",
+    "usage": "Neutral grey 100 — reference scale. Feeds `fads-sys-color-background-hover`."
+   },
+   {
+    "name": "fads-ref-neutral-200",
+    "value": "#e5e7eb",
+    "usage": "Neutral grey 200 — reference scale. Feeds `fads-sys-color-border-default`, `fads-sys-color-background-pressed`, `fads-sys-color-border-disabled`."
+   },
+   {
+    "name": "fads-ref-neutral-300",
+    "value": "#d2d6db",
+    "usage": "Neutral grey 300 — reference scale."
+   },
+   {
+    "name": "fads-ref-neutral-400",
+    "value": "#9da4ae",
+    "usage": "Neutral grey 400 — reference scale. Feeds `fads-sys-color-border-strong`, `fads-sys-color-text-disabled`, `fads-sys-color-field-placeholder`."
+   },
+   {
+    "name": "fads-ref-neutral-500",
+    "value": "#6c737f",
+    "usage": "Neutral grey 500 — reference scale."
+   },
+   {
+    "name": "fads-ref-neutral-600",
+    "value": "#4d5761",
+    "usage": "Neutral grey 600 — reference scale. Feeds `fads-sys-color-text-muted`."
+   },
+   {
+    "name": "fads-ref-neutral-700",
+    "value": "#384250",
+    "usage": "Neutral grey 700 — reference scale."
+   },
+   {
+    "name": "fads-ref-neutral-800",
+    "value": "#1f2a37",
+    "usage": "Neutral grey 800 — reference scale."
+   },
+   {
+    "name": "fads-ref-neutral-900",
+    "value": "#111927",
+    "usage": "Neutral grey 900 — reference scale. Feeds `fads-sys-color-background-inverse`, `fads-sys-color-text-default`."
+   },
+   {
+    "name": "fads-ref-neutral-950",
+    "value": "#0d121c",
+    "usage": "Neutral grey 950 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-25",
+    "value": "#f7fdf9",
+    "usage": "Primary (SAMA/DGA green) 25 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-50",
+    "value": "#f3fcf6",
+    "usage": "Primary (SAMA/DGA green) 50 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-100",
+    "value": "#dff6e7",
+    "usage": "Primary (SAMA/DGA green) 100 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-200",
+    "value": "#b8eacb",
+    "usage": "Primary (SAMA/DGA green) 200 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-300",
+    "value": "#88d8ad",
+    "usage": "Primary (SAMA/DGA green) 300 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-400",
+    "value": "#54c08a",
+    "usage": "Primary (SAMA/DGA green) 400 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-500",
+    "value": "#25935f",
+    "usage": "Primary (SAMA/DGA green) 500 — reference scale. Feeds `fads-sys-color-primary`."
+   },
+   {
+    "name": "fads-ref-primary-600",
+    "value": "#1b8354",
+    "usage": "Primary (SAMA/DGA green) 600 — reference scale. Feeds `fads-sys-color-text-link`, `fads-sys-color-border-focus`, `fads-sys-color-primary-strong`, `fads-sys-color-primary-hover`."
+   },
+   {
+    "name": "fads-ref-primary-700",
+    "value": "#166a45",
+    "usage": "Primary (SAMA/DGA green) 700 — reference scale. Feeds `fads-sys-color-primary-pressed`, `fads-sys-color-link-hover`, `fads-sys-color-link-visited`."
+   },
+   {
+    "name": "fads-ref-primary-800",
+    "value": "#14573a",
+    "usage": "Primary (SAMA/DGA green) 800 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-900",
+    "value": "#104631",
+    "usage": "Primary (SAMA/DGA green) 900 — reference scale."
+   },
+   {
+    "name": "fads-ref-primary-950",
+    "value": "#092a1e",
+    "usage": "Primary (SAMA/DGA green) 950 — reference scale."
+   },
+   {
+    "name": "fads-ref-success-500",
+    "value": "#17b26a",
+    "usage": "Success green 500 — reference scale. Feeds `fads-sys-color-status-success`."
+   },
+   {
+    "name": "fads-ref-error-500",
+    "value": "#f04438",
+    "usage": "Error red 500 — reference scale. Feeds `fads-sys-color-status-error`."
+   },
+   {
+    "name": "fads-ref-warning-500",
+    "value": "#f79009",
+    "usage": "Warning amber 500 — reference scale. Feeds `fads-sys-color-status-warning`."
+   },
+   {
+    "name": "fads-ref-information-500",
+    "value": "#2e90fa",
+    "usage": "Information blue 500 — reference scale. Feeds `fads-sys-color-status-information`."
+   },
+   {
+    "name": "fads-sys-color-background-default",
+    "value": "{fads-ref-neutral-25}",
+    "usage": "Page background and default surface (forms, cards)."
+   },
+   {
+    "name": "fads-sys-color-background-subtle",
+    "value": "{fads-ref-neutral-50}",
+    "usage": "Subtle section bands, table headers."
+   },
+   {
+    "name": "fads-sys-color-background-raised",
+    "value": "{fads-ref-neutral-25}",
+    "usage": "Raised surfaces: cards, menus, modals."
+   },
+   {
+    "name": "fads-sys-color-background-inverse",
+    "value": "{fads-ref-neutral-900}",
+    "usage": "Inverse (dark) sections and footer grounds."
+   },
+   {
+    "name": "fads-sys-color-text-default",
+    "value": "{fads-ref-neutral-900}",
+    "usage": "Body copy and headings on background-default/subtle."
+   },
+   {
+    "name": "fads-sys-color-text-muted",
+    "value": "{fads-ref-neutral-600}",
+    "usage": "Secondary text, helper text, captions on light grounds."
+   },
+   {
+    "name": "fads-sys-color-text-inverse",
+    "value": "{fads-ref-neutral-25}",
+    "usage": "Text on background-inverse and primary fills."
+   },
+   {
+    "name": "fads-sys-color-text-link",
+    "value": "{fads-ref-primary-600}",
+    "usage": "Inline links on light grounds."
+   },
+   {
+    "name": "fads-sys-color-border-default",
+    "value": "{fads-ref-neutral-200}",
+    "usage": "Hairlines, card and table row dividers."
+   },
+   {
+    "name": "fads-sys-color-border-strong",
+    "value": "{fads-ref-neutral-400}",
+    "usage": "Form-field borders. Source value is 2.45:1 on background-default — below the 3:1 control-border floor; kept exact, flagged pending final DGA values."
+   },
+   {
+    "name": "fads-sys-color-border-focus",
+    "value": "{fads-ref-primary-600}",
+    "usage": "Focus ring colour (2px outline)."
+   },
+   {
+    "name": "fads-sys-color-primary",
+    "value": "{fads-ref-primary-500}",
+    "usage": "Brand green (primary-500) — accents, selected indicators, icons. White text on it is only 3.78:1: put text-bearing fills (buttons) on primary-strong instead."
+   },
+   {
+    "name": "fads-sys-color-primary-strong",
+    "value": "{fads-ref-primary-600}",
+    "usage": "Primary-600 — filled primary buttons and the primary second-nav ground; white text reads at 4.63:1."
+   },
+   {
+    "name": "fads-sys-color-status-success",
+    "value": "{fads-ref-success-500}",
+    "usage": "Success (green-500) — tag/alert icons and fills. Only 2.69:1 on background-default, so never use it as text colour; always pair with an icon or word."
+   },
+   {
+    "name": "fads-sys-color-status-error",
+    "value": "{fads-ref-error-500}",
+    "usage": "Error (red-500) — field-error borders, destructive fills, alert icons. 3.66:1 on background-default: fine for borders/icons, not small text; pair with an icon or word."
+   },
+   {
+    "name": "fads-sys-color-status-warning",
+    "value": "{fads-ref-warning-500}",
+    "usage": "Warning (amber-500) — alert icons and fills. Too light for text on light grounds; pair with an icon or word."
+   },
+   {
+    "name": "fads-sys-color-status-information",
+    "value": "{fads-ref-information-500}",
+    "usage": "Information (blue-500) — alert icons and fills. 3.16:1 on background-default: icons/borders only, not body text."
+   },
+   {
+    "name": "fads-sys-color-on-color-text",
+    "value": "{fads-ref-neutral-25}",
+    "usage": "Text and icons placed on primary/inverse fills."
+   },
+   {
+    "name": "fads-sys-color-on-color-border",
+    "value": "{fads-ref-neutral-25}",
+    "usage": "Borders on primary/inverse fills."
+   },
+   {
+    "name": "fads-sys-color-primary-hover",
+    "value": "{fads-ref-primary-600}",
+    "usage": "Primary hover (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-primary-pressed",
+    "value": "{fads-ref-primary-700}",
+    "usage": "Primary pressed (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-text-on-primary",
+    "value": "{fads-sys-color-on-color-text}",
+    "usage": "Text on primary (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-background-hover",
+    "value": "{fads-ref-neutral-100}",
+    "usage": "Background hover (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-background-pressed",
+    "value": "{fads-ref-neutral-200}",
+    "usage": "Background pressed (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-text-disabled",
+    "value": "{fads-ref-neutral-400}",
+    "usage": "Text disabled (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-border-disabled",
+    "value": "{fads-ref-neutral-200}",
+    "usage": "Border disabled (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-link-hover",
+    "value": "{fads-ref-primary-700}",
+    "usage": "Link hover (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-link-visited",
+    "value": "{fads-ref-primary-700}",
+    "usage": "Link visited (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-field-background",
+    "value": "{fads-sys-color-background-default}",
+    "usage": "Field background (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-field-border",
+    "value": "{fads-sys-color-border-strong}",
+    "usage": "Field border (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-field-placeholder",
+    "value": "{fads-ref-neutral-400}",
+    "usage": "Field placeholder (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-field-border-error",
+    "value": "{fads-sys-color-status-error}",
+    "usage": "Field border error (interactive/component state)."
+   },
+   {
+    "name": "fads-ref-overlay",
+    "value": "rgba(23, 26, 29, 0.5)",
+    "usage": "Scrim behind modals and drawers (50% neutral-900)."
+   },
+   {
+    "name": "fads-sys-color-overlay",
+    "value": "{fads-ref-overlay}",
+    "usage": "Overlay (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-surface-raised",
+    "value": "{fads-sys-color-background-raised}",
+    "usage": "Surface raised (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-surface-hover",
+    "value": "{fads-sys-color-background-hover}",
+    "usage": "Surface hover (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-table-header-background",
+    "value": "{fads-sys-color-background-subtle}",
+    "usage": "Table header background (interactive/component state)."
+   },
+   {
+    "name": "fads-sys-color-table-row-border",
+    "value": "{fads-sys-color-border-default}",
+    "usage": "Table row border (interactive/component state)."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "sans": "'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif"
+  },
+  "groups": [
+   {
+    "name": "Display",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "display-xl",
+      "fontSize": "2.5rem",
+      "lineHeight": 1.25,
+      "fontWeight": 700,
+      "usage": "Page hero headings (h1).",
+      "sample": "الأكاديمية المالية"
+     },
+     {
+      "name": "display-lg",
+      "fontSize": "2rem",
+      "lineHeight": 1.25,
+      "fontWeight": 700,
+      "usage": "Section headings (h1/h2).",
+      "sample": "الأكاديمية المالية"
+     },
+     {
+      "name": "display-md",
+      "fontSize": "1.5rem",
+      "lineHeight": 1.25,
+      "fontWeight": 600,
+      "usage": "Card and sub-section headings (h3).",
+      "sample": "الأكاديمية المالية"
+     }
+    ]
+   },
+   {
+    "name": "Text",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "text-lg",
+      "fontSize": "1.125rem",
+      "lineHeight": 1.5,
+      "fontWeight": 400,
+      "usage": "Lead paragraphs and emphasized body.",
+      "sample": "منصة الخبراء والمدربين"
+     },
+     {
+      "name": "text-md",
+      "fontSize": "1rem",
+      "lineHeight": 1.5,
+      "fontWeight": 400,
+      "usage": "Default body copy.",
+      "sample": "منصة الخبراء والمدربين"
+     },
+     {
+      "name": "text-sm",
+      "fontSize": "0.875rem",
+      "lineHeight": 1.5,
+      "fontWeight": 400,
+      "usage": "Helper text, table cells, secondary copy.",
+      "sample": "منصة الخبراء والمدربين"
+     },
+     {
+      "name": "text-xs",
+      "fontSize": "0.75rem",
+      "lineHeight": 1.5,
+      "fontWeight": 400,
+      "usage": "Captions, tag labels, meta.",
+      "sample": "منصة الخبراء والمدربين"
+     },
+     {
+      "name": "text-2xs",
+      "fontSize": "0.625rem",
+      "lineHeight": 1.5,
+      "fontWeight": 400,
+      "usage": "Smallest labels (badges, counters).",
+      "sample": "منصة الخبراء والمدربين"
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "fads-ref-space-0",
+    "value": "0",
+    "usage": "Spacing step 0."
+   },
+   {
+    "name": "fads-ref-space-1",
+    "value": "0.25rem",
+    "usage": "Spacing step 1. Used by `fads-sys-space-inset-xs`, `fads-sys-space-stack-xs`."
+   },
+   {
+    "name": "fads-ref-space-2",
+    "value": "0.5rem",
+    "usage": "Spacing step 2. Used by `fads-sys-space-inset-sm`, `fads-sys-space-stack-sm`, `fads-sys-space-inline-sm`."
+   },
+   {
+    "name": "fads-ref-space-3",
+    "value": "0.75rem",
+    "usage": "Spacing step 3."
+   },
+   {
+    "name": "fads-ref-space-4",
+    "value": "1rem",
+    "usage": "Spacing step 4. Used by `fads-sys-space-inset-md`, `fads-sys-space-stack-md`, `fads-sys-space-inline-md`."
+   },
+   {
+    "name": "fads-ref-space-5",
+    "value": "1.5rem",
+    "usage": "Spacing step 5."
+   },
+   {
+    "name": "fads-ref-space-6",
+    "value": "2rem",
+    "usage": "Spacing step 6. Used by `fads-sys-space-inset-lg`, `fads-sys-space-stack-lg`, `fads-sys-space-inline-lg`."
+   },
+   {
+    "name": "fads-ref-space-7",
+    "value": "2.5rem",
+    "usage": "Spacing step 7."
+   },
+   {
+    "name": "fads-ref-space-8",
+    "value": "3rem",
+    "usage": "Spacing step 8."
+   },
+   {
+    "name": "fads-ref-space-9",
+    "value": "4rem",
+    "usage": "Spacing step 9. Used by `fads-sys-space-section-gap`."
+   },
+   {
+    "name": "fads-sys-space-inset-xs",
+    "value": "0.25rem",
+    "usage": "Padding inside components (xs)."
+   },
+   {
+    "name": "fads-sys-space-inset-sm",
+    "value": "0.5rem",
+    "usage": "Padding inside components (sm)."
+   },
+   {
+    "name": "fads-sys-space-inset-md",
+    "value": "1rem",
+    "usage": "Padding inside components (md)."
+   },
+   {
+    "name": "fads-sys-space-inset-lg",
+    "value": "2rem",
+    "usage": "Padding inside components (lg)."
+   },
+   {
+    "name": "fads-sys-space-stack-xs",
+    "value": "0.25rem",
+    "usage": "Vertical gap between stacked elements (xs)."
+   },
+   {
+    "name": "fads-sys-space-stack-sm",
+    "value": "0.5rem",
+    "usage": "Vertical gap between stacked elements (sm)."
+   },
+   {
+    "name": "fads-sys-space-stack-md",
+    "value": "1rem",
+    "usage": "Vertical gap between stacked elements (md)."
+   },
+   {
+    "name": "fads-sys-space-stack-lg",
+    "value": "2rem",
+    "usage": "Vertical gap between stacked elements (lg)."
+   },
+   {
+    "name": "fads-sys-space-inline-sm",
+    "value": "0.5rem",
+    "usage": "Horizontal gap between inline elements (sm)."
+   },
+   {
+    "name": "fads-sys-space-inline-md",
+    "value": "1rem",
+    "usage": "Horizontal gap between inline elements (md)."
+   },
+   {
+    "name": "fads-sys-space-inline-lg",
+    "value": "2rem",
+    "usage": "Horizontal gap between inline elements (lg)."
+   },
+   {
+    "name": "fads-sys-space-section-gap",
+    "value": "4rem",
+    "usage": "Gap between page sections (gap)."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "fads-sys-radius-full",
+    "value": "9999px",
+    "usage": "System Full rounding — circles."
+   },
+   {
+    "name": "fads-ref-radius-sm",
+    "value": "4px",
+    "usage": "Reference Small radius — tags, checkboxes, tooltips."
+   },
+   {
+    "name": "fads-ref-radius-md",
+    "value": "8px",
+    "usage": "Reference Default radius — buttons, inputs, cards."
+   },
+   {
+    "name": "fads-ref-radius-lg",
+    "value": "16px",
+    "usage": "Reference Large radius — modals, featured cards."
+   },
+   {
+    "name": "fads-ref-radius-pill",
+    "value": "9999px",
+    "usage": "Reference Pills — avatars, switches, rounded chips."
+   },
+   {
+    "name": "fads-sys-radius-sm",
+    "value": "4px",
+    "usage": "System Small radius — tags, checkboxes, tooltips."
+   },
+   {
+    "name": "fads-sys-radius-md",
+    "value": "8px",
+    "usage": "System Default radius — buttons, inputs, cards."
+   },
+   {
+    "name": "fads-sys-radius-lg",
+    "value": "16px",
+    "usage": "System Large radius — modals, featured cards."
+   },
+   {
+    "name": "fads-sys-radius-pill",
+    "value": "9999px",
+    "usage": "System Pills — avatars, switches, rounded chips."
+   }
+  ]
+ },
+ "shadow": {
+  "tokens": [
+   {
+    "name": "fads-ref-shadow-1",
+    "value": "0 1px 2px rgba(23, 26, 29, 0.08)",
+    "usage": "Elevation 1 — resting cards (Card effect=\"shadow\")."
+   },
+   {
+    "name": "fads-ref-shadow-2",
+    "value": "0 4px 12px rgba(23, 26, 29, 0.12)",
+    "usage": "Elevation 2 — menus, popovers, toasts, modals."
+   }
+  ]
+ }
+}

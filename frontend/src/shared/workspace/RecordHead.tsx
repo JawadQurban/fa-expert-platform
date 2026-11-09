@@ -140,7 +140,9 @@ export function RecordHead({
   }
 
   return (
-    <section className={styles.hero} aria-labelledby={titleId}>
+    // A plain block, not a <section>: the page frame is already the region this
+    // heading names, and a second region of the same name is a duplicate landmark.
+    <div className={styles.hero}>
       <div className={styles.row}>
         {lead}
         <div className={styles.text}>
@@ -183,6 +185,6 @@ export function RecordHead({
       )}
       {rule != null && <div className={styles.rule}>{rule}</div>}
       {children}
-    </section>
+    </div>
   );
 }
