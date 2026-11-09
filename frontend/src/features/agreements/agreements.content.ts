@@ -15,6 +15,14 @@ import { arNumber, formatNumber } from '../../shared/formatting';
  */
 
 export interface AgreementsContent {
+  /** P-395 — the DS DatePicker's control labels. */
+  readonly datePicker: {
+    readonly placeholder: string;
+    readonly todayLabel: string;
+    readonly previousMonthLabel: string;
+    readonly nextMonthLabel: string;
+    readonly yearDropdownLabel: string;
+  };
   readonly documentTitle: (reference: string) => string;
   readonly backToInbox: string;
   /** The breadcrumb's first level — the inbox, named as the header names it. */
@@ -202,6 +210,13 @@ export interface AgreementsContent {
 }
 
 const ar: AgreementsContent = {
+  datePicker: {
+    placeholder: 'اختر تاريخًا',
+    todayLabel: 'اليوم',
+    previousMonthLabel: 'الشهر السابق',
+    nextMonthLabel: 'الشهر التالي',
+    yearDropdownLabel: 'اختر السنة',
+  },
   documentTitle: (reference) => `إعداد اتفاقية ${reference} — منصة الخبراء والمدربين`,
   backToInbox: 'العودة إلى صندوق الطلبات',
   inboxCrumb: 'صندوق الطلبات',
@@ -402,6 +417,13 @@ const ar: AgreementsContent = {
 };
 
 const en: AgreementsContent = {
+  datePicker: {
+    placeholder: 'Select a date',
+    todayLabel: 'Today',
+    previousMonthLabel: 'Previous month',
+    nextMonthLabel: 'Next month',
+    yearDropdownLabel: 'Select year',
+  },
   documentTitle: (reference) => `Agreement ${reference} — Expert Hub`,
   backToInbox: 'Back to the application inbox',
   inboxCrumb: 'Application inbox',

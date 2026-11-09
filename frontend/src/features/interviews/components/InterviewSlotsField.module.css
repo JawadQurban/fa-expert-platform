@@ -25,3 +25,9 @@
   flex: 1 1 16rem;
   min-inline-size: 0;
 }
+
+/* The time beside the day: narrower, it wraps under it on a small screen. */
+.time {
+  flex: 0 1 10rem;
+  min-inline-size: 0;
+}

@@ -13,6 +13,7 @@ import { createMockScreeningProvider } from './mockScreeningProvider';
 import type { MockScreeningProviderOptions } from './mockScreeningProvider';
 import { getScreeningContent } from './screening.content';
 import type { ScreeningDecisionInput } from './screening.types';
+import { fillSlot } from '../interviews/slotTestUtils';
 
 /**
  * EH-INT-03 — Screening Detail (J-05 Screening & Initial Decision, J-08
@@ -34,7 +35,8 @@ function injectProvider(options: MockScreeningProviderOptions = {}) {
 async function renderScreening(id: string = MULTI_SERVICE_ID) {
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalApplicationDetail(id));
-  await screen.findByRole('heading', { level: 1 });
+  // The page chunk loads lazily; the first render in a file can pass 1s under load.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 
@@ -147,10 +149,11 @@ describe('EH-INT-03 — Screening & Initial Decision', () => {
     expect(screen.getAllByText(content.decision.committeeHeading)).toHaveLength(1);
 
     await user.click(within(interview).getByRole('button', { name: content.decision.addSlot }));
-    await user.type(
-      within(interview).getByLabelText(content.decision.slotLabel(1)),
-      '2030-08-01T09:00'
-    );
+    await fillSlot(user, interview, {
+      slot: content.decision.slotLabel(1),
+      date: content.decision.slotDateLabel,
+      time: content.decision.slotTimeLabel,
+    });
     await user.click(within(interview).getByRole('checkbox', { name: /د. أحمد الزهراني/ }));
     await user.click(screen.getByRole('button', { name: content.decision.accept }));
     const dialog = await screen.findByRole('dialog', { name: content.acceptDialog.title });

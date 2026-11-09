@@ -335,6 +335,7 @@ export function ScreeningDecisionPanel({
             <InterviewSlotsField
               slots={plan.slots}
               idPrefix={`${panelId}-interview`}
+              locale={locale}
               copy={{
                 heading: copy.slotsHeading,
                 hint: copy.slotsHint,
@@ -342,6 +343,10 @@ export function ScreeningDecisionPanel({
                 add: copy.addSlot,
                 remove: copy.removeSlot,
                 tooSoon: copy.slotTooSoon,
+                dateLabel: copy.slotDateLabel,
+                timeLabel: copy.slotTimeLabel,
+                incomplete: copy.slotIncomplete,
+                datePicker: content.datePicker,
               }}
               onChange={(slots) => setPlan((current) => ({ ...current, slots }))}
             />

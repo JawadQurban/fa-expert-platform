@@ -35,6 +35,35 @@ async function uploadAgreementFile(user: {
   await screen.findByText('agreement.pdf');
 }
 
+/**
+ * P-395 — the agreement dates are DS DatePickers. Opens the picker named
+ * `label`, moves to `day`'s year through the year menu when asked (in RTL the
+ * DS month arrows act opposite to their names), and picks `day`.
+ */
+async function pickDay(
+  user: { click: (element: Element) => Promise<void> },
+  label: RegExp,
+  day: Date,
+  { viaYear = true }: { readonly viaYear?: boolean } = {}
+) {
+  await user.click(screen.getByRole('button', { name: label }));
+  const picker = await screen.findByRole('dialog');
+  if (viaYear) {
+    await user.click(within(picker).getByRole('button', { name: /^اختر السنة/ }));
+    await user.click(within(picker).getByRole('option', { name: String(day.getFullYear()) }));
+  }
+  await user.click(
+    within(picker).getByRole('button', {
+      name: new Intl.DateTimeFormat('ar', { dateStyle: 'full' }).format(day),
+    })
+  );
+}
+
+/** `YYYY-MM-DD` of a local day, as the field stores it. */
+function isoDay(day: Date): string {
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+}
+
 function injectProvider(options: MockAgreementProviderOptions = {}) {
   setAgreementServiceForTesting(createMockAgreementProvider({ latencyMs: 0, ...options }));
 }
@@ -42,7 +71,8 @@ function injectProvider(options: MockAgreementProviderOptions = {}) {
 async function renderAgreement() {
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalApplicationAgreement(APPLICATION_ID));
-  await screen.findByRole('heading', { level: 1 });
+  // The page chunk loads lazily; the first render in a file can pass 1s under load.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 
@@ -135,8 +165,9 @@ describe('EH-INT-06a — Agreement Preparation & Internal Approval', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('SA0380000000608010167519')).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/تاريخ بداية/), '2026-08-01');
-    await user.type(screen.getByLabelText(/تاريخ نهاية/), '2027-07-31');
+    const now = new Date();
+    await pickDay(user, /تاريخ بداية/, new Date(now.getFullYear() + 1, now.getMonth(), 1));
+    await pickDay(user, /تاريخ نهاية/, new Date(now.getFullYear() + 2, now.getMonth(), 1));
     await uploadAgreementFile(user);
     await user.click(screen.getByRole('button', { name: content.preparation.save }));
 
@@ -338,16 +369,16 @@ describe('EH-INT-06a — Agreement Preparation & Internal Approval', () => {
       await screen.findByText(content.modificationBanner.correctNote, { exact: false })
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: content.preparation.edit }));
-    const endDate = screen.getByLabelText(/تاريخ نهاية/);
-    await user.clear(endDate);
-    await user.type(endDate, '2027-06-30');
+    // The picker opens on the saved end date (31 July 2027); pick the 30th.
+    const corrected = new Date(2027, 6, 30);
+    await pickDay(user, /تاريخ نهاية/, corrected, { viaYear: false });
     await user.click(screen.getByRole('button', { name: content.preparation.save }));
 
     // The correction is frozen as a new version, and re-submission is still offered.
     expect(
       await screen.findByText((text) => text.startsWith(content.document.version(2, '')))
     ).toBeInTheDocument();
-    expect(screen.getAllByText('2027-06-30').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(isoDay(corrected)).length).toBeGreaterThan(0);
     expect(
       screen.getByRole('button', { name: content.modificationBanner.resubmit })
     ).toBeInTheDocument();

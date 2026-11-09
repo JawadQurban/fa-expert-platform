@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { Alert, FileUploader } from '@ds/composite';
+import { Alert, DatePicker, FileUploader } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
 import { Button, TextInput, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
@@ -12,6 +12,19 @@ import { ADDENDUM_FORMATS, addendumFileIssue } from '../../serviceRequests/servi
 import type { AgreementFieldSchema, AgreementFieldValues } from '../agreement.types';
 import { Panel } from '../../../shared/workspace/Panel';
 import styles from './AgreementPreparationForm.module.css';
+
+/** A `date` field stores `YYYY-MM-DD`; read it as a LOCAL calendar day. */
+function dayToDate(day: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  return match == null ? null : new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+/** The picked day from its LOCAL parts — never `toISOString`, which shifts local midnight. */
+function dateToDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 /**
  * J-10/F1 — the creator fills the editable template fields; the trainer and bank
@@ -230,21 +243,47 @@ export function AgreementPreparationForm({
           </Alert>
 
           <div className={styles.grid}>
-            {schema.map((field) => (
-              <TextInput
-                key={field.id}
-                type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
-                label={localized(field.label, locale)}
-                helperText={field.help == null ? undefined : localized(field.help, locale)}
-                value={values[field.id] ?? ''}
-                onChange={(event) => {
-                  setValues((current) => ({ ...current, [field.id]: event.target.value }));
-                  setMissing((current) => current.filter((id) => id !== field.id));
-                }}
-                requiredField={field.required}
-                errorText={missing.includes(field.id) ? copy.requiredError : undefined}
-              />
-            ))}
+            {schema.map((field) => {
+              const label = localized(field.label, locale);
+              const helperText = field.help == null ? undefined : localized(field.help, locale);
+              const errorText = missing.includes(field.id) ? copy.requiredError : undefined;
+              const set = (value: string) => {
+                setValues((current) => ({ ...current, [field.id]: value }));
+                setMissing((current) => current.filter((id) => id !== field.id));
+              };
+              return field.type === 'date' ? (
+                /* P-395 (SR-Agr-Data-v2) — the DS DatePicker; the value sent is
+                   the same `YYYY-MM-DD` the native date input produced. */
+                <DatePicker
+                  key={field.id}
+                  label={label}
+                  value={dayToDate(values[field.id] ?? '')}
+                  onChange={(date) => set(dateToDay(date))}
+                  locale={locale}
+                  // The value is a Gregorian day; the Arabic default would show Hijri.
+                  calendar="gregorian"
+                  helperText={helperText}
+                  requiredField={field.required}
+                  errorText={errorText}
+                  placeholder={content.datePicker.placeholder}
+                  todayLabel={content.datePicker.todayLabel}
+                  previousMonthLabel={content.datePicker.previousMonthLabel}
+                  nextMonthLabel={content.datePicker.nextMonthLabel}
+                  yearDropdownLabel={content.datePicker.yearDropdownLabel}
+                />
+              ) : (
+                <TextInput
+                  key={field.id}
+                  type={field.type === 'number' ? 'number' : 'text'}
+                  label={label}
+                  helperText={helperText}
+                  value={values[field.id] ?? ''}
+                  onChange={(event) => set(event.target.value)}
+                  requiredField={field.required}
+                  errorText={errorText}
+                />
+              );
+            })}
           </div>
 
           <FileUploader

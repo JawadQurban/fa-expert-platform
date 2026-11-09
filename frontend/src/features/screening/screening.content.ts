@@ -23,6 +23,14 @@ import { arNumber, formatNumber } from '../../shared/formatting';
  */
 
 export interface ScreeningContent {
+  /** P-395 — the DS DatePicker's control labels. */
+  readonly datePicker: {
+    readonly placeholder: string;
+    readonly todayLabel: string;
+    readonly previousMonthLabel: string;
+    readonly nextMonthLabel: string;
+    readonly yearDropdownLabel: string;
+  };
   readonly documentTitle: (reference: string) => string;
   /** Accessible name for the tablist that groups the review material. */
   readonly reviewTabsLabel: string;
@@ -123,6 +131,10 @@ export interface ScreeningContent {
     readonly slotsHeading: string;
     readonly slotsHint: string;
     readonly slotLabel: (index: number) => string;
+    /** P-395 — a slot is a DS DatePicker day plus a time. */
+    readonly slotDateLabel: string;
+    readonly slotTimeLabel: string;
+    readonly slotIncomplete: string;
     readonly addSlot: string;
     readonly removeSlot: string;
     /** BUG-056 — under a slot inside the next hour. */
@@ -196,6 +208,13 @@ export interface ScreeningContent {
 }
 
 const ar: ScreeningContent = {
+  datePicker: {
+    placeholder: 'اختر تاريخًا',
+    todayLabel: 'اليوم',
+    previousMonthLabel: 'الشهر السابق',
+    nextMonthLabel: 'الشهر التالي',
+    yearDropdownLabel: 'اختر السنة',
+  },
   documentTitle: (reference) => `فرز الطلب ${reference} — منصة الخبراء والمدربين`,
   reviewTabsLabel: 'مواد المراجعة',
   backToInbox: 'العودة إلى صندوق الطلبات',
@@ -294,6 +313,9 @@ const ar: ScreeningContent = {
     slotsHeading: 'المواعيد المقترحة',
     slotsHint: 'أضف موعدًا واحدًا على الأقل ليختار منه المتقدم.',
     slotLabel: (index) => `الموعد ${arNumber(index)}`,
+    slotDateLabel: 'التاريخ',
+    slotTimeLabel: 'الوقت',
+    slotIncomplete: 'حدّد التاريخ والوقت معًا.',
     addSlot: 'إضافة موعد',
     removeSlot: 'حذف الموعد',
     slotTooSoon: 'يجب أن يبدأ موعد المقابلة بعد ساعة على الأقل من الوقت الحالي.',
@@ -388,6 +410,13 @@ const ar: ScreeningContent = {
 };
 
 const en: ScreeningContent = {
+  datePicker: {
+    placeholder: 'Select a date',
+    todayLabel: 'Today',
+    previousMonthLabel: 'Previous month',
+    nextMonthLabel: 'Next month',
+    yearDropdownLabel: 'Select year',
+  },
   documentTitle: (reference) => `Screening ${reference} — Expert Hub`,
   reviewTabsLabel: 'Review material',
   backToInbox: 'Back to the application inbox',
@@ -488,6 +517,9 @@ const en: ScreeningContent = {
     slotsHeading: 'Proposed slots',
     slotsHint: 'Add at least one slot for the applicant to choose from.',
     slotLabel: (index) => `Slot ${formatNumber(index, 'en')}`,
+    slotDateLabel: 'Date',
+    slotTimeLabel: 'Time',
+    slotIncomplete: 'Set both the date and the time.',
     addSlot: 'Add a slot',
     removeSlot: 'Remove slot',
     slotTooSoon: 'An interview slot must start at least one hour from now.',

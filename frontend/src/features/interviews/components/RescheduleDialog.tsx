@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Modal } from '@ds/composite';
 import { Button, Textarea, Typography, Icon } from '@ds/primitives';
+import type { Locale } from '@/types';
 import type { InterviewsContent } from '../interviews.content';
 import { rescheduleIssue } from '../interview.types';
 import type { RescheduleInput } from '../interview.types';
@@ -22,6 +23,7 @@ import styles from './RescheduleDialog.module.css';
 export function RescheduleDialog({
   open,
   content,
+  locale,
   submitting,
   serverError = null,
   onClose,
@@ -29,6 +31,7 @@ export function RescheduleDialog({
 }: {
   readonly open: boolean;
   readonly content: InterviewsContent;
+  readonly locale: Locale;
   readonly submitting: boolean;
   /** The server's refusal, already worded — e.g. BUG-056's `slot-too-soon`
    *  when the hour ran out while the dialog was open. */
@@ -43,7 +46,7 @@ export function RescheduleDialog({
 
   const handleConfirm = () => {
     const input: RescheduleInput = {
-      // RUN-021 — `datetime-local` is wall-clock time with no zone; send the
+      // RUN-021 — a slot is local wall-clock time with no zone; send the
       // instant the person meant, as screening already does (`D-03`).
       slots: slots.filter((slot) => slot.trim() !== '').map(slotInputToInstant),
       note,
@@ -83,6 +86,7 @@ export function RescheduleDialog({
         <InterviewSlotsField
           slots={slots}
           idPrefix="reschedule"
+          locale={locale}
           copy={{
             heading: copy.slotsHeading,
             hint: copy.slotsHint,
@@ -90,6 +94,10 @@ export function RescheduleDialog({
             add: copy.addSlot,
             remove: copy.removeSlot,
             tooSoon: copy.slotTooSoon,
+            dateLabel: copy.slotDateLabel,
+            timeLabel: copy.slotTimeLabel,
+            incomplete: copy.slotIncomplete,
+            datePicker: content.datePicker,
           }}
           onChange={(next) => {
             setSlots(next);

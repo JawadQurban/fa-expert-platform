@@ -12,6 +12,7 @@ import { setInterviewServiceForTesting } from './interviewService';
 import { createMockInterviewProvider } from './mockInterviewProvider';
 import type { MockInterviewProviderOptions } from './mockInterviewProvider';
 import type { PostInterviewDecisionInput } from './interview.types';
+import { fillSlot } from './slotTestUtils';
 import { getInterviewsContent } from './interviews.content';
 import { MOCK_INTERVIEW_MODEL } from './mockInterviewModel';
 import { arNumber, numberFormatter } from '../../shared/formatting';
@@ -45,7 +46,8 @@ function rejectButton() {
 async function renderInterview() {
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalApplicationInterview(APPLICATION_ID));
-  await screen.findByRole('heading', { level: 1 });
+  // The page chunk loads lazily; the first render in a file can pass 1s under load.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 
@@ -398,10 +400,11 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     );
     expect(await screen.findByText(content.rescheduleDialog.slotRequired)).toBeInTheDocument();
 
-    await user.type(
-      within(dialog).getByLabelText(content.rescheduleDialog.slotLabel(1)),
-      '2030-08-05T09:00'
-    );
+    await fillSlot(user, dialog, {
+      slot: content.rescheduleDialog.slotLabel(1),
+      date: content.rescheduleDialog.slotDateLabel,
+      time: content.rescheduleDialog.slotTimeLabel,
+    });
     await user.click(
       within(dialog).getByRole('button', { name: content.rescheduleDialog.confirm })
     );
@@ -423,10 +426,12 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     const { user } = await renderInterview();
     await user.click(await screen.findByRole('button', { name: content.ticket.reschedule }));
     const dialog = await screen.findByRole('dialog', { name: content.rescheduleDialog.title });
-    await user.type(
-      within(dialog).getByLabelText(content.rescheduleDialog.slotLabel(1)),
-      '2030-08-05T09:00'
-    );
+    // P-395 — the DS DatePicker's day plus the time: the same local value as before.
+    const local = await fillSlot(user, dialog, {
+      slot: content.rescheduleDialog.slotLabel(1),
+      date: content.rescheduleDialog.slotDateLabel,
+      time: content.rescheduleDialog.slotTimeLabel,
+    });
     await user.click(
       within(dialog).getByRole('button', { name: content.rescheduleDialog.confirm })
     );
@@ -434,7 +439,7 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     // The wall-clock 09:00 the person typed, as the instant they meant —
     // never the bare value the server would read as 09:00 UTC.
     await screen.findByText(content.ticket.phases['awaiting-selection']);
-    expect(sent).toEqual([[new Date('2030-08-05T09:00').toISOString()]]);
+    expect(sent).toEqual([[new Date(local).toISOString()]]);
     // Proposed, not fixed: the head says the applicant has yet to pick.
     expect(
       screen.getByText((text) => text.startsWith(content.ticket.awaitingSelection('')))
@@ -510,10 +515,21 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     const dialog = await screen.findByRole('dialog', { name: content.rescheduleDialog.title });
     // Twenty minutes from now, as the picker's local wall-clock value.
     const soon = new Date(Date.now() + 20 * 60_000);
-    const local = new Date(soon.getTime() - soon.getTimezoneOffset() * 60_000)
-      .toISOString()
-      .slice(0, 16);
-    await user.type(within(dialog).getByLabelText(content.rescheduleDialog.slotLabel(1)), local);
+    // Today, at that time (still too soon past 23:00 when the clock would wrap).
+    const time =
+      soon.getDate() === new Date().getDate()
+        ? `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`
+        : '23:59';
+    await fillSlot(
+      user,
+      dialog,
+      {
+        slot: content.rescheduleDialog.slotLabel(1),
+        date: content.rescheduleDialog.slotDateLabel,
+        time: content.rescheduleDialog.slotTimeLabel,
+      },
+      { time, today: true }
+    );
     // Said next to the slot as soon as it is entered…
     expect(within(dialog).getAllByText(content.rescheduleDialog.slotTooSoon)).toHaveLength(1);
     await user.click(
@@ -534,10 +550,11 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     const { user } = await renderInterview();
     await user.click(await screen.findByRole('button', { name: content.ticket.reschedule }));
     const dialog = await screen.findByRole('dialog', { name: content.rescheduleDialog.title });
-    await user.type(
-      within(dialog).getByLabelText(content.rescheduleDialog.slotLabel(1)),
-      '2030-08-05T09:00'
-    );
+    await fillSlot(user, dialog, {
+      slot: content.rescheduleDialog.slotLabel(1),
+      date: content.rescheduleDialog.slotDateLabel,
+      time: content.rescheduleDialog.slotTimeLabel,
+    });
     await user.click(
       within(dialog).getByRole('button', { name: content.rescheduleDialog.confirm })
     );

@@ -493,6 +493,7 @@ export default function InterviewEvaluationPage() {
       <RescheduleDialog
         open={rescheduleOpen}
         content={content}
+        locale={locale}
         submitting={submitting}
         serverError={rescheduleError}
         onClose={() => {
