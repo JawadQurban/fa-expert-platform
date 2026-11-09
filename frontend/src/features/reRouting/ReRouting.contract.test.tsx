@@ -190,8 +190,11 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
 
     expect(cycleReads(calls)).toHaveLength(1);
     // The record hero names the request, the slot and the cycle, each in its
-    // own cell (AS-Slot-v2).
-    const hero = screen.getByRole('region', { name: content.heading });
+    // own cell (AS-Slot-v2). The hero is not a landmark of its own (it would
+    // duplicate the page's), so it is found as the block holding the <h1>.
+    const hero = screen
+      .getByRole('heading', { level: 1, name: content.heading })
+      .closest('section > div') as HTMLElement;
     expect(within(hero).getByText(cycleFixture.reference)).toBeInTheDocument();
     expect(within(hero).getByText(content.slotLabel(SLOT))).toBeInTheDocument();
     expect(within(hero).getByText(content.cycleLabel(1))).toBeInTheDocument();
