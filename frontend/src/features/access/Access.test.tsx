@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { UserEvent } from '@testing-library/user-event';
 import {
   clearExpertHubSession,
   expectNoA11yViolations,
@@ -65,6 +66,22 @@ async function filterTo(code: string) {
   return screen.findByRole('checkbox', {
     name: content.matrix.grantedLabel(content.roles.staff, code),
   });
+}
+
+/**
+ * P-395 master–detail: choose a person from the list (each row is one link),
+ * and get back their detail — the region named for them.
+ */
+async function openUser(user: UserEvent, name: string): Promise<HTMLElement> {
+  const list = screen.getByRole('navigation', { name: content.users.listLabel });
+  await user.click(within(list).getByRole('link', { name: new RegExp(name) }));
+  return screen.findByRole('region', { name });
+}
+
+/** Pick a role in the selected person's radio group, then press «إسناد». */
+async function assignRole(user: UserEvent, detail: HTMLElement, roleName: string) {
+  await user.click(within(detail).getByRole('radio', { name: roleName }));
+  await user.click(within(detail).getByRole('button', { name: content.users.assign }));
 }
 
 /** The one cell every grid test drives: `F-0801` × موظف إدارة المدربين. */
@@ -262,18 +279,7 @@ describe('CAP-08 — roles & permissions administration', () => {
 
   it('BR-0806: assigning and revoking a role both land in the trail', async () => {
     const { user } = await renderUsers();
-    const row = screen.getByText('فيصل الدوسري').closest('li');
-    expect(row).not.toBeNull();
-
-    await user.click(
-      within(row as HTMLElement).getByRole('combobox', {
-        name: content.users.roleLegend,
-      })
-    );
-    await user.click(await screen.findByRole('option', { name: content.roles.staff }));
-    await user.click(
-      within(row as HTMLElement).getByRole('button', { name: content.users.assign })
-    );
+    await assignRole(user, await openUser(user, 'فيصل الدوسري'), content.roles.staff);
 
     const trail = await screen.findByText(new RegExp(`staff.*فيصل الدوسري`));
     expect(trail).toBeInTheDocument();
@@ -291,88 +297,105 @@ describe('CAP-08 — roles & permissions administration', () => {
 
   /* ── F-0802 — assigning roles, and the one role that carries a scope ───── */
 
+  it('P-395: users are a master–detail list — one person selected, the first by default', async () => {
+    const { user } = await renderUsers();
+    const list = screen.getByRole('navigation', { name: content.users.listLabel });
+    const links = within(list).getAllByRole('link');
+    expect(links.length).toBeGreaterThan(1);
+    // The first person is selected on arrival, and only one is at a time.
+    expect(links[0]).toHaveAttribute('aria-current', 'true');
+    expect(links.filter((link) => link.hasAttribute('aria-current'))).toHaveLength(1);
+    // Each row names the person's first role, or says they have no access.
+    expect(within(links[0]).getByText(content.roles.staff)).toBeInTheDocument();
+    const faisal = within(list).getByRole('link', { name: /فيصل الدوسري/ });
+    expect(within(faisal).getByText(content.users.noRoles)).toBeInTheDocument();
+
+    const detail = await openUser(user, 'فيصل الدوسري');
+    expect(faisal).toHaveAttribute('aria-current', 'true');
+    // The role is picked from a radio group of the seven roles.
+    expect(
+      within(detail).getByRole('group', { name: content.users.roleLegend })
+    ).toBeInTheDocument();
+    expect(within(detail).getAllByRole('radio')).toHaveLength(ROLE_CODES.length);
+  });
+
   it('§8.8.5: choosing the centre coordinator reveals a required centre; others do not', async () => {
     const { user } = await renderUsers();
-    const row = screen.getByText('فيصل الدوسري').closest('li') as HTMLElement;
+    const detail = await openUser(user, 'فيصل الدوسري');
 
-    await user.click(within(row).getByRole('combobox', { name: content.users.roleLegend }));
-    await user.click(await screen.findByRole('option', { name: content.roles.manager }));
+    await user.click(within(detail).getByRole('radio', { name: content.roles.manager }));
     expect(
-      within(row).queryByRole('combobox', { name: content.users.centreLabel })
+      within(detail).queryByRole('combobox', { name: content.users.centreLabel })
     ).not.toBeInTheDocument();
 
-    await user.click(within(row).getByRole('combobox', { name: content.users.roleLegend }));
-    await user.click(await screen.findByRole('option', { name: content.roles.centre_coordinator }));
+    await user.click(within(detail).getByRole('radio', { name: content.roles.centre_coordinator }));
     expect(
-      await within(row).findByRole('combobox', { name: content.users.centreLabel })
+      await within(detail).findByRole('combobox', { name: content.users.centreLabel })
     ).toBeInTheDocument();
   });
 
   it('§8.8.5: a coordinator with no centre is refused before it reaches the service', async () => {
     const { user } = await renderUsers();
-    const row = screen.getByText('فيصل الدوسري').closest('li') as HTMLElement;
-
-    await user.click(within(row).getByRole('combobox', { name: content.users.roleLegend }));
-    await user.click(await screen.findByRole('option', { name: content.roles.centre_coordinator }));
-    await user.click(within(row).getByRole('button', { name: content.users.assign }));
+    const detail = await openUser(user, 'فيصل الدوسري');
+    await assignRole(user, detail, content.roles.centre_coordinator);
 
     // Stated twice by design (ADM-Users-ScopeError): at the top of the assign
     // block and under the centre field.
-    expect(await within(row).findAllByText(content.errors.scopeRequired)).toHaveLength(2);
-    // Nothing was assigned: the row still reports no roles at all.
-    expect(within(row).getByText(content.users.noRoles)).toBeInTheDocument();
+    expect(await within(detail).findAllByText(content.errors.scopeRequired)).toHaveLength(2);
+    // Nothing was assigned: the person still has no roles at all.
+    expect(within(detail).getByText(content.users.noRoles)).toBeInTheDocument();
   });
 
   it('F-0802: a held role cannot be assigned twice, and the screen says so', async () => {
     const { user } = await renderUsers();
-    const row = screen.getByText('منى الشهراني').closest('li') as HTMLElement;
-
-    await user.click(within(row).getByRole('combobox', { name: content.users.roleLegend }));
-    await user.click(await screen.findByRole('option', { name: content.roles.staff }));
-    await user.click(within(row).getByRole('button', { name: content.users.assign }));
+    const detail = await openUser(user, 'منى الشهراني');
+    await assignRole(user, detail, content.roles.staff);
 
     // Stated twice by design (ADM-Users-Already): at the top of the assign
-    // block and under the role field.
-    expect(await within(row).findAllByText(content.errors.alreadyAssigned)).toHaveLength(2);
+    // block and under the role group.
+    expect(await within(detail).findAllByText(content.errors.alreadyAssigned)).toHaveLength(2);
   });
 
   it('F-0802: the coordinator’s centre is shown with the role, never on its own', async () => {
-    await renderUsers();
-    const row = screen.getByText('لطيفة العمار').closest('li') as HTMLElement;
+    const { user } = await renderUsers();
+    const detail = await openUser(user, 'لطيفة العمار');
     expect(
-      within(row).getByText(new RegExp(content.users.scopedTo('مركز الرياض')))
+      within(detail).getByText(new RegExp(content.users.scopedTo('مركز الرياض')))
     ).toBeInTheDocument();
   });
 
   it('F-0802: a revoked role disappears from the user', async () => {
     const { user } = await renderUsers();
-    const row = screen.getByText('عبدالعزيز التميمي').closest('li') as HTMLElement;
+    const detail = await openUser(user, 'عبدالعزيز التميمي');
     await user.click(
-      within(row).getByRole('button', { name: content.users.revoke(content.roles.manager) })
+      within(detail).getByRole('button', { name: content.users.revoke(content.roles.manager) })
     );
-    expect(await within(row).findByText(content.users.noRoles)).toBeInTheDocument();
+    expect(await within(detail).findByText(content.users.noRoles)).toBeInTheDocument();
   });
 
   it('F-0802: a user with no roles is stated as having no access, not left blank', async () => {
-    await renderUsers();
-    const row = screen.getByText('فيصل الدوسري').closest('li') as HTMLElement;
-    expect(within(row).getByText(content.users.noRoles)).toBeInTheDocument();
+    const { user } = await renderUsers();
+    const detail = await openUser(user, 'فيصل الدوسري');
+    expect(within(detail).getByText(content.users.noRoles)).toBeInTheDocument();
   });
 
   /* ── What the Academy already knows ─ beside the roles, never instead ── */
 
   it('shows what the Academy holds about a person beside the roles granted here', async () => {
     injectProvider();
-    await renderUsers();
+    const { user } = await renderUsers();
 
     // منى holds `staff` here; the Academy separately calls her a registered
     // user of an organization. Both are on screen, and neither is the other.
-    // Two of the four seeded people have a record, so this is deliberately
-    // `getAllByText`: one panel per person, not one panel on the page.
-    expect((await screen.findAllByText(content.users.fastHeading)).length).toBe(2);
+    // Master–detail (P-395): only the selected person's record is shown.
+    await openUser(user, 'منى الشهراني');
+    expect(await screen.findAllByText(content.users.fastHeading)).toHaveLength(1);
     expect(screen.getAllByText('مستخدم مسجل تابع لجهة').length).toBeGreaterThan(0);
     expect(screen.getAllByText('1105419996').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(content.users.fastPowerNames.reviewer).length).toBeGreaterThan(0);
+    // لطيفة's record carries expert powers; selecting her swaps the record shown.
+    await openUser(user, 'لطيفة العمار');
+    expect(await screen.findByText(content.users.fastPowerNames.reviewer)).toBeInTheDocument();
+    expect(screen.queryByText('1105419996')).not.toBeInTheDocument();
   });
 
   it('says a record has not been read yet rather than showing an empty one', async () => {
@@ -380,14 +403,15 @@ describe('CAP-08 — roles & permissions administration', () => {
     // «not asked yet» and «the Academy has nothing» are different facts, and
     // the screen must not blur them (`P-227` — the record is read at sign-in).
     injectProvider();
-    await renderUsers();
-    expect(screen.getAllByText(content.users.fastNever).length).toBeGreaterThan(0);
+    const { user } = await renderUsers();
+    await openUser(user, 'فيصل الدوسري');
+    expect(screen.getByText(content.users.fastNever)).toBeInTheDocument();
   });
 
   it('offers no control that could turn an Academy role into a grant', async () => {
     // `BR-0801` / `P-181` — what the Academy calls someone is context for the
     // administrator, never a permission. The panel is plain text; the only
-    // controls in a user row remain the six-role picker and revoke.
+    // controls for a person remain the role picker and revoke.
     injectProvider();
     await renderUsers();
 

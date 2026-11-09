@@ -203,7 +203,22 @@
   min-inline-size: 0;
 }
 
-.users {
+/* P-395 — master–detail: the list of people, then the selected person.
+   The two columns stack on a narrow screen, list first. */
+.usersLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--fads-sys-space-inline-lg);
+}
+
+@media (max-width: 64rem) {
+  .usersLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.userList {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -211,39 +226,64 @@
   list-style: none;
 }
 
-/* One person per ruled row, meeting the list card's edges: what is granted
-   here on the main side, what the Academy holds about them beside it
-   (ADM-Users). The two columns stack on a narrow screen. */
-.userRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-  align-items: start;
-  gap: var(--fads-sys-space-inline-lg);
-  padding-block: var(--fads-sys-space-inset-md);
+.userList > li + li {
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* One person per row, the whole row one link. The selected row is tinted and
+   marked on its inline-start edge, so it reads without colour alone too
+   (`aria-current` carries it for a screen reader). */
+.userLink {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
   padding-inline: var(--fads-sys-space-inset-md);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-sys-border-width-thick) solid transparent;
+  color: inherit;
+  text-decoration: none;
 }
 
-.userRow:last-child {
-  border-block-end: 0;
+.userLink:hover {
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
-@media (max-width: 64rem) {
-  .userRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.userLink:focus-visible {
+  outline: var(--fads-sys-focus-ring-width) solid var(--fads-sys-focus-ring-color);
+  outline-offset: calc(var(--fads-sys-focus-ring-width) * -1);
 }
 
-.userMain,
-.userSide {
+.userLink[aria-current] {
+  border-inline-start-color: var(--fads-ref-primary-600);
+  background-color: var(--fads-ref-primary-50);
+}
+
+.userLink > .userNames {
+  flex: 1;
+}
+
+.userDetailColumn {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-md);
   min-inline-size: 0;
 }
 
-.userSearch {
-  max-inline-size: 24rem;
+.userDetail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+}
+
+.userDetail h2:focus {
+  outline: none;
+}
+
+/* The seven roles laid out, two per line, four on a wide card. */
+.roleRadios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--fads-ref-space-2) var(--fads-sys-space-inline-md);
 }
 
 /* A person's row leads with the person. */

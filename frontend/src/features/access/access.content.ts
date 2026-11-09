@@ -91,6 +91,8 @@ export interface AccessContent {
     readonly intro: string;
     readonly searchLabel: string;
     readonly searchPlaceholder: string;
+    /** Names the list of people the master–detail selects from (P-395). */
+    readonly listLabel: string;
     readonly noRoles: string;
     readonly assignHeading: string;
     readonly roleLegend: string;
@@ -180,6 +182,7 @@ const ar: AccessContent = {
     intro: 'أسند دورًا واحدًا أو أكثر لكل مستخدم، ليصل كل شخص لما يخص عمله دون صلاحيات زائدة.',
     searchLabel: 'بحث بالاسم أو البريد',
     searchPlaceholder: 'الاسم أو البريد الإلكتروني',
+    listLabel: 'المستخدمون',
     noRoles: 'لا توجد أدوار مسندة — لا وصول.',
     assignHeading: 'إسناد دور',
     roleLegend: 'اختر الدور',
@@ -287,6 +290,7 @@ const en: AccessContent = {
       'Assign one or more roles to each user, so everyone reaches their own work and nothing more.',
     searchLabel: 'Search by name or email',
     searchPlaceholder: 'Name or email address',
+    listLabel: 'Users',
     noRoles: 'No roles assigned — no access.',
     assignHeading: 'Assign a role',
     roleLegend: 'Choose the role',
