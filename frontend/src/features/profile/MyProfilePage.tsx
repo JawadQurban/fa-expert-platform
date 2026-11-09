@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Loading, Modal, Tabs } from '@ds/composite';
+import type { ReactNode } from 'react';
+import { Accordion, Alert, Loading, Modal, Tabs } from '@ds/composite';
 import type { TabItem } from '@ds/composite';
 import { Button, Icon, Tag, TextInput, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Result } from '@/types';
@@ -19,6 +21,7 @@ import { ProfileFieldsForm } from './components/ProfileFieldsForm';
 import { BankDataSection } from './components/BankDataSection';
 import { LockedFactsSection } from './components/LockedFactsSection';
 import { AcademyContracts } from './components/AcademyContracts';
+import { AcademyRecordList } from './components/AcademyRecordList';
 import { CertificatesSection } from './components/CertificatesSection';
 import { RatingsSection } from './components/RatingsSection';
 import { VisibilityConsent } from './components/VisibilityConsent';
@@ -26,6 +29,7 @@ import { BioSection } from './components/BioSection';
 import styles from './MyProfilePage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
 import { PageHead } from '../../shared/workspace/PageHead';
+import { IconTile } from '../../shared/workspace/IconTile';
 import { formatNumber } from '../../shared/formatting';
 
 /**
@@ -58,6 +62,57 @@ import { formatNumber } from '../../shared/formatting';
  */
 
 type Phase = 'loading' | 'error' | 'session' | 'ready';
+
+/**
+ * TR-Profile-v2 (P-395) — one overview section as a DS `Accordion` of one item,
+ * so each opens and closes on its own (`.v2-acc`). The trigger carries the icon
+ * tile and the title; the one-line description opens the body.
+ */
+function SectionAccordion({
+  id,
+  icon,
+  title,
+  description,
+  open,
+  children,
+}: {
+  readonly id: string;
+  readonly icon: IconName;
+  readonly title: string;
+  readonly description?: string;
+  /** Expanded on arrival — the section the trainer most likely came for. */
+  readonly open: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <Accordion
+      className={styles.accordion}
+      label={title}
+      defaultExpandedId={open ? id : ''}
+      items={[
+        {
+          id,
+          title: (
+            <span className={styles.accordionTitle}>
+              <IconTile icon={icon} />
+              <span>{title}</span>
+            </span>
+          ),
+          content: (
+            <div className={styles.accordionBody}>
+              {description != null && (
+                <Typography as="p" variant="text-sm" color="muted">
+                  {description}
+                </Typography>
+              )}
+              {children}
+            </div>
+          ),
+        },
+      ]}
+    />
+  );
+}
 
 export default function MyProfilePage() {
   const { locale } = useLocale();
@@ -285,6 +340,11 @@ export default function MyProfilePage() {
     new Map()
   );
 
+  const records = profile.academyRecords;
+  const hasAcademyRecords =
+    records != null && records.education.length + records.certifications.length > 0;
+  const hasAcademyContracts = records != null && records.contracts.length > 0;
+
   const tabItems: TabItem[] = [
     {
       id: 'overview',
@@ -308,19 +368,23 @@ export default function MyProfilePage() {
             </Alert>
           )}
 
-          {/* Redesign: the editable sections in the main column, the
-              read-only facts in a sticky side card. Sections stay expanded —
-              the design's accordions are an owner decision. */}
+          {/* Redesign: the editable sections in the main column as
+              accordions (P-395) — the data and the bank card open, the rest
+              a click away — and the read-only facts in a sticky side card.
+              The visually hidden h2 keeps the outline whole: the DS
+              accordion headings are h3. */}
+          <h2 className={styles.srOnly}>{content.tabs.overview}</h2>
           <div className={styles.split}>
             <div className={styles.mainColumn}>
               {/* J-09/F6 — appears only once preliminary approval requested
                   it, and leads because it is the one thing blocking the
                   agreement. */}
               {profile.bankData.state !== 'not-requested' && (
-                <ProfileSection
+                <SectionAccordion
                   id="eh-bank-data"
                   icon="task-done-01"
                   title={content.bankData.heading}
+                  open
                 >
                   <BankDataSection
                     bankData={profile.bankData}
@@ -332,15 +396,16 @@ export default function MyProfilePage() {
                       run(service.saveBankData(fields), content.bankData.savedToast)
                     }
                   />
-                </ProfileSection>
+                </SectionAccordion>
               )}
 
               {/* J-14/F1 — the SAME fields and sections as the application form. */}
-              <ProfileSection
+              <SectionAccordion
                 id="eh-fields"
                 icon="note-edit"
                 title={content.fields.heading}
                 description={content.fields.description}
+                open
               >
                 {!profile.fastAvailable && (
                   <Alert
@@ -363,14 +428,15 @@ export default function MyProfilePage() {
                     setPendingRequest({ fieldId });
                   }}
                 />
-              </ProfileSection>
+              </SectionAccordion>
 
               {profile.bio != null && (
-                <ProfileSection
+                <SectionAccordion
                   id="eh-bio"
                   icon="note-edit"
                   title={content.bio.heading}
                   description={content.bio.description}
+                  open={false}
                 >
                   <BioSection
                     bio={profile.bio}
@@ -390,14 +456,15 @@ export default function MyProfilePage() {
                     }
                     onRefresh={retry}
                   />
-                </ProfileSection>
+                </SectionAccordion>
               )}
 
-              <ProfileSection
+              <SectionAccordion
                 id="eh-certs"
                 icon="note-01"
                 title={content.certificates.heading}
                 description={content.certificates.description}
+                open={false}
               >
                 <CertificatesSection
                   certificates={profile.certificates}
@@ -415,17 +482,18 @@ export default function MyProfilePage() {
                     run(service.removeCertificate(id), content.certificates.removed)
                   }
                 />
-              </ProfileSection>
+              </SectionAccordion>
 
               {/* RUN-027 — the CV is its own slot, replaced under J-01's `cv`
                   rule; before this a new CV could only be added as a
                   certificate. */}
               {profile.establishedInExpertHub && (
-                <ProfileSection
+                <SectionAccordion
                   id="eh-cv"
                   icon="note-01"
                   title={content.cv.heading}
                   description={content.cv.description}
+                  open={false}
                 >
                   <CertificatesSection
                     certificates={profile.cv == null ? [] : [profile.cv]}
@@ -434,7 +502,7 @@ export default function MyProfilePage() {
                     busy={busy}
                     onUpload={(file) => uploadFile(service.replaceCv(file), content.cv)}
                   />
-                </ProfileSection>
+                </SectionAccordion>
               )}
             </div>
 
@@ -447,21 +515,6 @@ export default function MyProfilePage() {
                 className={styles.sticky}
               >
                 <LockedFactsSection facts={profile.lockedFacts} content={content} locale={locale} />
-
-                {/*
-                  The Academy's own trainer contracts, beside «حالة الاتفاقية»
-                  because that is where a reader looks for a contract — and
-                  labelled as the Academy's, because they are not the Expert Hub
-                  agreement (`P-266`). The design moves them to the programmes
-                  tab; that is an owner decision.
-                */}
-                {profile.academyRecords != null && (
-                  <AcademyContracts
-                    contracts={profile.academyRecords.contracts}
-                    content={content}
-                    locale={locale}
-                  />
-                )}
               </ProfileSection>
             </aside>
           </div>
@@ -521,34 +574,78 @@ export default function MyProfilePage() {
       id: 'programs',
       label: content.tabs.programs,
       content: (
-        <ProfileSection id="eh-programs" icon="task-done-01" title={content.programs.heading}>
-          {profile.programs.length === 0 ? (
-            <Typography as="p" variant="text-md" color="muted">
-              {content.programs.empty}
-            </Typography>
-          ) : (
-            <ol className={styles.timeline}>
-              {[...programYears.entries()].map(([year, programs]) => (
-                <li key={year} className={styles.timelineYear}>
-                  <span className={styles.yearLabel}>{year}</span>
-                  <ul className={styles.programs}>
-                    {programs.map((program) => (
-                      <li key={program.id} className={styles.programRow}>
-                        <span className={styles.programDot} aria-hidden="true" />
-                        <span className={styles.programText}>
-                          <span className={styles.programName}>{program.name}</span>
-                          <span className={styles.programMeta}>
-                            {program.role} · {program.year}
+        <div className={styles.stack}>
+          <ProfileSection id="eh-programs" icon="task-done-01" title={content.programs.heading}>
+            {profile.programs.length === 0 ? (
+              <Typography as="p" variant="text-md" color="muted">
+                {content.programs.empty}
+              </Typography>
+            ) : (
+              <ol className={styles.timeline}>
+                {[...programYears.entries()].map(([year, programs]) => (
+                  <li key={year} className={styles.timelineYear}>
+                    <span className={styles.yearLabel}>{year}</span>
+                    <ul className={styles.programs}>
+                      {programs.map((program) => (
+                        <li key={program.id} className={styles.programRow}>
+                          <span className={styles.programDot} aria-hidden="true" />
+                          <span className={styles.programText}>
+                            <span className={styles.programName}>{program.name}</span>
+                            <span className={styles.programMeta}>
+                              {program.role} · {program.year}
+                            </span>
                           </span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ol>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </ProfileSection>
+
+          {/*
+          TR-Profile-Programs-v2 (P-395, reversing P-266's placement) — the
+          Academy's other records and its own training contracts sit with the
+          programmes, each in its own card and only when there is something to
+          show. The contracts still say, before anything is read, that they are
+          not the Expert Hub agreement.
+        */}
+          {(hasAcademyRecords || hasAcademyContracts) && (
+            <div className={styles.academyGrid}>
+              {hasAcademyRecords && profile.academyRecords != null && (
+                <ProfileSection
+                  id="eh-academy-records"
+                  icon="notebook"
+                  title={content.academyRecords.heading}
+                >
+                  <AcademyRecordList
+                    education={profile.academyRecords.education}
+                    certifications={profile.academyRecords.certifications}
+                    syncedAt={profile.academyRecords.syncedAt}
+                    content={content}
+                    locale={locale}
+                    titled={false}
+                  />
+                </ProfileSection>
+              )}
+              {hasAcademyContracts && profile.academyRecords != null && (
+                <ProfileSection
+                  id="eh-academy-contracts"
+                  icon="task-edit-01"
+                  title={content.academyRecords.contractsHeading}
+                >
+                  <AcademyContracts
+                    contracts={profile.academyRecords.contracts}
+                    content={content}
+                    locale={locale}
+                    titled={false}
+                  />
+                </ProfileSection>
+              )}
+            </div>
           )}
-        </ProfileSection>
+        </div>
       ),
     },
     {

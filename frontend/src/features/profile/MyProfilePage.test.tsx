@@ -33,6 +33,11 @@ async function renderProfile() {
   return result;
 }
 
+/** P-395 — an overview section is an accordion; open one by its title. */
+async function expand(title: string) {
+  await userEvent.setup().click(screen.getByRole('button', { name: title }));
+}
+
 function pdf(name: string, sizeBytes = 1024): File {
   const file = new File(['x'], name, { type: 'application/pdf' });
   Object.defineProperty(file, 'size', { value: sizeBytes });
@@ -140,8 +145,40 @@ describe('EH-TP-04 — My Profile', () => {
     expect(within(locked).queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('P-395: the overview sections are accordions — the data open, the files a click away', async () => {
+    await renderProfile();
+    expect(screen.getByRole('button', { name: content.fields.heading })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    const certificates = screen.getByRole('button', { name: content.certificates.heading });
+    expect(certificates).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByRole('region', { name: content.certificates.heading })
+    ).not.toBeInTheDocument();
+    await expand(content.certificates.heading);
+    expect(screen.getByRole('region', { name: content.certificates.heading })).toBeInTheDocument();
+  });
+
+  it('P-395: the Academy records and contracts sit on the Programs tab, not the overview', async () => {
+    const { user } = await renderProfile();
+    expect(screen.queryByText(content.academyRecords.contractsHeading)).not.toBeInTheDocument();
+    expect(screen.queryByText(content.academyRecords.heading)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: content.tabs.programs }));
+    const records = await screen.findByRole('region', { name: content.academyRecords.heading });
+    expect(within(records).getByText(content.academyRecords.editElsewhere)).toBeInTheDocument();
+    if ((MOCK_PROFILE.academyRecords?.contracts.length ?? 0) > 0) {
+      const contracts = screen.getByRole('region', {
+        name: content.academyRecords.contractsHeading,
+      });
+      // Still said before anything is read: not the Expert Hub agreement.
+      expect(within(contracts).getByText(content.academyRecords.contractsNote)).toBeInTheDocument();
+    }
+  });
+
   it('BR-0106: rejects a wrong-format certificate and accepts a valid pdf', async () => {
     const { container } = await renderProfile();
+    await expand(content.certificates.heading);
     const permissive = userEvent.setup({ applyAccept: false });
     await permissive.upload(fileInput(container), new File(['x'], 'bad.exe'));
     // The served `professional-certificate` rule, not a page-local guess.
@@ -159,6 +196,8 @@ describe('EH-TP-04 — My Profile', () => {
 
   it('RUN-027: replaces the CV in its own slot, never as a certificate', async () => {
     await renderProfile();
+    await expand(content.cv.heading);
+    await expand(content.certificates.heading);
     const cvSection = screen.getByRole('region', { name: content.cv.heading });
     expect(within(cvSection).getByText(MOCK_PROFILE.cv?.name ?? '')).toBeInTheDocument();
     // A single-file slot: replaced, never emptied.
@@ -241,6 +280,7 @@ describe('EH-TP-04 — My Profile', () => {
   it('J-14/F1/AC-2: a server refusal is shown on the file in Arabic, and nothing is added', async () => {
     injectProvider({ uploadFailWith: { status: 422, message: 'The file is larger than 1 MB.' } });
     const { container } = await renderProfile();
+    await expand(content.certificates.heading);
     const user = userEvent.setup();
     await user.upload(fileInput(container), pdf('refused.pdf'));
     expect(await screen.findByText(content.certificates.refused)).toBeInTheDocument();
@@ -252,6 +292,7 @@ describe('EH-TP-04 — My Profile', () => {
       uploadFailWith: { status: 409, message: 'certificate-rule-unavailable' },
     });
     const { container } = await renderProfile();
+    await expand(content.certificates.heading);
     const user = userEvent.setup();
     await user.upload(fileInput(container), pdf('cert.pdf'));
     expect(await screen.findByText(content.certificates.ruleUnavailable)).toBeInTheDocument();
@@ -575,9 +616,7 @@ describe('EH-TP-04 — My Profile', () => {
     // Scoped to the bank section and set with `fireEvent.change`: eight
     // whole-page label lookups plus key-by-key typing sat on the 5 s timeout
     // once the profile carried the larger form (the P-143 lesson).
-    const bank = within(
-      document.getElementById('eh-bank-data-heading')?.closest('section') as HTMLElement
-    );
+    const bank = within(screen.getByRole('region', { name: content.bankData.heading }));
     for (const [label, value] of Object.entries(values)) {
       fireEvent.change(bank.getByLabelText(label, { exact: false }), { target: { value } });
     }
@@ -615,9 +654,7 @@ describe('EH-TP-04 — My Profile', () => {
     // Scoped to the bank section and set with `fireEvent.change`: eight
     // whole-page label lookups plus key-by-key typing sat on the 5 s timeout
     // once the profile carried the larger form (the P-143 lesson).
-    const bank = within(
-      document.getElementById('eh-bank-data-heading')?.closest('section') as HTMLElement
-    );
+    const bank = within(screen.getByRole('region', { name: content.bankData.heading }));
     for (const [label, value] of Object.entries(values)) {
       fireEvent.change(bank.getByLabelText(label, { exact: false }), { target: { value } });
     }

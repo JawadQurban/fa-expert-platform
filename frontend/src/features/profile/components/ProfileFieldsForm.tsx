@@ -22,7 +22,6 @@ import { getNewApplicationContent } from '../../applications/newApplication.cont
 import { profileEntries } from '../profile.types';
 import type { MyProfileDto, ProfileFieldStateDto, ProfileFieldValues } from '../profile.types';
 import type { ProfileContent } from '../profile.content';
-import { AcademyRecordList } from './AcademyRecordList';
 import { displayValue } from './fieldDisplay';
 import { ReadOnlyEntries } from './ReadOnlyEntries';
 import styles from './ProfileFieldsForm.module.css';
@@ -290,31 +289,9 @@ export function ProfileFieldsForm({
                 />
               </div>
             )}
-            {/*
-              ⚠️ The Academy's FURTHER records, inside the section they belong
-              to — «المؤهلات العلمية» carries the extra degrees, «الشهادات
-              المهنية» the extra certificates. Not a panel of its own: `P-258`
-              removed one of those, and putting them here keeps one place per
-              topic while still showing everything FAST holds (`P-265`).
-            */}
-            {profile.academyRecords != null && section.id === 'education' && (
-              <AcademyRecordList
-                education={profile.academyRecords.education}
-                certifications={[]}
-                syncedAt={profile.academyRecords.syncedAt}
-                content={content}
-                locale={locale}
-              />
-            )}
-            {profile.academyRecords != null && section.id === 'certifications' && (
-              <AcademyRecordList
-                education={[]}
-                certifications={profile.academyRecords.certifications}
-                syncedAt={profile.academyRecords.syncedAt}
-                content={content}
-                locale={locale}
-              />
-            )}
+            {/* The Academy's FURTHER records (`P-265`) moved to the Programs
+                tab, in a card of their own (P-395, reversing P-266's
+                placement). */}
           </fieldset>
         );
       })}

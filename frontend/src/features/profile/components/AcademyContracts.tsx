@@ -20,10 +20,13 @@ export function AcademyContracts({
   contracts,
   content,
   locale,
+  titled = true,
 }: {
   readonly contracts: readonly AcademyContractDto[];
   readonly content: ProfileContent;
   readonly locale: Locale;
+  /** `false` inside a card whose own heading already names the list. */
+  readonly titled?: boolean;
 }) {
   const copy = content.academyRecords;
 
@@ -34,9 +37,11 @@ export function AcademyContracts({
 
   return (
     <div className={styles.stack}>
-      <Typography as="p" variant="text-sm" weight="bold">
-        {copy.contractsHeading}
-      </Typography>
+      {titled && (
+        <Typography as="p" variant="text-sm" weight="bold">
+          {copy.contractsHeading}
+        </Typography>
+      )}
 
       {/* Said once, at the top, before any contract is read — so nobody
           mistakes one of these for their Expert Hub agreement. */}

@@ -25,6 +25,8 @@ async function renderBio(service: ProfileService) {
   seedExpertHubSession(['trainer']);
   renderExpertHubAt(expertHubPaths.profile);
   await screen.findByRole('heading', { level: 1, name: MOCK_PROFILE.displayName });
+  // P-395 — the bio is a collapsed accordion section on arrival.
+  await userEvent.setup().click(screen.getByRole('button', { name: content.bio.heading }));
   return screen.getByRole('region', { name: content.bio.heading });
 }
 
