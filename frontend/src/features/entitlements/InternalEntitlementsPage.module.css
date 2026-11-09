@@ -1,0 +1,36 @@
+/*
+ * ENT-List / ENT-Unlinked — the staff register's own styles (`P-395`). The
+ * shared `EntitlementsPage.module.css` is not edited by this module.
+ *
+ * The "hidden from the trainer" note under a record's linkage chain
+ * (`.v2-hidden`, the in-cell form). The design's full-width sub-row needs a
+ * DS Table row slot that does not exist (gap G13). Token-only (DC-04/DC-23).
+ */
+.hiddenNote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  margin-block-start: var(--fads-ref-space-2);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  max-inline-size: 20rem;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-error-border-light);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-card-bg);
+  white-space: normal;
+}
+
+.hiddenNote > p {
+  margin: 0;
+}
+
+.hiddenTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  color: var(--fads-sys-tag-error-text);
+}
+
+.hiddenMissing {
+  color: var(--fads-sys-tag-error-text);
+}

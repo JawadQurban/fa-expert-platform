@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, EmptyState, ErrorState, Loading, Table } from '@ds/composite';
+import { EmptyState, ErrorState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
-import { Avatar, Button, Icon, Switch, Tag, TextInput } from '@ds/primitives';
+import { Avatar, Button, Icon, Switch, Tag, TextInput, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { localized } from '../../shared/types/localizedText';
 import { getEntitlementService } from './entitlementService';
@@ -21,6 +21,7 @@ import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
 import styles from './EntitlementsPage.module.css';
+import ownStyles from './InternalEntitlementsPage.module.css';
 import { dateFormatter, numberFormatter } from '../../shared/formatting';
 
 /**
@@ -39,6 +40,12 @@ import { dateFormatter, numberFormatter } from '../../shared/formatting';
  *
  * Read-only throughout: `BR-0601` consumes every value from ERP, and the service
  * has no write operation for this page to reach.
+ *
+ * `P-395` (the redesign, owner's ruling): no ERP source note and no page-level
+ * "hidden" alert. Each hidden record says it itself — «هذا السجل مخفي عن
+ * المدرب», why, and what is missing — under its linkage chain. The design draws
+ * that as a full-width sub-row; the DS `Table` has none (gap G13), so the note
+ * sits in the linkage cell, the widest the table allows.
  */
 
 type Phase = 'loading' | 'error' | 'ready';
@@ -168,38 +175,61 @@ export default function InternalEntitlementsPage() {
       key: 'linkage',
       header: content.columns.linkage,
       render: (row) => (
-        <span className={styles.chain}>
-          {LINKAGE_STEPS.map((step, index) => {
-            const missing = missingLinksOf(row).includes(step);
-            return (
-              <Fragment key={step}>
-                {index > 0 && (
-                  // Points along the reading direction (decorative).
-                  <span className={styles.chainSeparator} aria-hidden="true">
-                    {locale === 'ar' ? '←' : '→'}
-                  </span>
-                )}
-                <span className={styles.chainStep} data-state={missing ? 'missing' : 'ok'}>
-                  <Icon
-                    name={missing ? 'cancel-circle' : 'task-done-01'}
-                    size="sm"
-                    tone="inherit"
-                    decorative
-                  />
-                  {missing && (
-                    <span className="fads-visually-hidden">{`${copy.missingLabel}: `}</span>
+        <>
+          <span className={styles.chain}>
+            {LINKAGE_STEPS.map((step, index) => {
+              const missing = missingLinksOf(row).includes(step);
+              return (
+                <Fragment key={step}>
+                  {index > 0 && (
+                    // Points along the reading direction (decorative).
+                    <span className={styles.chainSeparator} aria-hidden="true">
+                      {locale === 'ar' ? '←' : '→'}
+                    </span>
                   )}
-                  {content.linkageSteps[step]}
-                </span>
-              </Fragment>
-            );
-          })}
-        </span>
+                  <span className={styles.chainStep} data-state={missing ? 'missing' : 'ok'}>
+                    <Icon
+                      name={missing ? 'cancel-circle' : 'task-done-01'}
+                      size="sm"
+                      tone="inherit"
+                      decorative
+                    />
+                    {missing && (
+                      <span className="fads-visually-hidden">{`${copy.missingLabel}: `}</span>
+                    )}
+                    {content.linkageSteps[step]}
+                  </span>
+                </Fragment>
+              );
+            })}
+          </span>
+          {/* `BR-0603` — said on the record itself, where the support call needs it. */}
+          {!isVisibleToTrainer(row) && (
+            <div className={ownStyles.hiddenNote}>
+              <Typography as="p" variant="text-xs" weight="bold" className={ownStyles.hiddenTitle}>
+                <Icon name="alert-circle" size="sm" tone="inherit" decorative />
+                {copy.hiddenTitle}
+              </Typography>
+              <Typography as="p" variant="text-xs" color="muted">
+                {copy.hiddenBody}
+              </Typography>
+              <Typography
+                as="p"
+                variant="text-xs"
+                weight="semibold"
+                className={ownStyles.hiddenMissing}
+              >
+                {`${copy.missingLabel}: ${missingLinksOf(row)
+                  .map((step) => content.linkageSteps[step])
+                  .join(locale === 'ar' ? '، ' : ', ')}`}
+              </Typography>
+            </div>
+          )}
+        </>
       ),
     },
   ];
 
-  const hidden = rows.filter((row) => !isVisibleToTrainer(row)).length;
   const hasRows = phase === 'ready' && rows.length > 0;
 
   // A denial is not a load failure: `P-190`'s gate answers 403 with the
@@ -218,18 +248,6 @@ export default function InternalEntitlementsPage() {
         title={copy.title}
         lead={copy.intro}
       />
-
-      {/* `BR-0601` — every value is ERP's; the register only reads it. */}
-      <Alert tone="info" surface="tinted" role="note">
-        {content.mine.sourceNote}
-      </Alert>
-
-      {/* `BR-0603` explained where staff will need it — the support answer. */}
-      {hidden > 0 && (
-        <Alert tone="warning" surface="tinted" role="note" title={copy.hiddenTitle}>
-          {copy.hiddenBody}
-        </Alert>
-      )}
 
       <Panel
         flush={hasRows}

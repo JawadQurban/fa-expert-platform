@@ -5,6 +5,7 @@ import {
   renderExpertHubAt,
   screen,
   seedExpertHubSession,
+  within,
 } from '../../test/renderExpertHub';
 import { expertHubPaths } from '../../app/router/paths';
 import { setEntitlementServiceForTesting } from './entitlementService';
@@ -120,10 +121,30 @@ describe('CAP-06 / J-28 — Financial entitlements', () => {
 
   /* ── F-0602 — the staff view, and the support call it answers ──────────── */
 
-  it('F-0602: staff see the hidden record, and are told why it is hidden', async () => {
+  it('F-0602 (P-395): each hidden record says so on its own row, with what it is missing', async () => {
     await renderInternal();
-    expect(await screen.findByText(content.internal.hiddenTitle)).toBeInTheDocument();
-    expect(screen.getByText(content.internal.hiddenBody)).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: content.internal.resultsLabel });
+    // Two seeded records are incomplete; each carries the note — none of the others do.
+    expect(within(table).getAllByText(content.internal.hiddenTitle)).toHaveLength(2);
+    expect(within(table).getAllByText(content.internal.hiddenBody)).toHaveLength(2);
+    const row = within(table).getByText('PO-2026-005130').closest('tr') as HTMLElement;
+    expect(
+      within(row).getByText(`${content.internal.missingLabel}: ${content.linkageSteps.programme}`)
+    ).toBeInTheDocument();
+    const twoMissing = within(table).getByText(
+      `${content.internal.missingLabel}: ${content.linkageSteps.agreement}، ${content.linkageSteps.programme}`
+    );
+    expect(twoMissing.closest('tr')).not.toBe(row);
+  });
+
+  it('P-395: the staff register carries no ERP source note and no page-level hidden alert', async () => {
+    await renderInternal();
+    await screen.findByRole('table', { name: content.internal.resultsLabel });
+    expect(screen.queryByText(content.mine.sourceNote)).not.toBeInTheDocument();
+    // The title appears only inside the table rows, never as a page alert.
+    for (const title of screen.getAllByText(content.internal.hiddenTitle)) {
+      expect(title.closest('table')).not.toBeNull();
+    }
   });
 
   it('BR-0602: an incomplete record names which hop of the chain is missing', async () => {
