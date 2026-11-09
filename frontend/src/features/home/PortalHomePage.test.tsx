@@ -60,8 +60,10 @@ describe('EH-TP-01 — Portal Home', () => {
   it('greets the trainer, shows classification + the personal metric tiles', async () => {
     await renderHome();
     expect(screen.getByText(content.classifications.expert)).toBeInTheDocument();
+    // Scoped to the stats: the footer's link set (P-396) also says «البرامج».
+    const stats = await screen.findByRole('list', { name: content.metricsLabel });
     for (const label of Object.values(content.metrics)) {
-      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(within(stats).getByText(label)).toBeInTheDocument();
     }
   });
 
