@@ -60,6 +60,22 @@ const STATUS_VARIANT: Readonly<Record<AgreementStatus, TagVariant>> = {
  *
  * With the approved 90/30/5 this is unchanged: information / warning / error.
  */
+/** The server sends `''` for an agreement with no end date yet. */
+function hasEndDate(row: AgreementSummaryDto): boolean {
+  return row.endsAt !== '';
+}
+
+/**
+ * `P-395` (reversing F1's "only where a milestone applies"): the days remaining
+ * or overdue on every row — active, not started, suspended, expired — read from
+ * the server's `daysToExpiry`, and only when the row has a real end date. An
+ * **ended** agreement shows none: its term no longer runs, and a count to its
+ * planned end would read as time it still has.
+ */
+function showsDayCount(row: AgreementSummaryDto): boolean {
+  return hasEndDate(row) && row.status !== 'ended';
+}
+
 function milestoneVariant(milestone: ExpiryMilestone, offsets: readonly number[]): TagVariant {
   if (milestone.kind === 'expired') {
     return 'error';
@@ -208,18 +224,23 @@ export default function AgreementsPage() {
       // carried by colour alone (WCAG 1.4.1).
       render: (row) => (
         <span className={styles.expiryCell}>
-          <bdi className={styles.strong}>{formatDate(row.endsAt, locale)}</bdi>
-          {/* F1 — the day count only where an expiry milestone applies. */}
-          {row.expiryMilestone.kind !== 'none' && (
+          <bdi className={styles.strong}>
+            {hasEndDate(row) ? formatDate(row.endsAt, locale) : '—'}
+          </bdi>
+          {(showsDayCount(row) || row.expiryMilestone.kind !== 'none') && (
             <span className={styles.expiryLine}>
-              <Typography as="span" variant="text-xs" color="muted">
-                {row.daysToExpiry < 0
-                  ? content.daysOverdue(Math.abs(row.daysToExpiry))
-                  : content.daysRemaining(row.daysToExpiry)}
-              </Typography>
-              <Tag variant={milestoneVariant(row.expiryMilestone, reminderOffsets)} size="xs">
-                {content.milestone(row.expiryMilestone)}
-              </Tag>
+              {showsDayCount(row) && (
+                <Typography as="span" variant="text-xs" color="muted">
+                  {row.daysToExpiry < 0
+                    ? content.daysOverdue(Math.abs(row.daysToExpiry))
+                    : content.daysRemaining(row.daysToExpiry)}
+                </Typography>
+              )}
+              {row.expiryMilestone.kind !== 'none' && (
+                <Tag variant={milestoneVariant(row.expiryMilestone, reminderOffsets)} size="xs">
+                  {content.milestone(row.expiryMilestone)}
+                </Tag>
+              )}
             </span>
           )}
         </span>

@@ -87,6 +87,48 @@ describe('EH-INT-06 — Agreement Lifecycle (J-12)', () => {
     expect(within(table).getByText(content.daysRemaining(11))).toBeInTheDocument();
   });
 
+  it('P-395: every row with an end date shows its days remaining or overdue — a suspended one too', async () => {
+    await renderList();
+    const table = await screen.findByRole('table', { name: content.resultsLabel });
+    // agr-004 (suspended, ends 2027-02-01) has no milestone yet; F1 showed no
+    // count for it, the redesign does: 164 whole days from the mock clock.
+    const suspended = within(table).getByText('أ. ريم القحطاني').closest('tr') as HTMLElement;
+    expect(within(suspended).getByText(content.daysRemaining(164))).toBeInTheDocument();
+    // agr-003 lapsed on 2026-07-01: 51 days overdue (floor of -50.4).
+    expect(within(table).getByText(content.daysOverdue(51))).toBeInTheDocument();
+  });
+
+  it('P-395: no day count is invented — not for a row without an end date, nor for an ended agreement', async () => {
+    const base = createMockAgreementLifecycleProvider({ latencyMs: 0 });
+    setAgreementLifecycleServiceForTesting({
+      ...base,
+      async listAgreements(filters) {
+        const result = await base.listAgreements(filters);
+        if (!result.ok) {
+          return result;
+        }
+        const [first, second, ...rest] = result.value.items;
+        return {
+          ok: true,
+          value: {
+            ...result.value,
+            items: [
+              { ...first, endsAt: '', daysToExpiry: 0, expiryMilestone: { kind: 'none' } },
+              { ...second, status: 'ended', expiryMilestone: { kind: 'none' } },
+              ...rest,
+            ],
+          },
+        };
+      },
+    });
+    await renderList();
+    const table = await screen.findByRole('table', { name: content.resultsLabel });
+    const rows = within(table).getAllByRole('row').slice(1);
+    const dayCount = /(يتبقّى|مضى)/;
+    expect(within(rows[0]).queryByText(dayCount)).not.toBeInTheDocument();
+    expect(within(rows[1]).queryByText(dayCount)).not.toBeInTheDocument();
+  });
+
   it('filters by status and by expiry milestone', async () => {
     const { user } = await renderList();
     await user.click(screen.getByRole('combobox', { name: content.filters.statusLabel }));
