@@ -13,6 +13,7 @@ import {
 } from '../../contracts/engagementStatus';
 import { getEngagementsContent } from '../engagements/engagements.content';
 import { PlanDetailsList } from '../engagements/components/PlanDetailsList';
+import { ProspectusFile } from '../engagements/components/ProspectusFile';
 import { getWithdrawalService } from '../withdrawal/withdrawalService';
 import { getWithdrawalContent, terminationErrorText } from '../withdrawal/withdrawal.content';
 import { TerminationPanel } from '../withdrawal/components/TerminationPanel';
@@ -313,6 +314,11 @@ export default function EngagementDetailPage() {
               locale={locale}
               columns={4}
             />
+            {/* BUG-042 — the prospectus lives here since the confirmed card
+                went compact (P-395). */}
+            {details?.prospectus != null && (
+              <ProspectusFile prospectus={details.prospectus} content={sharedContent} />
+            )}
           </Panel>
 
           {/* ── F2 — the link, or the venue ──────────────────────────────── */}

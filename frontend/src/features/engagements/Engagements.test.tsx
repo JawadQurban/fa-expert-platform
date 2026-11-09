@@ -305,8 +305,23 @@ describe('EH-TP-07 — Assignment Offer Handling & Response Management (J-18)', 
   });
 
   it('J-18/F3/AC-2: the section is empty until an offer is accepted', async () => {
-    await renderPortal();
+    const { user } = await renderPortal();
+    // P-395 — the sections are tabs; the confirmed one is a click away.
+    await user.click(
+      await screen.findByRole('tab', { name: new RegExp(content.engagements.heading) })
+    );
     expect(await screen.findByText(content.engagements.emptyTitle)).toBeInTheDocument();
+  });
+
+  it('P-395: the three sections are tabs carrying their counts, offers first', async () => {
+    await renderPortal();
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+      `${content.offers.heading}1`,
+      `${content.engagements.heading}0`,
+      `${content.engagements.pastHeading}0`,
+    ]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
   });
 
   /* ── F4 — FAST sync, per slot ──────────────────────────────────────────── */

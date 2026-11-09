@@ -93,7 +93,9 @@ describe('EH-TP-07c — Engagement Execution Follow-up (J-21)', () => {
   it('J-21/F5/AC-2: the dashboard carries a "Past engagements" section', async () => {
     const engagements = getEngagementsContent('ar').engagements;
     seedExpertHubSession(['trainer']);
-    renderExpertHubAt(expertHubPaths.engagements);
+    const { user } = renderExpertHubAt(expertHubPaths.engagements);
+    // P-395 — a tab of its own.
+    await user.click(await screen.findByRole('tab', { name: new RegExp(engagements.pastHeading) }));
     expect(
       await screen.findByRole('heading', { level: 2, name: engagements.pastHeading })
     ).toBeInTheDocument();

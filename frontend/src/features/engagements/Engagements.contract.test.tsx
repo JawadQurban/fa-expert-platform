@@ -224,15 +224,37 @@ describe('J-18 contract — offers, "My Engagements" and slot tracking against t
         { ...engagement, engagementId: 'done', lifecycle: 'completed', canUploadMaterial: false },
       ],
     });
-    await renderPortal();
+    const { user } = await renderPortal();
 
     const active = screen.getByRole('region', { name: content.engagements.heading });
-    const past = screen.getByRole('region', { name: content.engagements.pastHeading });
     expect(
       within(active).getByText(engagementStatusLabel('in_progress', 'ar'))
     ).toBeInTheDocument();
     expect(within(active).queryByText(engagementStatusLabel('completed', 'ar'))).toBeNull();
-    expect(within(past).getByText(engagementStatusLabel('completed', 'ar'))).toBeInTheDocument();
+
+    // P-395 — past engagements are their own tab, drawn as a table.
+    await user.click(
+      screen.getByRole('tab', { name: new RegExp(content.engagements.pastHeading) })
+    );
+    const past = screen.getByRole('region', { name: content.engagements.pastHeading });
+    const table = within(past).getByRole('table', {
+      name: content.sections.pastTable.caption,
+    });
+    expect(within(table).getByText(engagementStatusLabel('completed', 'ar'))).toBeInTheDocument();
+    expect(
+      within(table).getByRole('link', { name: content.engagements.followUpAction })
+    ).toHaveAttribute('href', expertHubPaths.engagementDetail('done'));
+  });
+
+  it('P-395: a confirmed engagement card is compact — no plan details or prospectus', async () => {
+    serve({ [OFFERS]: [], [ENGAGEMENTS]: engagements });
+    await renderPortal();
+
+    const active = screen.getByRole('region', { name: content.engagements.heading });
+    expect(within(active).queryByText(content.fields.language)).not.toBeInTheDocument();
+    expect(
+      within(active).queryByRole('region', { name: content.prospectus.heading })
+    ).not.toBeInTheDocument();
   });
 
   it('internal: the tracking panel renders the served slots', async () => {

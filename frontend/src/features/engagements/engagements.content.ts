@@ -108,6 +108,18 @@ export interface EngagementsContent {
     readonly followUpAction: string;
   };
 
+  /** P-395 — the page's three sections as tabs; past engagements as a table. */
+  readonly sections: {
+    readonly tabsLabel: string;
+    readonly pastTable: {
+      readonly caption: string;
+      readonly programme: string;
+      readonly status: string;
+      readonly schedule: string;
+      readonly action: string;
+    };
+  };
+
   readonly tracking: {
     readonly heading: string;
     readonly description: string;
@@ -231,6 +243,17 @@ const ar: EngagementsContent = {
     pastEmptyBody:
       'ينتقل الارتباط إلى هنا تلقائيًا عند انتهاء موعد تنفيذه، أو عند إنهائه قبل موعده أو إلغائه.',
     followUpAction: 'متابعة التنفيذ',
+  },
+
+  sections: {
+    tabsLabel: 'أقسام ارتباطاتي',
+    pastTable: {
+      caption: 'الارتباطات السابقة',
+      programme: 'البرنامج',
+      status: 'الحالة',
+      schedule: 'الموعد',
+      action: 'الإجراء',
+    },
   },
 
   tracking: {
@@ -368,6 +391,17 @@ const en: EngagementsContent = {
     pastEmptyBody:
       'An engagement moves here automatically once its delivery window ends, or as soon as it is ended early or cancelled.',
     followUpAction: 'Follow up on delivery',
+  },
+
+  sections: {
+    tabsLabel: 'My engagements sections',
+    pastTable: {
+      caption: 'Past engagements',
+      programme: 'Programme',
+      status: 'Status',
+      schedule: 'Dates',
+      action: 'Action',
+    },
   },
 
   tracking: {
