@@ -34,12 +34,12 @@ import { dateFormatter } from '../../shared/formatting';
  * `US-0705`: "a log of every notification sent and its status (success/failure),
  * so I can follow up on the stuck ones and handle them."
  *
- * **Read-only, and the missing resend is stated rather than hidden.** §8.7 never
- * defines what a resend does — which template version it uses, whether it writes
- * a second entry, how the recipient's language is re-resolved — and those are
- * business answers, not engineering ones. A button that guessed them would bake
- * one in silently. So the screen surfaces every failure with its reason and says
- * plainly that resending is not available in this release. → `Q32`.
+ * **Read-only.** §8.7 never defines what a resend does — which template version
+ * it uses, whether it writes a second entry, how the recipient's language is
+ * re-resolved — and those are business answers, not engineering ones. A button
+ * that guessed them would bake one in silently, so there is none; the screen
+ * surfaces every failure with its reason. The note saying so was dropped with
+ * the design (P-395). → `Q32`.
  *
  * Two rules are visible in the data rather than announced:
  *
@@ -278,14 +278,12 @@ export default function NotificationLogPage() {
     <WorkspacePage labelledBy="eh-log-title">
       {head}
 
-      {/* `BR-0702`, `BR-0707`, and — because `US-0705` wants failures handled
-          and §8.7 does not define a resend — the missing resend, stated. */}
+      {/* `BR-0702` and `BR-0707`, the two rules the rows show. */}
       <NoteList
         label={copy.notesLabel}
         notes={[
           { id: 'both-channels', icon: 'notification-02', text: copy.bothChannelsNote },
           { id: 'language', icon: 'information-circle', text: copy.languageNote },
-          { id: 'no-resend', icon: 'notification-off-01', text: copy.noResendNote },
         ]}
       />
 

@@ -469,9 +469,9 @@ describe('CAP-07 — communication & notifications', () => {
     }
   });
 
-  it('the log has no resend, and says why rather than leaving the gap silent', async () => {
+  it('the log has no resend (P-395: the note saying so was dropped with the design)', async () => {
     await renderLog();
-    expect(screen.getByText(content.log.noResendNote)).toBeInTheDocument();
+    expect(screen.queryByText(/إعادة الإرسال/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /إعادة إرسال|resend/i })).not.toBeInTheDocument();
   });
 

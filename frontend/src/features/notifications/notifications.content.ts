@@ -19,9 +19,6 @@ import { arNumber } from '../../shared/formatting';
  *   the rule rather than a missing control.
  * - **Why a draft template cannot be routed.** `BR-0701` allows only approved
  *   bilingual templates; a draft is listed with its status and refused on save.
- * - **Why the log has no resend.** `US-0705` wants failures handled, and §8.7
- *   never defines what a resend does — so the screen says so instead of
- *   pretending the need does not exist.
  */
 
 export interface NotificationsContent {
@@ -134,7 +131,6 @@ export interface NotificationsContent {
     readonly documentTitle: string;
     readonly title: string;
     readonly intro: string;
-    readonly noResendNote: string;
     readonly notesLabel: string;
     readonly bothChannelsNote: string;
     readonly languageNote: string;
@@ -319,8 +315,6 @@ const ar: NotificationsContent = {
     title: 'سجل الإشعارات',
     intro: 'كل إشعار أُرسل وحالته، لمتابعة المتعثّر منها.',
     notesLabel: 'ملاحظات عن السجل',
-    noResendNote:
-      'لا تتوفر إعادة الإرسال في هذا الإصدار: وثيقة المتطلبات لا تحدد ما الذي تعنيه إعادة الإرسال — أي إصدار من القالب يُستخدم، وهل يُنشأ سجل جديد، وبأي لغة. السجل يعرض سبب كل إخفاق لمعالجته خارج المنصة.',
     bothChannelsNote:
       'الحدث الواحد ينتج سجلّين: البريد وإشعار المنصة، لأنهما يُرسلان معًا. قد ينجح أحدهما ويخفق الآخر.',
     languageNote:
@@ -513,8 +507,6 @@ const en: NotificationsContent = {
     title: 'Notification log',
     intro: 'Every notification sent and its status, so the failed ones can be followed up.',
     notesLabel: 'Notes on the log',
-    noResendNote:
-      'Resending is not available in this release: the requirements document does not define what a resend means — which template version it uses, whether it writes a new log entry, and in which language. The log shows every failure’s reason so it can be handled outside the platform.',
     bothChannelsNote:
       'One event produces two entries — email and in-platform — because they are sent together. One can succeed while the other fails.',
     languageNote:
