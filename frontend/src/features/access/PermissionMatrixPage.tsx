@@ -188,9 +188,10 @@ export default function PermissionMatrixPage() {
         (permission) =>
           permission.nameEn.toLowerCase().includes(term) ||
           permission.nameAr.includes(query.trim()) ||
-          // The codes stay searchable — they are how the requirements
-          // document refers to a feature — but they are no longer displayed.
-          permission.featureCode.toLowerCase().includes(term)
+          // The codes are searchable and shown on every row — they are how
+          // the requirements document refers to a feature (P-395).
+          permission.featureCode.toLowerCase().includes(term) ||
+          permission.capabilityCode.toLowerCase().includes(term)
       )
     : matrix.permissions.filter((permission) => permission.capabilityCode === activeCapability);
   const grantMap = new Map(
@@ -313,34 +314,34 @@ export default function PermissionMatrixPage() {
                   <tr key={permission.permissionId}>
                     <th scope="row">
                       <span className={styles.featureCell}>
-                        {/* Named by what the feature does. The requirements
-                            document's codes identify it there, not here. */}
+                        {/* Named by what the feature does, with the requirements
+                            document's code beside it (P-395 reverses P-205):
+                            the code is how the BRD and the audit trail name it. */}
                         <Typography as="span" variant="text-sm" weight="bold">
                           <bdi>{locale === 'ar' ? permission.nameAr : permission.nameEn}</bdi>
                         </Typography>
-                        {(permission.labelNeedsVerification || searching) && (
-                          <span className={styles.featureMeta}>
-                            {/* A search spans capabilities, so each row then
-                                says which one it belongs to. */}
-                            {searching && (
-                              <Tag variant="neutral" size="xs">
-                                {copy.capabilityNames[permission.capabilityCode] ??
-                                  permission.capabilityCode}
-                              </Tag>
-                            )}
-                            {permission.labelNeedsVerification && (
-                              <Tag
-                                variant="warning"
-                                size="xs"
-                                iconStart={
-                                  <Icon name="alert-02" size="sm" tone="inherit" decorative />
-                                }
-                              >
-                                {copy.labelNeedsVerification}
-                              </Tag>
-                            )}
-                          </span>
-                        )}
+                        <span className={styles.featureMeta}>
+                          {/* A search spans capabilities, so each row then
+                              says which one it belongs to. */}
+                          {searching && (
+                            <Tag variant="neutral" size="xs">
+                              {copy.capabilityNames[permission.capabilityCode] ??
+                                permission.capabilityCode}
+                            </Tag>
+                          )}
+                          <bdi className={styles.code}>{permission.featureCode}</bdi>
+                          {permission.labelNeedsVerification && (
+                            <Tag
+                              variant="warning"
+                              size="xs"
+                              iconStart={
+                                <Icon name="alert-02" size="sm" tone="inherit" decorative />
+                              }
+                            >
+                              {copy.labelNeedsVerification}
+                            </Tag>
+                          )}
+                        </span>
                       </span>
                     </th>
                     {matrix.roles.map((role) => {

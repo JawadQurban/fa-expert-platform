@@ -167,6 +167,24 @@ describe('CAP-08 — roles & permissions administration', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(ROLE_CODES.length);
   });
 
+  it('P-395 (reverses P-205): every row shows its feature code, and the picker its capability code', async () => {
+    await renderMatrix();
+    const first = MOCK_PERMISSIONS[0];
+    const inFirst = MOCK_PERMISSIONS.filter(
+      (permission) => permission.capabilityCode === first?.capabilityCode
+    );
+    const grid = screen.getByRole('table', { name: content.matrix.title });
+    for (const permission of inFirst) {
+      expect(within(grid).getByText(permission.featureCode)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole('combobox', { name: new RegExp(content.matrix.capabilityLabel) })
+    ).toHaveTextContent(
+      content.matrix.capabilityOption(first?.capabilityCode ?? '', inFirst.length)
+    );
+    expect(content.matrix.capabilityOption('CAP-08', 3)).toMatch(/^CAP-08 — /);
+  });
+
   /* ── DM-GAP-07 — the contents are missing, and the screen says so ──────── */
 
   it('DM-GAP-07: the grid ships empty and is labelled unapproved', async () => {

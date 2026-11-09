@@ -16,7 +16,6 @@ import {
 } from './notification.types';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import { describeLoadFailure } from '../../shared/errors/loadFailure';
-import { getAccessContent } from '../access/access.content';
 import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
@@ -59,7 +58,6 @@ function parseOffsets(text: string): readonly number[] {
 
 export default function SlaConsolePage() {
   const { locale } = useLocale();
-  const capabilityNames = getAccessContent(locale).matrix.capabilityNames;
   const content = useMemo(() => getNotificationsContent(locale), [locale]);
   const copy = content.sla;
   const service = getNotificationService();
@@ -200,13 +198,14 @@ export default function SlaConsolePage() {
     {
       key: 'capability',
       header: copy.capabilityLabel,
-      // Named, never coded (`P-205`).
+      // The requirements document's code, as the design shows it (P-395
+      // reverses `P-205`).
       render: (row) =>
         row.capabilityCode == null ? (
           <span className={styles.muted}>{copy.noCapability}</span>
         ) : (
           <Tag variant="neutral" size="xs">
-            {capabilityNames[row.capabilityCode] ?? row.capabilityCode}
+            <bdi>{row.capabilityCode}</bdi>
           </Tag>
         ),
     },

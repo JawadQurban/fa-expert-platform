@@ -91,10 +91,7 @@ async function renderLog() {
   return result;
 }
 
-/**
- * One event's row on the matrix, found by the event's NAME — the screen no
- * longer prints the requirements document's code, so neither does the test.
- */
+/** One event's card on the matrix, found by the event's name. */
 function eventRow(eventCode: string): HTMLElement {
   const event = MOCK_EVENTS.find((candidate) => candidate.eventCode === eventCode);
   if (event == null) {
@@ -178,6 +175,12 @@ describe('CAP-07 — communication & notifications', () => {
     const row = eventRow('EV-0101');
     expect(within(row).getByText(/J-01/)).toBeInTheDocument();
     expect(within(row).getByText(MOCK_EVENTS[0]?.journeyAudienceAr ?? 'x')).toBeInTheDocument();
+  });
+
+  it('P-395 (reverses P-205): each event carries its catalogue code beside its name', async () => {
+    await renderMatrix();
+    expect(within(eventRow('EV-0101')).getByText('EV-0101')).toBeInTheDocument();
+    expect(content.matrix.capabilityOption('CAP-01', 'الطلبات', 4)).toMatch(/^CAP-01 — الطلبات/);
   });
 
   /* ── DM-GAP-08 — the routing is missing, and the screen says so ────────── */
@@ -346,6 +349,16 @@ describe('CAP-07 — communication & notifications', () => {
       screen.getByText(content.sla.coverageNote(withDuration, rows.length))
     ).toBeInTheDocument();
     expect(screen.getAllByText(content.sla.undefinedDuration)).toHaveLength(3);
+  });
+
+  it('P-395 (reverses P-205): the capability column shows the capability code', async () => {
+    await renderSla();
+    const table = screen.getByRole('table', { name: content.nav.sla });
+    for (const row of listSlaMatrix()) {
+      if (row.capabilityCode != null) {
+        expect(within(table).getAllByText(row.capabilityCode).length).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('a record-derived deadline configures reminders only — there is no duration to invent', async () => {

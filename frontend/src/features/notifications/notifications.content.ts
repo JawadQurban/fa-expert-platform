@@ -44,8 +44,8 @@ export interface NotificationsContent {
     readonly noTemplatesTitle: string;
     readonly noTemplatesBody: string;
     readonly capabilityLabel: string;
-    /** `capability` is the capability's name, not its code (`P-205`). */
-    readonly capabilityOption: (capability: string, count: number) => string;
+    /** «CAP-xx — name (n events)»: the code beside the name (P-395 reverses P-205). */
+    readonly capabilityOption: (code: string, capability: string, count: number) => string;
     readonly eventLabel: string;
     readonly evidenceLabel: string;
     readonly routingLabel: string;
@@ -227,7 +227,8 @@ const ar: NotificationsContent = {
     noTemplatesBody:
       'لا يمكن توجيه أي حدث قبل اعتماد قالب ثنائي اللغة له. ابدأ من شاشة «قوالب الرسائل».',
     capabilityLabel: 'القدرة',
-    capabilityOption: (capability, count) => `${capability} — ${arNumber(count)} حدث`,
+    capabilityOption: (code, capability, count) =>
+      `${code} — ${capability} (${arNumber(count)} حدث)`,
     eventLabel: 'الحدث',
     evidenceLabel: 'ما نصّت عليه الرحلة',
     routingLabel: 'التوجيه',
@@ -413,7 +414,7 @@ const en: NotificationsContent = {
     noTemplatesBody:
       'No event can be routed before a bilingual template is approved for it. Start from the Message templates screen.',
     capabilityLabel: 'Capability',
-    capabilityOption: (capability, count) => `${capability} — ${count} events`,
+    capabilityOption: (code, capability, count) => `${code} — ${capability} (${count} events)`,
     eventLabel: 'Event',
     evidenceLabel: 'What the journey states',
     routingLabel: 'Routing',

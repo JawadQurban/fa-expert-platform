@@ -77,6 +77,15 @@
   gap: var(--fads-ref-space-2);
 }
 
+/* The requirements document's code for a feature (P-395): tabular figures,
+   muted, so it identifies the row without competing with its name. */
+.code {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
 /* One role x feature cell: the checkbox, and under it the grant's scope. A
    granted cell is tinted, so the grants of a row read at a glance. */
 .grantCell {

@@ -59,8 +59,8 @@ export default function NotificationMatrixPage() {
   const { locale } = useLocale();
   const content = useMemo(() => getNotificationsContent(locale), [locale]);
   const copy = content.matrix;
-  // The capability is named, never coded (`P-205`) — the same names as the
-  // permission matrix and the deadline console.
+  // The capability is named, with its code beside the name (P-395 reverses
+  // `P-205`) — the same names as the permission matrix and the deadline console.
   const capabilityNames = getAccessContent(locale).matrix.capabilityNames;
   const service = getNotificationService();
 
@@ -260,6 +260,7 @@ export default function NotificationMatrixPage() {
               options={capabilities.map((code) => ({
                 value: code,
                 label: copy.capabilityOption(
+                  code,
                   capabilityNames[code] ?? code,
                   served.events.filter((event) => event.capabilityCode === code).length
                 ),
@@ -294,9 +295,15 @@ export default function NotificationMatrixPage() {
             <li key={event.eventCode} className={styles.eventCard} data-live={live || undefined}>
               <div className={styles.eventHead}>
                 <IconTile icon="notification-01" tone={live ? 'primary' : 'info'} />
-                <Typography as="h2" variant="text-md" weight="bold" className={styles.eventName}>
-                  {locale === 'ar' ? event.nameAr : event.nameEn}
-                </Typography>
+                <span className={styles.eventName}>
+                  <Typography as="h2" variant="text-md" weight="bold" className={styles.eventTitle}>
+                    {locale === 'ar' ? event.nameAr : event.nameEn}
+                  </Typography>
+                  {/* The catalogue's code, beside the name (P-395 reverses P-205). */}
+                  <Tag variant="neutral" size="xs">
+                    <bdi>{event.eventCode}</bdi>
+                  </Tag>
+                </span>
                 <span className={styles.rowStatus}>
                   {row.status === 'routed' ? (
                     <Tag

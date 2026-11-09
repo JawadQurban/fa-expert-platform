@@ -50,9 +50,17 @@
   border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
+/* The event's name, and its catalogue code beside it (P-395). */
 .eventName {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
   min-inline-size: 0;
+}
+
+.eventTitle {
   margin: 0;
 }
 

@@ -19,8 +19,8 @@ import { arNumber } from '../../shared/formatting';
 /**
  * The area each permission belongs to, named for the people who read this
  * screen. Codes like `CAP-04` identify a capability in the requirements
- * document; they say nothing to an administrator deciding who may edit a
- * trainer's profile.
+ * document; the screens show them beside the name (P-395 reverses P-205), never
+ * instead of it.
  */
 const AR_CAPABILITY_NAMES: Readonly<Record<string, string>> = {
   'CAP-01': 'الطلبات والترشيح',
@@ -66,8 +66,9 @@ export interface AccessContent {
     readonly rolesFixedNote: string;
     readonly noDirectGrantNote: string;
     readonly capabilityLabel: string;
+    /** «CAP-xx — name (n features)»: the code beside the name (P-395). */
     readonly capabilityOption: (code: string, count: number) => string;
-    /** The area a permission belongs to, named rather than coded. */
+    /** The area a permission belongs to, by name (the code goes beside it). */
     readonly capabilityNames: Readonly<Record<string, string>>;
     readonly capabilityHint: string;
     readonly searchScopeNote: string;
@@ -158,7 +159,7 @@ const ar: AccessContent = {
       'لا تُمنح أي صلاحية لمستخدم بعينه؛ تُمنح حصرًا عبر دور. لذلك لا يوجد استثناء فردي في هذه الشاشة.',
     capabilityLabel: 'القدرة',
     capabilityOption: (code, count) =>
-      `${AR_CAPABILITY_NAMES[code] ?? code} — ${arNumber(count)} خاصية`,
+      `${code} — ${AR_CAPABILITY_NAMES[code] ?? code} (${arNumber(count)} خاصية)`,
     capabilityNames: AR_CAPABILITY_NAMES,
     capabilityHint: 'تُضبط الصلاحيات قدرةً بقدرة، لأن كل صلاحية هي خاصية داخل قدرة واحدة.',
     searchScopeNote: 'البحث يشمل كل القدرات. أفرغ حقل البحث للعودة إلى قدرة واحدة.',
@@ -262,7 +263,8 @@ const en: AccessContent = {
     noDirectGrantNote:
       'No permission is granted to an individual user; grants are made exclusively through roles. There is therefore no per-user exception on this screen.',
     capabilityLabel: 'Capability',
-    capabilityOption: (code, count) => `${EN_CAPABILITY_NAMES[code] ?? code} — ${count} features`,
+    capabilityOption: (code, count) =>
+      `${code} — ${EN_CAPABILITY_NAMES[code] ?? code} (${count} features)`,
     capabilityNames: EN_CAPABILITY_NAMES,
     capabilityHint:
       'Permissions are configured one capability at a time, because a permission is one feature within one capability.',
