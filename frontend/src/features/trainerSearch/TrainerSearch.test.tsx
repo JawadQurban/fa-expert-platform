@@ -519,7 +519,10 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
     await user.click(within(panel).getByRole('button', { name: copy.submit }));
     expect(await within(panel).findByText(copy.reasonRequired)).toBeInTheDocument();
 
-    await user.type(within(panel).getByLabelText(copy.reasonLabel, { exact: false }), 'مخالفة');
+    // P-395 — one line, inline with the select and save; still required.
+    const reasonField = within(panel).getByLabelText(copy.reasonLabel, { exact: false });
+    expect(reasonField.tagName).toBe('INPUT');
+    await user.type(reasonField, 'مخالفة');
     await user.click(within(panel).getByRole('button', { name: copy.submit }));
     expect(await within(panel).findByText(copy.saved)).toBeInTheDocument();
     expect(screen.getByText(copy.manualTag)).toBeInTheDocument();

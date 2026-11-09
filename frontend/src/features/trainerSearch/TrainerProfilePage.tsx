@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Alert, Loading, Rating, Tabs } from '@ds/composite';
-import { Button, Icon, Select, Tag, Textarea, Typography } from '@ds/primitives';
+import { Button, Icon, Select, Tag, TextInput, Typography } from '@ds/primitives';
 import type { TagVariant } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -692,8 +692,8 @@ function FileStatusControl({
             {feedback.text}
           </Alert>
         )}
-        {/* Select, reason and save on one row; the reason stays multi-line
-            (a required, audited sentence — not a one-word input). */}
+        {/* Select, reason and save on one row (`P-395`): the reason is a
+            one-line input, still required and still audited. */}
         <div className={styles.statusRow}>
           <Select
             label={copy.statusLabel}
@@ -702,12 +702,11 @@ function FileStatusControl({
             options={options}
             disabled={busy}
           />
-          <Textarea
+          <TextInput
             label={copy.reasonLabel}
             errorText={reasonError ?? undefined}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            rows={3}
             requiredField
             disabled={busy}
           />
