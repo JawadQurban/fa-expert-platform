@@ -120,3 +120,21 @@
     column-gap: var(--fads-sys-space-inline-lg);
   }
 }
+
+/* SR-Int-Evaluate-v2 — the 1–5 rating as one inline row of DS radios. The
+   segmented button look is DS gap G11; until it exists the radios only wrap
+   onto one line. */
+.rating {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--fads-sys-space-inline-lg);
+}
+
+/* The criterion's description and weight, under its name in the legend. */
+.axisHint {
+  display: block;
+  margin-block-start: var(--fads-ref-space-1);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-regular);
+}

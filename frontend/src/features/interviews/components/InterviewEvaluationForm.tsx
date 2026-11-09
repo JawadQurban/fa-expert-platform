@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { Alert, Modal } from '@ds/composite';
-import { Button, Select, Tag, Textarea, Typography } from '@ds/primitives';
+import { Button, Radio, RadioGroup, Select, Tag, Textarea, Typography } from '@ds/primitives';
 import type { SelectOption } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { localized } from '../../../shared/types/localizedText';
@@ -202,34 +202,53 @@ export function InterviewEvaluationForm({
               const digits = numberFormatter(locale);
               // The model's named levels when it defines them (approved model:
               // 1 Very Poor … 5 Excellent); plain 1…max digits otherwise.
-              const options: SelectOption[] =
+              const levels =
                 model.ratingScale != null && model.ratingScale.length > 0
                   ? model.ratingScale.map((level) => ({
-                      value: String(level.score),
-                      label: copy.ratingOption(
+                      score: level.score,
+                      name: copy.ratingOption(
                         digits.format(level.score),
                         localized(level.label, locale)
                       ),
                     }))
                   : Array.from({ length: axis.maxScore }, (_value, index) => ({
-                      value: String(index + 1),
-                      label: digits.format(index + 1),
+                      score: index + 1,
+                      name: digits.format(index + 1),
                     }));
+              const axisLabel = localized(axis.label, locale);
               return (
                 <div key={axis.id} className={styles.axis}>
-                  <Select
-                    label={copy.axisScoreLabel(localized(axis.label, locale))}
-                    placeholder={copy.scorePlaceholder}
-                    helperText={
-                      axis.description == null
-                        ? copy.weightLabel(String(axis.weight))
-                        : `${localized(axis.description, locale)} · ${copy.weightLabel(String(axis.weight))}`
+                  {/*
+                    SR-Int-Evaluate-v2 (P-395) — the 1–5 rating as an inline
+                    radio row, same value as the old Select. The segmented look
+                    is DS gap G11; this is the interim DS `RadioGroup`. Each
+                    option shows its digit and is named by the scale's meaning.
+                  */}
+                  <RadioGroup
+                    legend={
+                      <>
+                        {copy.axisScoreLabel(axisLabel)}
+                        <span className={styles.axisHint}>
+                          {axis.description == null
+                            ? copy.weightLabel(String(axis.weight))
+                            : `${localized(axis.description, locale)} · ${copy.weightLabel(String(axis.weight))}`}
+                        </span>
+                      </>
                     }
-                    options={options}
+                    name={`${formId}-${entry.service}-${axis.id}`}
                     value={current?.score == null ? '' : String(current.score)}
                     onValueChange={(value) => setAxisScore(entry.service, axis.id, value)}
-                    requiredField
-                  />
+                    className={styles.rating}
+                  >
+                    {levels.map((level) => (
+                      <Radio
+                        key={level.score}
+                        value={String(level.score)}
+                        label={digits.format(level.score)}
+                        aria-label={level.name}
+                      />
+                    ))}
+                  </RadioGroup>
                 </div>
               );
             })}

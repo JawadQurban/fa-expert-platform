@@ -138,25 +138,32 @@ describe('EH-INT-04 — Interview Evaluation & Post-Interview Decision', () => {
     expect(within(errors).queryByText(/التوصية/)).not.toBeInTheDocument();
   });
 
-  it('offers the approved named 1–5 levels for every criterion (J-07 rating scale)', async () => {
+  it('offers the approved named 1–5 levels inline for every criterion (J-07 rating scale, P-395)', async () => {
     const { user } = await renderInterview();
     const trainerBlock = await screen.findByRole('region', {
       name: content.evaluation.serviceHeading(content.services.trainer),
     });
     const firstAxis = MOCK_INTERVIEW_MODEL.axes[0];
-    await user.click(
-      within(trainerBlock).getByRole('combobox', {
-        name: new RegExp(content.evaluation.axisScoreLabel(firstAxis.label.ar)),
-      })
-    );
+    // SR-Int-Evaluate-v2 — a radio row per criterion, not a dropdown.
+    const group = within(trainerBlock).getByRole('group', {
+      name: new RegExp(content.evaluation.axisScoreLabel(firstAxis.label.ar)),
+    });
     const digits = numberFormatter('ar');
-    for (const level of MOCK_INTERVIEW_MODEL.ratingScale ?? []) {
+    const levels = MOCK_INTERVIEW_MODEL.ratingScale ?? [];
+    expect(within(group).getAllByRole('radio')).toHaveLength(levels.length);
+    for (const level of levels) {
       expect(
-        await screen.findByRole('option', {
+        within(group).getByRole('radio', {
           name: content.evaluation.ratingOption(digits.format(level.score), level.label.ar),
         })
       ).toBeInTheDocument();
     }
+    const top = levels[levels.length - 1];
+    const choice = within(group).getByRole('radio', {
+      name: content.evaluation.ratingOption(digits.format(top.score), top.label.ar),
+    });
+    await user.click(choice);
+    expect(choice).toBeChecked();
   });
 
   it('marks each service Passed at the 70% pass mark, and forwarding stays available', async () => {
