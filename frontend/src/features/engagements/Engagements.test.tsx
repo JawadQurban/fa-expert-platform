@@ -60,11 +60,7 @@ async function decideThePool(user: ReturnType<typeof renderExpertHubAt>['user'])
   for (let index = 2; index < reject.length; index += 1) {
     await user.click(reject[index]);
   }
-  const ranks = screen.getAllByRole('combobox');
-  await user.click(ranks[0]);
-  await user.click(await screen.findByRole('option', { name: '1' }));
-  await user.click(screen.getAllByRole('combobox')[1]);
-  await user.click(await screen.findByRole('option', { name: '2' }));
+  // P-395 drag-to-rank — the rows' order is the preference: the two approved rank 1 and 2.
   await user.click(screen.getByRole('button', { name: matching.submitDecision }));
   await screen.findByText(matching.decidedHeading);
 }
