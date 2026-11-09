@@ -327,6 +327,13 @@ export function createMockInternalProvider(
         return { ok: false, error: failWith };
       }
       const filtered = seed.filter((item) => matches(item, query));
+      // The server's rule: the search applies, the status filter does not.
+      const searched = seed.filter((item) => matches(item, { ...query, status: 'all' }));
+      const counts = new Map<ApplicationStatus, number>();
+      for (const item of searched) {
+        const status = item.status as ApplicationStatus;
+        counts.set(status, (counts.get(status) ?? 0) + 1);
+      }
       const pageCount = Math.max(1, Math.ceil(filtered.length / query.pageSize));
       const page = Math.min(Math.max(1, query.page), pageCount);
       const start = (page - 1) * query.pageSize;
@@ -340,6 +347,7 @@ export function createMockInternalProvider(
           pageSize: query.pageSize,
           pageCount,
           totalOpen,
+          statusCounts: [...counts].map(([status, count]) => ({ status, count })),
         },
       };
     },

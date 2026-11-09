@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ContentSwitcher, EmptyState, ErrorState, Loading, Pagination } from '@ds/composite';
 import type { ContentSwitcherOption } from '@ds/composite';
 import { Button, Icon, SearchBox, Tag } from '@ds/primitives';
+import { formatNumber } from '../../shared/formatting';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
@@ -38,8 +39,8 @@ import styles from './ApplicationInboxPage.module.css';
  * approved P-11 pattern.
  *
  * Laid out as SR-Requests-v2: breadcrumb, the brand page hero with the
- * register action, the status filter as a tab strip (the same `filters.status`,
- * every inbox status, no per-status counts — the API has none), then ONE card
+ * register action, the status filter as a tab strip (the same `filters.status`)
+ * with the API's count on every tab (P-395), then ONE card
  * holding the search toolbar with the live count, the table and the paging row.
  * The toolbar is hidden when there is nothing to narrow: an empty inbox or a
  * load failure.
@@ -57,6 +58,22 @@ const PAGE_SIZE = 10;
 
 /** Inbox statuses (drafts never reach the staff inbox). */
 const INBOX_STATUSES = APPLICATION_STATUSES.filter((status) => status !== 'draft');
+
+/**
+ * SR-Requests-v2 (P-395) — the seven statuses the design's tabs show, always.
+ * The other inbox statuses (agreement pending, active, closed) stay reachable:
+ * each gets its own tab while it holds any application (or is the one a
+ * dashboard link opened), and «الكل» lists them all.
+ */
+const TAB_STATUSES: readonly ApplicationStatus[] = [
+  'submitted',
+  'under-review',
+  'interview-scheduled',
+  'interview-completed',
+  'approval-in-progress',
+  'approved',
+  'rejected',
+];
 
 function isInboxStatus(value: string | null): value is ApplicationStatus {
   return value != null && (INBOX_STATUSES as readonly string[]).includes(value);
@@ -127,9 +144,35 @@ export default function ApplicationInboxPage() {
     setPage(1);
   };
 
+  /** The API's per-status counts; `null` until the first answer arrives. */
+  const counts =
+    result == null
+      ? null
+      : new Map(result.statusCounts.map((entry) => [entry.status, entry.count] as const));
+  const tabLabel = (label: string, count: number | null) =>
+    count == null ? (
+      label
+    ) : (
+      <span className={styles.tabLabel}>
+        {label} <span className={styles.tabCount}>{formatNumber(count, locale)}</span>
+      </span>
+    );
+  const tabStatuses = INBOX_STATUSES.filter(
+    (status) =>
+      TAB_STATUSES.includes(status) || status === filters.status || (counts?.get(status) ?? 0) > 0
+  );
   const statusOptions: ContentSwitcherOption[] = [
-    { value: 'all', label: inbox.filters.allOption },
-    ...INBOX_STATUSES.map((status) => ({ value: status, label: content.statuses[status] })),
+    {
+      value: 'all',
+      label: tabLabel(
+        inbox.filters.allOption,
+        counts == null ? null : [...counts.values()].reduce((sum, count) => sum + count, 0)
+      ),
+    },
+    ...tabStatuses.map((status) => ({
+      value: status,
+      label: tabLabel(content.statuses[status], counts == null ? null : (counts.get(status) ?? 0)),
+    })),
   ];
 
   /*

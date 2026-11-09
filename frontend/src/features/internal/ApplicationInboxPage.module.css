@@ -56,3 +56,17 @@
     margin-inline-start: 0;
   }
 }
+
+/* SR-Requests-v2 — each status tab carries the API's count beside its name.
+   The pill count inside a segmented tab is DS gap G4; this is the interim. */
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.tabCount {
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  color: var(--fads-sys-color-text-muted);
+}

@@ -53,6 +53,18 @@ export interface InboxListDto {
   readonly pageSize: number;
   readonly pageCount: number;
   readonly totalOpen: number;
+  /**
+   * P-395 (SR-Requests-v2) — how many applications each status holds, under
+   * the same search the list applies but before its status filter, so every
+   * status tab carries its count. Counted by the API; a status with no
+   * application is absent.
+   */
+  readonly statusCounts: readonly InboxStatusCountDto[];
+}
+
+export interface InboxStatusCountDto {
+  readonly status: ApplicationStatus;
+  readonly count: number;
 }
 
 /**

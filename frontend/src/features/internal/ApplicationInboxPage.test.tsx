@@ -13,6 +13,8 @@ import { setInternalServiceForTesting } from './internalService';
 import { createMockInternalProvider } from './mockInternalProvider';
 import type { MockInternalProviderOptions } from './mockInternalProvider';
 import { getInternalContent } from './internal.content';
+import { MOCK_INBOX } from './mockInternalProvider';
+import { formatNumber } from '../../shared/formatting';
 
 const content = getInternalContent('ar');
 const inbox = content.inbox;
@@ -61,6 +63,30 @@ describe('EH-INT-02 — Application Inbox', () => {
     // not just hidden: a status this filter excluded is present again.
     expect(await screen.findByText('د. سارة العتيبي')).toBeInTheDocument();
     expect(screen.queryByText(inbox.filters.activeHeading)).not.toBeInTheDocument();
+  });
+
+  it('P-395: every status tab carries the API count; statuses outside the design subset appear only when they hold applications', async () => {
+    const [first, second, third] = MOCK_INBOX;
+    injectProvider({
+      seed: [
+        { ...first, status: 'submitted' },
+        { ...second, status: 'submitted' },
+        { ...third, status: 'active' },
+      ],
+    });
+    await renderInbox();
+    const tabs = await screen.findByRole('tablist', { name: inbox.filters.statusLabel });
+    const tab = (label: string, count: number) =>
+      within(tabs).findByRole('tab', { name: `${label} ${formatNumber(count, 'ar')}` });
+    expect(await tab(inbox.filters.allOption, 3)).toBeInTheDocument();
+    expect(await tab(content.statuses.submitted, 2)).toBeInTheDocument();
+    // The design's seven stay even when empty…
+    expect(await tab(content.statuses.rejected, 0)).toBeInTheDocument();
+    // …the rest appear while they hold applications, so none is unreachable.
+    expect(await tab(content.statuses.active, 1)).toBeInTheDocument();
+    expect(
+      within(tabs).queryByRole('tab', { name: new RegExp(content.statuses.closed) })
+    ).not.toBeInTheDocument();
   });
 
   it('renders the incoming applications with applicant identity + status', async () => {

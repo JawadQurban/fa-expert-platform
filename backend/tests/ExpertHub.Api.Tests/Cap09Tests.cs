@@ -141,6 +141,38 @@ public sealed class Cap09Tests
         Assert.Equal(3, dashboard.GetProperty("totalOpen").GetInt32());
     }
 
+    /* ── P-395 — the inbox's status tabs carry a count each ───────────────── */
+
+    [Fact]
+    public async Task The_inbox_counts_each_status_under_the_lists_own_search_but_not_its_status_filter()
+    {
+        using var staff = await SignInAsync("cap09-inbox-staff", "موظف", RoleCode.Staff);
+        await SeedApplicationAsync("inbox-match-1", ApplicationStatuses.Submitted);
+        await SeedApplicationAsync("inbox-match-2", ApplicationStatuses.UnderReview);
+        await SeedApplicationAsync("inbox-match-2", ApplicationStatuses.UnderReview);
+        await SeedApplicationAsync("inbox-match-3", ApplicationStatuses.Rejected);
+        // Outside the search, and a draft nobody's queue holds (`BR-0107`).
+        await SeedApplicationAsync("cap09-elsewhere", ApplicationStatuses.UnderReview);
+        await SeedApplicationAsync("inbox-match-4", ApplicationStatuses.Draft);
+
+        var inbox = await GetAsync(staff,
+            "/api/v1/internal/applications?page=1&pageSize=20&status=submitted&search=inbox-match");
+
+        // The list honours both filters…
+        Assert.Equal(1, inbox.GetProperty("totalCount").GetInt32());
+        // …and the counts honour the search only, one entry per status held.
+        var counts = inbox.GetProperty("statusCounts").EnumerateArray().ToDictionary(
+            c => c.GetProperty("status").GetString()!, c => c.GetProperty("count").GetInt32());
+        Assert.Equal(
+            new Dictionary<string, int>
+            {
+                [ApplicationStatuses.Rejected] = 1,
+                [ApplicationStatuses.Submitted] = 1,
+                [ApplicationStatuses.UnderReview] = 2,
+            },
+            counts);
+    }
+
     [Fact]
     public async Task A_role_whose_metrics_nobody_defined_gets_an_empty_dashboard()
     {

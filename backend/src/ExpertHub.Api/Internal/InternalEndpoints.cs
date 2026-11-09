@@ -41,9 +41,15 @@ internal sealed record InboxApplicationWire(
     string Id, string Reference, string ApplicantName,
     IReadOnlyList<string> Services, string Status, string SubmittedAt, string UpdatedAt);
 
+/// <remarks><c>StatusCounts</c> (P-395, SR-Requests-v2) — how many applications
+/// each status holds under the same search the list applies, but before the
+/// status filter, so every status tab can show its count. Statuses with no
+/// application are absent.</remarks>
 internal sealed record InboxListWire(
     IReadOnlyList<InboxApplicationWire> Items, int TotalCount, int Page, int PageSize,
-    int PageCount, int TotalOpen);
+    int PageCount, int TotalOpen, IReadOnlyList<InboxStatusCountWire> StatusCounts);
+
+internal sealed record InboxStatusCountWire(string Status, int Count);
 
 /// <summary>
 /// Where a tile drills. Four of the five open the application inbox filtered
@@ -139,13 +145,14 @@ public static class InternalEndpoints
             CancellationToken ct) =>
         {
             var rows = await LoadAsync(db, ct);
-            var filtered = rows
-                .Where(r =>
-                    (string.IsNullOrWhiteSpace(status) || r.Wire.Status == status)
-                    && (string.IsNullOrWhiteSpace(search)
-                        || r.Wire.Reference.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
-                        || r.Wire.ApplicantName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)))
+            var searched = rows
+                .Where(r => string.IsNullOrWhiteSpace(search)
+                    || r.Wire.Reference.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || r.Wire.ApplicantName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
                 .Select(r => r.Wire)
+                .ToList();
+            var filtered = searched
+                .Where(w => string.IsNullOrWhiteSpace(status) || w.Status == status)
                 .ToList();
 
             var safePageSize = Math.Clamp(pageSize, 1, 100);
@@ -157,7 +164,11 @@ public static class InternalEndpoints
                 safePage,
                 safePageSize,
                 pageCount,
-                rows.Count(r => OpenStatuses.Contains(r.Wire.Status))));
+                rows.Count(r => OpenStatuses.Contains(r.Wire.Status)),
+                [.. searched
+                    .GroupBy(w => w.Status, StringComparer.Ordinal)
+                    .OrderBy(g => g.Key, StringComparer.Ordinal)
+                    .Select(g => new InboxStatusCountWire(g.Key, g.Count()))]));
         })
             .WithName("ApplicationInbox")
             .RequireFeature("F-0407");
