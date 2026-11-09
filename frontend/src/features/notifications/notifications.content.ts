@@ -147,6 +147,14 @@ export interface NotificationsContent {
     /** RUN-023 — the date range, both ends inclusive. */
     readonly fromLabel: string;
     readonly toLabel: string;
+    /** The DS DatePicker's own words (P-395 — it replaces the native input). */
+    readonly datePicker: {
+      readonly placeholder: string;
+      readonly today: string;
+      readonly previousMonth: string;
+      readonly nextMonth: string;
+      readonly selectYear: string;
+    };
     /** Introduces the row of currently-applied filters. */
     readonly activeHeading: string;
     /** Accessible name for a chip's remove control. */
@@ -325,6 +333,13 @@ const ar: NotificationsContent = {
     allChannels: 'كل القنوات',
     fromLabel: 'من تاريخ',
     toLabel: 'إلى تاريخ',
+    datePicker: {
+      placeholder: 'اختر تاريخًا',
+      today: 'اليوم',
+      previousMonth: 'الشهر السابق',
+      nextMonth: 'الشهر التالي',
+      selectYear: 'اختر السنة',
+    },
     activeHeading: 'التصفية النشطة:',
     removeFilter: (label, value) => `أزل تصفية ${label}: ${value}`,
     resultsLabel: 'سجل الإشعارات',
@@ -512,6 +527,13 @@ const en: NotificationsContent = {
     allChannels: 'All channels',
     fromLabel: 'From date',
     toLabel: 'To date',
+    datePicker: {
+      placeholder: 'Select a date',
+      today: 'Today',
+      previousMonth: 'Previous month',
+      nextMonth: 'Next month',
+      selectYear: 'Select year',
+    },
     activeHeading: 'Active filters:',
     removeFilter: (label, value) => `Remove ${label} filter: ${value}`,
     resultsLabel: 'Notification log',

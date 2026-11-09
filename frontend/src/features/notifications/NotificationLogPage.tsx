@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EmptyState, Loading, Table } from '@ds/composite';
+import { DatePicker, EmptyState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
 import { Icon, Select, Tag, TextInput, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -51,6 +51,24 @@ import { dateFormatter } from '../../shared/formatting';
  */
 
 type Phase = 'loading' | 'error' | 'ready';
+
+/*
+  RUN-023's adapter at the field. The query keeps its `YYYY-MM-DD` calendar day
+  — the server reads it as a Riyadh day, both ends inclusive — and the DS
+  DatePicker (P-395) speaks `Date`. The picker's `Date` is the local midnight of
+  the day the administrator clicked, so the local getters give back exactly
+  that day: no `toISOString()`, which would shift it across UTC.
+*/
+function toCalendarDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function fromCalendarDay(value: string | null): Date | null {
+  const match = value == null ? null : /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match == null ? null : new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
 
 export default function NotificationLogPage() {
   const { locale } = useLocale();
@@ -307,28 +325,22 @@ export default function NotificationLogPage() {
                 })),
               ]}
             />
-            {/* RUN-023 — the native date input: a Riyadh calendar day, both ends inclusive. */}
-            <TextInput
-              label={copy.fromLabel}
-              type="date"
-              value={query.from ?? ''}
-              max={query.to ?? undefined}
-              onChange={(event) =>
-                setQuery({
-                  ...query,
-                  from: event.target.value === '' ? null : event.target.value,
-                })
-              }
-            />
-            <TextInput
-              label={copy.toLabel}
-              type="date"
-              value={query.to ?? ''}
-              min={query.from ?? undefined}
-              onChange={(event) =>
-                setQuery({ ...query, to: event.target.value === '' ? null : event.target.value })
-              }
-            />
+            {/* RUN-023 — a Riyadh calendar day, both ends inclusive, picked
+                with the DS DatePicker (P-395); a chip below clears either end. */}
+            {(['from', 'to'] as const).map((end) => (
+              <DatePicker
+                key={end}
+                label={end === 'from' ? copy.fromLabel : copy.toLabel}
+                value={fromCalendarDay(query[end])}
+                onChange={(date) => setQuery({ ...query, [end]: toCalendarDay(date) })}
+                locale={locale}
+                placeholder={copy.datePicker.placeholder}
+                todayLabel={copy.datePicker.today}
+                previousMonthLabel={copy.datePicker.previousMonth}
+                nextMonthLabel={copy.datePicker.nextMonth}
+                yearDropdownLabel={copy.datePicker.selectYear}
+              />
+            ))}
           </div>
         }
       >
