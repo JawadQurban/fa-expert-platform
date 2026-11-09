@@ -40,8 +40,10 @@ import styles from './NotificationsPage.module.css';
  *   in-platform together. An administrator hunting for the toggle is told why.
  * - **The event list is not editable here.** `BR-0703` — capabilities raise
  *   their own events; this screen decides recipient and template.
- * - **A draft template cannot be routed to** (`BR-0701`), which is why the
- *   template picker offers approved templates only.
+ * - **A draft template cannot be routed to** (`BR-0701`). The picker lists
+ *   every template with its status (P-395, as designed), so a draft is visible
+ *   and refused on save with `templateNotApproved` — by the screen first, and
+ *   by the server, which answers 400 for a draft whatever the screen does.
  *
  * Beside each event sits the **journey's own wording** about who is notified.
  * That is evidence, not routing: it is why the event exists, and it lets the
@@ -343,17 +345,20 @@ export default function NotificationMatrixPage() {
                   <div className={styles.templateField}>
                     <Select
                       label={copy.templateLabel(event.eventCode)}
-                      // `BR-0701` — approved templates only, so a draft is not
-                      // merely rejected on save; it is never offered.
-                      options={approvedTemplates.map((template) => ({
+                      // `BR-0701` — every template is listed with its status
+                      // (P-395); a draft is refused on save, never routed.
+                      options={served.templates.map((template) => ({
                         value: template.templateId,
-                        label: copy.templateOption(template.code),
+                        label: copy.templateOption(
+                          template.code,
+                          content.templates.statuses[template.status]
+                        ),
                       }))}
                       value={draft.templateId}
                       onValueChange={(value) =>
                         setDraft(event.eventCode, { ...draft, templateId: value })
                       }
-                      disabled={approvedTemplates.length === 0}
+                      disabled={served.templates.length === 0}
                       errorText={
                         found.includes('template-required')
                           ? content.errors.templateRequired

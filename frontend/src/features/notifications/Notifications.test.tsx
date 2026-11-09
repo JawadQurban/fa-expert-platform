@@ -251,6 +251,26 @@ describe('CAP-07 — communication & notifications', () => {
     ).toContain('unknown-placeholder');
   });
 
+  it('BR-0701 (P-395): a draft template is listed with its status and refused on save', async () => {
+    injectProvider({ templates: [DRAFT_TEMPLATE] });
+    const { user } = await renderMatrix();
+    const row = eventRow('EV-0101');
+
+    await user.click(
+      within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
+    );
+    await user.click(
+      await screen.findByRole('option', {
+        name: content.matrix.templateOption('TPL-TEST', content.templates.statuses.draft),
+      })
+    );
+    await user.click(within(row).getByRole('checkbox', { name: content.audiences.record_subject }));
+    await user.click(within(row).getByRole('button', { name: content.matrix.save }));
+
+    expect(await within(row).findByText(content.errors.templateNotApproved)).toBeInTheDocument();
+    expect(within(eventRow('EV-0101')).getByText(content.matrix.unrouted)).toBeInTheDocument();
+  });
+
   /* ── F-0702 — routing an event ─────────────────────────────────────────── */
 
   it('F-0702: an event routed with a template and an audience becomes routed and pausable', async () => {
@@ -262,7 +282,9 @@ describe('CAP-07 — communication & notifications', () => {
       within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
     );
     await user.click(
-      await screen.findByRole('option', { name: content.matrix.templateOption('TPL-TEST') })
+      await screen.findByRole('option', {
+        name: content.matrix.templateOption('TPL-TEST', content.templates.statuses.approved),
+      })
     );
     await user.click(within(row).getByRole('checkbox', { name: content.audiences.record_subject }));
     await user.click(within(row).getByRole('button', { name: content.matrix.save }));
@@ -285,7 +307,9 @@ describe('CAP-07 — communication & notifications', () => {
       within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
     );
     await user.click(
-      await screen.findByRole('option', { name: content.matrix.templateOption('TPL-TEST') })
+      await screen.findByRole('option', {
+        name: content.matrix.templateOption('TPL-TEST', content.templates.statuses.approved),
+      })
     );
     await user.click(within(row).getByRole('button', { name: content.matrix.save }));
 

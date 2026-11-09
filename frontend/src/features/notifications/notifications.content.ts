@@ -18,7 +18,7 @@ import { arNumber } from '../../shared/formatting';
  *   together; an administrator looking for a per-channel toggle is told it is
  *   the rule rather than a missing control.
  * - **Why a draft template cannot be routed.** `BR-0701` allows only approved
- *   bilingual templates, so the reason the option is absent is stated.
+ *   bilingual templates; a draft is listed with its status and refused on save.
  * - **Why the log has no resend.** `US-0705` wants failures handled, and §8.7
  *   never defines what a resend does — so the screen says so instead of
  *   pretending the need does not exist.
@@ -60,8 +60,8 @@ export interface NotificationsContent {
     readonly notesLabel: string;
     /** The visible word over each event's audience checkboxes. */
     readonly audienceHeading: string;
-    /** A template option — only approved ones are offered (`BR-0701`). */
-    readonly templateOption: (code: string) => string;
+    /** A template option, with its status: a draft is listed and refused on save (`BR-0701`). */
+    readonly templateOption: (code: string, status: string) => string;
   };
 
   readonly templates: {
@@ -241,7 +241,7 @@ const ar: NotificationsContent = {
     routedCount: (routed, total) => `وُجِّه ${arNumber(routed)} من ${arNumber(total)} حدث`,
     notesLabel: 'ملاحظات عن المصفوفة',
     audienceHeading: 'الجمهور المستهدف',
-    templateOption: (code) => `${code} — معتمد`,
+    templateOption: (code, status) => `${code} — ${status}`,
   },
 
   templates: {
@@ -427,7 +427,7 @@ const en: NotificationsContent = {
     routedCount: (routed, total) => `${routed} of ${total} events routed`,
     notesLabel: 'Notes on the matrix',
     audienceHeading: 'Target audience',
-    templateOption: (code) => `${code} — approved`,
+    templateOption: (code, status) => `${code} — ${status.toLowerCase()}`,
   },
 
   templates: {
