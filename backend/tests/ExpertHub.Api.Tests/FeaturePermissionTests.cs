@@ -89,6 +89,8 @@ public sealed class FeaturePermissionTests
             $"/api/v1/internal/applications/{applicationId}/committee",
             $"/api/v1/internal/applications/{applicationId}/agreement",
             "/api/v1/internal/service-requests/",
+            // P-395 — the submitted-file download sits behind the same gate.
+            $"/api/v1/internal/service-requests/{Guid.NewGuid():D}/attachments/{Guid.NewGuid():D}",
             "/api/v1/internal/notifications/matrix",
             "/api/v1/internal/sla/",
             "/api/v1/internal/agreements/",

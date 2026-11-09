@@ -120,6 +120,11 @@ export interface SubmittedAttachmentDto {
   readonly id: string;
   readonly label: LocalizedText;
   readonly fileName: string;
+  /**
+   * The «تنزيل» route for a file stored with the request (P-395), under the
+   * request's own gate; `null`/absent when only the name was submitted.
+   */
+  readonly downloadUrl?: string | null;
 }
 
 /** One selectable rejection reason, **served as configuration** (see header). */

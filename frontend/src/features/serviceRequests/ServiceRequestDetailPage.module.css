@@ -113,7 +113,12 @@
 .attachmentText {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-inline-size: 0;
+}
+
+.attachmentAction {
+  flex-shrink: 0;
 }
 
 .attachmentName {

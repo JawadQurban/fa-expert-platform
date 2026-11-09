@@ -120,6 +120,40 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     expect(screen.getByText('AGR-2026-00042')).toBeInTheDocument();
   });
 
+  it('P-395: a stored submitted file downloads from the request; a name-only one has no link', async () => {
+    const provider = createMockServiceRequestProvider({ latencyMs: 0 });
+    setServiceRequestServiceForTesting({
+      ...provider,
+      getServiceRequest: async (id) => {
+        const result = await provider.getServiceRequest(id);
+        return result.ok
+          ? {
+              ...result,
+              value: {
+                ...result.value,
+                submittedAttachments: [
+                  ...result.value.submittedAttachments,
+                  { id: 'cv', label: { ar: 'السيرة الذاتية', en: 'CV' }, fileName: 'cv.pdf' },
+                ],
+              },
+            }
+          : result;
+      },
+    });
+    await renderRequest('asr-001');
+    const download = screen.getByRole('link', {
+      name: content.detail.downloadLabel('ttt-certificate.pdf'),
+    });
+    expect(download).toHaveAttribute(
+      'href',
+      expect.stringContaining('/v1/internal/service-requests/asr-001/attachments/')
+    );
+    expect(screen.getByText('cv.pdf')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: content.detail.downloadLabel('cv.pdf') })
+    ).not.toBeInTheDocument();
+  });
+
   /* ── F3 — the decision ─────────────────────────────────────────────────── */
 
   it('BUG-024: the reviewer can open the trainer’s full profile; RUN-018: the agreement in effect is shown', async () => {

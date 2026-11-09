@@ -293,6 +293,19 @@ export default function ServiceRequestDetailPage() {
                       </span>
                       <bdi className={styles.fileName}>{attachment.fileName}</bdi>
                     </span>
+                    {/* P-395 — only a file the request stored has a route. */}
+                    {attachment.downloadUrl != null && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className={styles.attachmentAction}
+                        href={apiUrl(attachment.downloadUrl)}
+                        aria-label={content.detail.downloadLabel(attachment.fileName)}
+                        iconStart={<Icon name="download-01" size="sm" tone="inherit" decorative />}
+                      >
+                        {content.detail.download}
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>

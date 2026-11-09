@@ -63,6 +63,9 @@ export interface ServiceRequestsContent {
     readonly submittedEmpty: string;
     readonly attachmentsHeading: string;
     readonly attachmentsEmpty: string;
+    /** «تنزيل» per submitted file; the name says which file (several share the label). */
+    readonly download: string;
+    readonly downloadLabel: (fileName: string) => string;
     /** F2/AC-1 — the trainer's full approved profile, beside the request. */
     readonly context: {
       readonly heading: string;
@@ -209,6 +212,8 @@ const ar: ServiceRequestsContent = {
     submittedEmpty: 'لم تُطلب بيانات إضافية لهذه الخدمة؛ ملف المدرب يغطيها بالكامل.',
     attachmentsHeading: 'المرفقات',
     attachmentsEmpty: 'لا توجد مرفقات مطلوبة لهذه الخدمة.',
+    download: 'تنزيل',
+    downloadLabel: (fileName) => `تنزيل ${fileName}`,
     context: {
       heading: 'ملف المدرب المعتمد',
       description: 'يُتخذ القرار على ضوء ملف المدرب الكامل، لا على الطلب منفردًا.',
@@ -356,6 +361,8 @@ const en: ServiceRequestsContent = {
     submittedEmpty: 'No extra data was requested for this service; the profile already covers it.',
     attachmentsHeading: 'Attachments',
     attachmentsEmpty: 'No attachments are required for this service.',
+    download: 'Download',
+    downloadLabel: (fileName) => `Download ${fileName}`,
     context: {
       heading: "The trainer's approved profile",
       description: 'The decision is made against the full profile, not the request in isolation.',

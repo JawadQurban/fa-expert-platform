@@ -150,7 +150,11 @@ internal sealed record AddServiceContextWire(
     string ApplicationId, string Reference, IReadOnlyList<string> CurrentServices,
     bool FastAvailable, bool Eligible);
 
-internal sealed record AddServiceAttachmentInputWire(string? RuleId, string? FileName, long SizeBytes);
+/// <remarks><c>AttachmentId</c> — optional: a file the trainer already stored,
+/// which staff can then download from the request (P-395). It must be the
+/// trainer's own upload; a name-only entry stays a name.</remarks>
+internal sealed record AddServiceAttachmentInputWire(
+    string? RuleId, string? FileName, long SizeBytes, string? AttachmentId = null);
 
 internal sealed record AddServiceRequestInputWire(
     string? Service,
@@ -718,6 +722,23 @@ public static class ApplicationEndpoints
                     && r.Status == ServiceRequestStatuses.Pending, ct))
             {
                 return Results.Problem(statusCode: 409, detail: "service-request-pending");
+            }
+
+            // P-395 — a referenced file must be one the trainer stored; staff
+            // will open it from the request, so nobody else's file rides along.
+            var referenced = (input.Attachments ?? [])
+                .Where(a => a.AttachmentId is not null)
+                .Select(a => Guid.TryParse(a.AttachmentId, out var fileId) ? fileId : Guid.Empty)
+                .ToList();
+            if (referenced.Count > 0)
+            {
+                var owned = await db.Attachments.CountAsync(
+                    a => referenced.Contains(a.AttachmentId)
+                        && a.UploadedBy == application.ApplicantUserId, ct);
+                if (referenced.Contains(Guid.Empty) || owned != referenced.Distinct().Count())
+                {
+                    return Results.Problem(statusCode: 400, detail: "Unknown attachment.");
+                }
             }
 
             var now = DateTime.UtcNow;

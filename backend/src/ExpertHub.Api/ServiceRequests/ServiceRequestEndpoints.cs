@@ -5,6 +5,7 @@ using ExpertHub.Api.Auth;
 using ExpertHub.Api.Profiles;
 using ExpertHub.Core.Domain;
 using ExpertHub.Infrastructure.Applications;
+using ExpertHub.Infrastructure.Documents;
 using ExpertHub.Infrastructure.Notifications;
 using ExpertHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ namespace ExpertHub.Api.ServiceRequests;
  *   GET  v1/internal/service-requests?search=&service=&status=
  *   GET  v1/internal/service-requests/{id}
  *   POST v1/internal/service-requests/{id}/decision
+ *   GET  v1/internal/service-requests/{id}/attachments/{attachmentId}
  *
  * The journey's structural rules, held server-side: the decision union is
  * approve/reject and NOTHING routes to screening (`BR-0112`); an approval is
@@ -49,7 +51,12 @@ internal sealed record TrainerContextWire(
 
 internal sealed record SubmittedFieldWire(LocalizedTextWire Label, string Value);
 
-internal sealed record SubmittedAttachmentWire(string Id, LocalizedTextWire Label, string FileName);
+/// <remarks><c>DownloadUrl</c> — the «تنزيل» route for a file the request
+/// stored (P-395), under this request's own gate; <c>null</c> when the
+/// submission carried the file's name only, which is all the trainer form sends
+/// today. Never a storage path.</remarks>
+internal sealed record SubmittedAttachmentWire(
+    string Id, LocalizedTextWire Label, string FileName, string? DownloadUrl = null);
 
 /// <remarks><c>System</c> — applied by the platform (RB-03), never offered to
 /// the decision-maker.</remarks>
@@ -339,6 +346,37 @@ public static class ServiceRequestEndpoints
             return Results.Ok(await DetailWireAsync(db, request, ct));
         }).WithName("DecideServiceRequest");
 
+        /*
+         * SRQ-Detail «تنزيل» (P-395) — a file submitted WITH the request, served
+         * under the request's own gate (internal policy + F-0305), so who may
+         * read the request is exactly who may open what it carries. Only a file
+         * the request references: any other attachment id is "not found" here,
+         * whatever the generic attachment route would allow.
+         */
+        requests.MapGet("/{id}/attachments/{attachmentId}", async (
+            string id,
+            string attachmentId,
+            HttpContext http,
+            ExpertHubDbContext db,
+            IDocumentStore store,
+            CancellationToken ct) =>
+        {
+            var request = await FindAsync(id, db, ct);
+            if (request is null || !Guid.TryParse(attachmentId, out var fileId)
+                || !SubmittedAttachmentIds(request).Contains(fileId))
+            {
+                return Results.Problem(statusCode: 404, detail: "Attachment not found.");
+            }
+            var attachment = await db.Attachments.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.AttachmentId == fileId, ct);
+            var content = attachment is null ? null : await store.GetAsync(attachment.StorageRef, ct);
+            if (attachment is null || content is null)
+            {
+                return Results.Problem(statusCode: 404, detail: "The stored file could not be read.");
+            }
+            return Documents.AttachmentUploads.Serve(http, attachment, content, forceDownload: true);
+        }).WithName("DownloadServiceRequestAttachment");
+
         return v1;
     }
 
@@ -386,6 +424,17 @@ public static class ServiceRequestEndpoints
             },
             ct);
     }
+
+    /// <summary>The stored files a request's submission references.</summary>
+    private static HashSet<Guid> SubmittedAttachmentIds(ServiceRequest request) =>
+        [.. (JsonSerializer.Deserialize<List<AddServiceAttachmentInputWire>>(
+                request.DeltaAttachments, ApplicationFormLogic.WireJson) ?? [])
+            .Select(a => Guid.TryParse(a.AttachmentId, out var fileId) ? fileId : Guid.Empty)
+            .Where(fileId => fileId != Guid.Empty)];
+
+    /// <summary>The «تنزيل» route of one submitted file.</summary>
+    internal static string SubmittedAttachmentUrl(Guid requestId, Guid attachmentId) =>
+        $"/{ExpertHub.Core.ApiVersions.V1}/internal/service-requests/{requestId:D}/attachments/{attachmentId:D}";
 
     private static async Task<ServiceRequest?> FindAsync(
         string id,
@@ -458,7 +507,10 @@ public static class ServiceRequestEndpoints
                 return new SubmittedAttachmentWire(
                     a.RuleId!,
                     new LocalizedTextWire(label?.LabelAr ?? a.RuleId!, label?.LabelEn ?? a.RuleId!),
-                    a.FileName!);
+                    a.FileName!,
+                    Guid.TryParse(a.AttachmentId, out var fileId)
+                        ? SubmittedAttachmentUrl(request.ServiceRequestId, fileId)
+                        : null);
             })
             .ToList();
 
