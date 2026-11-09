@@ -137,8 +137,9 @@ describe('EH-TP-02 — My Applications', () => {
   it('offers the documented row actions: resume a draft, view details for submitted rows', async () => {
     await renderPage();
     const table = await screen.findByRole('table', { name: content.list.caption });
+    // P-395 — a draft row opens the draft's own detail page (TR-App-Draft-v2).
     const resume = within(table).getByRole('link', { name: content.actions.resumeDraft });
-    expect(resume).toHaveAttribute('href', expertHubPaths.applicationsNew);
+    expect(resume.getAttribute('href')).toMatch(/^\/expert-hub\/applications\/app-/);
     const details = within(table).getAllByRole('link', { name: content.actions.viewDetails });
     expect(details.length).toBeGreaterThan(0);
     details.forEach((link) =>
