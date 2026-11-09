@@ -497,18 +497,21 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   if (phase === 'schema-unavailable') {
     // TODO(G5/DM-GAP-01): remove once the approved field map ships.
     return (
+      // P-395 (J-Schema-Unavailable): a form that is not approved yet is
+      // unavailable, not broken — a warning with one way out. Retrying cannot
+      // approve a field map, so there is no retry.
       <PageLoadError
+        kind="warning"
         title={content.schemaUnavailable.title}
         body={content.schemaUnavailable.body}
-        onRetry={() => setReloadKey((key) => key + 1)}
         retryLabel={content.actions.retry}
         action={
           nominee == null ? (
-            <Button variant="secondary" href={expertHubPaths.applications}>
+            <Button variant="primary" href={expertHubPaths.applications}>
               {content.actions.goToApplications}
             </Button>
           ) : (
-            <Button variant="secondary" href={expertHubPaths.internalNominations}>
+            <Button variant="primary" href={expertHubPaths.internalNominations}>
               {content.nomination.backToSearch}
             </Button>
           )
@@ -543,21 +546,11 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
             ? nomination.blockedTrainer(nominee.name)
             : nomination.blockedOpen(nominee.name)
         }
+        // P-395 (J-Nom-Blocked): one action, as designed.
         actions={
-          <>
-            {blockReason === 'open-application' && blockedBy != null && (
-              <Button
-                variant="primary"
-                size="lg"
-                href={expertHubPaths.internalApplicationDetail(blockedBy)}
-              >
-                {content.blocked.viewCurrent}
-              </Button>
-            )}
-            <Button variant="secondary" size="lg" href={expertHubPaths.internalNominations}>
-              {nomination.backToSearch}
-            </Button>
-          </>
+          <Button variant="primary" size="lg" href={expertHubPaths.internalNominations}>
+            {nomination.backToSearch}
+          </Button>
         }
       />
     );
@@ -582,17 +575,18 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
         titleId="eh-new-application-blocked-title"
         title={copy.title}
         body={copy.body}
+        // P-395 (J-Blocked, J-Blocked-Trainer): one action, as designed. With
+        // nothing to open, My Applications is that action, never a dead end.
         actions={
-          <>
-            {blockedBy != null && (
-              <Button variant="primary" size="lg" href={blockedExit.href(blockedBy)}>
-                {blockedExit.label}
-              </Button>
-            )}
-            <Button variant="secondary" size="lg" href={expertHubPaths.applications}>
+          blockedBy != null ? (
+            <Button variant="primary" size="lg" href={blockedExit.href(blockedBy)}>
+              {blockedExit.label}
+            </Button>
+          ) : (
+            <Button variant="primary" size="lg" href={expertHubPaths.applications}>
               {content.actions.goToApplications}
             </Button>
-          </>
+          )
         }
       />
     );
@@ -621,12 +615,10 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
             </>
           ) : (
             <>
-              <Button
-                variant="primary"
-                size="lg"
-                href={expertHubPaths.internalApplicationDetail(submitResult.applicationId)}
-              >
-                {content.actions.viewDetails}
+              {/* P-395 (J-Nom-Success): back to the join requests, where the
+                  submitted application now waits in screening. */}
+              <Button variant="primary" size="lg" href={expertHubPaths.internalApplications}>
+                {content.nomination.joinRequests}
               </Button>
               <Button variant="secondary" size="lg" href={expertHubPaths.internalNominations}>
                 {content.nomination.backToSearch}
@@ -1184,7 +1176,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                       ]
                     : [
                         {
-                          label: content.nomination.breadcrumbRoot,
+                          label: content.nomination.joinRequests,
                           href: expertHubPaths.internalApplications,
                         },
                         {

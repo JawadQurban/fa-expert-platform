@@ -12,8 +12,10 @@ import { expertHubPaths } from '../../app/router/paths';
 import type { ExpertHubApiClient } from '../../shared/services/apiClient';
 import {
   createHttpNominationProvider,
+  getNominationService,
   setNominationServiceForTesting,
 } from './applicationsService';
+import { createMockApplicationsProvider } from './mockApplicationsProvider';
 import { getNewApplicationContent } from './newApplication.content';
 
 const copy = getNewApplicationContent('ar').nomination;
@@ -56,6 +58,32 @@ describe('EH-INT-12 — internal nomination (J-02)', () => {
     renderExpertHubAt(expertHubPaths.internalNomination(NOURA_ID));
     await screen.findByRole('heading', { level: 1, name: copy.title });
     expect(screen.getByText(copy.onBehalf('نورة السبيعي'))).toBeInTheDocument();
+    // P-395 (J-Nom-Form): the trail starts at «طلبات الانضمام», the inbox.
+    expect(screen.getByRole('link', { name: copy.joinRequests })).toHaveAttribute(
+      'href',
+      expertHubPaths.internalApplications
+    );
+  });
+
+  it('a nominee who cannot get a new application is given one way out', async () => {
+    // P-395 (J-Nom-Blocked): a single action, as designed.
+    const real = getNominationService();
+    setNominationServiceForTesting({
+      searchCandidates: (query) => real.searchCandidates(query),
+      formFor: () => createMockApplicationsProvider({ latencyMs: 0, hasApprovedTrainerRole: true }),
+    });
+    seedExpertHubSession(['internal']);
+    renderExpertHubAt(expertHubPaths.internalNomination(NOURA_ID));
+    await screen.findByRole('heading', { level: 1, name: copy.blockedTitle });
+    expect(screen.getByText(copy.blockedTrainer('نورة السبيعي'))).toBeInTheDocument();
+    const main = screen
+      .getByRole('heading', { level: 1, name: copy.blockedTitle })
+      .closest('section')!;
+    expect(within(main).getAllByRole('link')).toHaveLength(1);
+    expect(within(main).getByRole('link', { name: copy.backToSearch })).toHaveAttribute(
+      'href',
+      expertHubPaths.internalNominations
+    );
   });
 
   it('says so when the user id matches nobody', async () => {

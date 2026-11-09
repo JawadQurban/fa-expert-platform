@@ -148,7 +148,10 @@ export interface NewApplicationContent {
   readonly nomination: {
     readonly title: string;
     readonly onBehalf: (name: string) => string;
+    /** NominationsPage's breadcrumb root — kept as it is on that page. */
     readonly breadcrumbRoot: string;
+    /** P-395 — the form's breadcrumb root and its success exit (J-Nom-Form, J-Nom-Success). */
+    readonly joinRequests: string;
     readonly breadcrumbList: string;
     readonly successTitle: string;
     readonly successBody: (name: string) => string;
@@ -337,6 +340,7 @@ const ar: NewApplicationContent = {
     onBehalf: (name) =>
       `تُعبّئ هذا الطلب نيابةً عن: ${name}. يُسجَّل الطلب باسمه وعلى حسابه، ويُسجَّل اسمك بصفتك من رشّحه، ويُبلَّغ المتقدّم عند تقديم الطلب.`,
     breadcrumbRoot: 'صندوق الطلبات',
+    joinRequests: 'طلبات الانضمام',
     breadcrumbList: 'تسجيل متقدّم',
     successTitle: 'تم تقديم الطلب نيابةً عن المتقدّم',
     successBody: (name) =>
@@ -539,6 +543,7 @@ const en: NewApplicationContent = {
     onBehalf: (name) =>
       `You are filling this application on behalf of ${name}. It is recorded in their name and on their account, you are recorded as the nominator, and the applicant is notified when it is submitted.`,
     breadcrumbRoot: 'Application inbox',
+    joinRequests: 'Join requests',
     breadcrumbList: 'Register an applicant',
     successTitle: 'Application submitted on the applicant’s behalf',
     successBody: (name) =>

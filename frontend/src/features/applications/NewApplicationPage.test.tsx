@@ -609,6 +609,10 @@ describe('EH-TP-05 — New Application', () => {
     expect(
       screen.queryByRole('link', { name: content.blocked.viewCurrent })
     ).not.toBeInTheDocument();
+    // P-395 (J-Blocked-Trainer): one action, as designed.
+    expect(
+      screen.queryByRole('link', { name: content.actions.goToApplications })
+    ).not.toBeInTheDocument();
   });
 
   it('J-01/F3/AC-4: a trainer accredited outside Expert Hub gets no dead-end add-service link', async () => {
@@ -752,6 +756,21 @@ describe('EH-TP-05 — New Application', () => {
     injectProvider({ failWith: { status: 401, message: '' } });
     renderExpertHubAt(expertHubPaths.applicationsNew);
     expect(await screen.findByText('انتهت الجلسة')).toBeInTheDocument();
+  });
+
+  it('an unapproved field map is a warning with one way out — My Applications', async () => {
+    // P-395 (J-Schema-Unavailable): retrying cannot approve a field map.
+    injectProvider({ failWith: { status: 404, message: '' } });
+    seedExpertHubSession(['trainer']);
+    renderExpertHubAt(expertHubPaths.applicationsNew);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: content.schemaUnavailable.title })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: content.actions.retry })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: content.actions.goToApplications })).toHaveAttribute(
+      'href',
+      expertHubPaths.applications
+    );
   });
 
   it('switches language across the schema-driven form', async () => {
