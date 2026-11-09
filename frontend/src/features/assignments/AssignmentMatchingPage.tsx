@@ -1,7 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Loading } from '@ds/composite';
-import { Avatar, Button, Checkbox, Icon, Link, Select, Tag, TextInput } from '@ds/primitives';
+import {
+  Avatar,
+  Button,
+  Checkbox,
+  Icon,
+  Link,
+  Select,
+  Tag,
+  TextInput,
+  Tooltip,
+} from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../app/router/paths';
@@ -685,15 +695,24 @@ export default function AssignmentMatchingPage() {
               </div>
               {selected.length > 0 && (
                 <ul className={styles.selection} aria-label={copy.selectedHeading}>
+                  {/* AS-Match-Ranked (P-395) — avatars, as the design draws them,
+                      and still BUG-039's named, removable selection: each avatar
+                      is a remove button named «إزالة …», and the name shows on
+                      hover and focus. */}
                   {selected.map((trainerId) => {
                     const name = known[trainerId]?.name ?? trainerId;
                     return (
                       <li key={trainerId} className={styles.selectionRow}>
-                        <Avatar name={name} size="xs" decorative />
-                        <span>{name}</span>
-                        <Button variant="tertiary" size="sm" onClick={() => toggle(trainerId)}>
-                          {copy.removeSelected(name)}
-                        </Button>
+                        <Tooltip content={name} icon={false} placement="top">
+                          <Button
+                            variant="tertiary"
+                            size="sm"
+                            className={styles.avatarButton}
+                            aria-label={copy.removeSelected(name)}
+                            iconStart={<Avatar name={name} size="sm" decorative />}
+                            onClick={() => toggle(trainerId)}
+                          />
+                        </Tooltip>
                       </li>
                     );
                   })}
