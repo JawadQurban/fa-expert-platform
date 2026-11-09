@@ -20,6 +20,7 @@ import {
 import { speakerDisplayName, type SpeakerListDto, type SpeakerSummaryDto } from './speaker.types';
 import { getSpeakerService } from './speakerService';
 import { getSpeakersContent } from './speakers.content';
+import { usePendingBioCount } from '../trainerSearch/usePendingBioCount';
 import styles from './SpeakersPage.module.css';
 
 /**
@@ -45,6 +46,7 @@ function formatDate(iso: string, locale: Locale): string {
 
 export default function SpeakersPage() {
   const { locale } = useLocale();
+  const pendingBios = usePendingBioCount();
   const content = useMemo(() => getSpeakersContent(locale), [locale]);
   const copy = content.list;
 
@@ -169,7 +171,7 @@ export default function SpeakersPage() {
       <SectionTabs
         label={getTrainerSearchContent(locale).sectionNavLabel}
         current="speakers"
-        tabs={getTrainerAreaTabs(locale)}
+        tabs={getTrainerAreaTabs(locale, pendingBios)}
       />
 
       <Panel

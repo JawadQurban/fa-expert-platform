@@ -480,8 +480,9 @@ export function getTrainerSearchContent(locale: Locale): TrainerSearchContent {
 /**
  * The three screens of the trainer area — the database, the speaker records and
  * the bio review — as `SectionTabs` entries, so every one of them names its
- * siblings with the same words. `bioCount` is passed only by the bio review
- * page, the one screen that has loaded the pending bios.
+ * siblings with the same words. `bioCount` is the pending-bio badge (`P-395`):
+ * the bio review page passes its own list's length, the other two the count
+ * endpoint's answer (`usePendingBioCount`).
  */
 export function getTrainerAreaTabs(locale: Locale, bioCount?: number): readonly SectionTab[] {
   return [

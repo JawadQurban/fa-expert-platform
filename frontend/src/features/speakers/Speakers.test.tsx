@@ -16,6 +16,9 @@ import { createHttpSpeakerProvider, setSpeakerServiceForTesting } from './speake
 import { createMockSpeakerProvider } from './mockSpeakerProvider';
 import type { MockSpeakerProviderOptions } from './mockSpeakerProvider';
 import { getSpeakersContent } from './speakers.content';
+import { setTrainerSearchServiceForTesting } from '../trainerSearch/trainerSearchService';
+import { createMockTrainerSearchProvider } from '../trainerSearch/mockTrainerSearchProvider';
+import { getBioReviewContent } from '../trainerSearch/bioReview.content';
 import { SPEAKER_TITLE_MAX_LENGTH, parseSpeakerProblem } from './speaker.types';
 
 const content = getSpeakersContent('ar');
@@ -64,6 +67,23 @@ describe('EH-INT-11 — Speaker records (J-04)', () => {
   });
 
   /* ── F2 — the list ─────────────────────────────────────────────────────── */
+
+  it('P-395: the bios tab carries the pending-bio count here too', async () => {
+    const base = createMockTrainerSearchProvider({ latencyMs: 0 });
+    setTrainerSearchServiceForTesting({
+      ...base,
+      getPendingBioCount: () => Promise.resolve({ ok: true, value: { count: 4 } }),
+    });
+    try {
+      await renderList();
+      const bios = screen.getByRole('link', {
+        name: new RegExp(getBioReviewContent('ar').openLink),
+      });
+      await waitFor(() => expect(bios).toHaveTextContent('4'));
+    } finally {
+      setTrainerSearchServiceForTesting(null);
+    }
+  });
 
   it('lists the speakers newest first, each linking to its record', async () => {
     const { container } = await renderList();

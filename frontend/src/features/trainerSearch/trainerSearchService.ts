@@ -6,6 +6,7 @@ import { createMockTrainerSearchProvider } from './mockTrainerSearchProvider';
 import type {
   BioDecision,
   FileStatusChoice,
+  PendingBioCountDto,
   PendingBioDto,
   TrainerProfileDto,
   TrainerSearchFilters,
@@ -32,6 +33,11 @@ export interface TrainerSearchService {
   getTrainerProfile(trainerId: string): Promise<Result<TrainerProfileDto, ExpertHubApiError>>;
   /** `P-331` — the bios waiting for review, oldest first (`F-0401`). */
   getPendingBios(): Promise<Result<readonly PendingBioDto[], ExpertHubApiError>>;
+  /**
+   * `P-395` — how many bios wait, for the trainer area's tab badge (`F-0401`).
+   * Its own endpoint, so the trainer and speaker pages need not fetch every draft.
+   */
+  getPendingBioCount(): Promise<Result<PendingBioCountDto, ExpertHubApiError>>;
   /** Approve or return one; answers the refreshed queue. A return needs a note. */
   decideBio(
     trainerId: string,
@@ -81,6 +87,11 @@ export function createHttpTrainerSearchProvider(
     getPendingBios() {
       return client.get<readonly PendingBioDto[]>(
         `${TRAINER_SEARCH_API_VERSION}/internal/trainer-bios`
+      );
+    },
+    getPendingBioCount() {
+      return client.get<PendingBioCountDto>(
+        `${TRAINER_SEARCH_API_VERSION}/internal/trainer-bios/count`
       );
     },
     decideBio(trainerId, decision, note, revision) {

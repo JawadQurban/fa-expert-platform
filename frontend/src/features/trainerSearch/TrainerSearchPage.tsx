@@ -25,6 +25,7 @@ import {
 } from './trainerSearch.types';
 import { getTrainerSearchService } from './trainerSearchService';
 import { getTrainerAreaTabs, getTrainerSearchContent } from './trainerSearch.content';
+import { usePendingBioCount } from './usePendingBioCount';
 import { getSpeakersContent } from '../speakers/speakers.content';
 import { speakerDisplayName, type SpeakerSummaryDto } from '../speakers/speaker.types';
 import { apiUrl } from '../../shared/services/apiClient';
@@ -83,6 +84,7 @@ function toMin(value: string): number | null {
 
 export default function TrainerSearchPage() {
   const { locale } = useLocale();
+  const pendingBios = usePendingBioCount();
   const content = useMemo(() => getTrainerSearchContent(locale), [locale]);
   const speakersContent = useMemo(() => getSpeakersContent(locale), [locale]);
 
@@ -348,7 +350,7 @@ export default function TrainerSearchPage() {
       <SectionTabs
         label={content.sectionNavLabel}
         current="trainers"
-        tabs={getTrainerAreaTabs(locale)}
+        tabs={getTrainerAreaTabs(locale, pendingBios)}
       />
 
       {/* J-15 scope — oversight, not candidate selection. */}

@@ -21,6 +21,7 @@ import { getTrainerSearchContent } from './trainerSearch.content';
 import { DEFAULT_TRAINER_SEARCH_FILTERS } from './trainerSearch.types';
 import { arNumber } from '../../shared/formatting';
 import { getSpeakersContent } from '../speakers/speakers.content';
+import { getBioReviewContent } from './bioReview.content';
 
 /*
  * BUG-051 — the PDF libraries are mocked: jsdom cannot draw, and these tests
@@ -46,6 +47,7 @@ function pdfSucceeds() {
 
 const content = getTrainerSearchContent('ar');
 const profileContent = getProfileContent('ar');
+const bioContent = getBioReviewContent('ar');
 
 function injectProvider(options: MockTrainerSearchProviderOptions = {}) {
   setTrainerSearchServiceForTesting(createMockTrainerSearchProvider({ latencyMs: 0, ...options }));
@@ -247,6 +249,58 @@ describe('EH-INT-07/08 — Trainer Search & Unified Profile (J-15)', () => {
     expect(
       byDomain.ok && byDomain.value.items.every((t) => t.specialties.includes('dom-015'))
     ).toBe(true);
+  });
+
+  /* ── P-395 — the pending-bio badge on the section tabs ─────────────────── */
+
+  it('P-395: the bios tab carries the pending count, from the count endpoint — not the drafts', async () => {
+    const base = createMockTrainerSearchProvider({ latencyMs: 0 });
+    let listed = false;
+    setTrainerSearchServiceForTesting({
+      ...base,
+      getPendingBios: () => {
+        listed = true;
+        return base.getPendingBios();
+      },
+      getPendingBioCount: () => Promise.resolve({ ok: true, value: { count: 3 } }),
+    });
+    await renderSearch();
+    const nav = screen.getByRole('navigation', { name: content.sectionNavLabel });
+    const bios = within(nav).getByRole('link', { name: new RegExp(bioContent.openLink) });
+    await waitFor(() => expect(bios).toHaveTextContent('3'));
+    expect(listed).toBe(false);
+  });
+
+  it('P-395: no badge for a viewer the count is refused to (F-0401), and no error either', async () => {
+    const base = createMockTrainerSearchProvider({ latencyMs: 0 });
+    let asked = false;
+    setTrainerSearchServiceForTesting({
+      ...base,
+      getPendingBioCount: () => {
+        asked = true;
+        return Promise.resolve({ ok: false, error: { status: 403, message: 'Forbidden.' } });
+      },
+    });
+    await renderSearch();
+    await waitFor(() => expect(asked).toBe(true));
+    const nav = screen.getByRole('navigation', { name: content.sectionNavLabel });
+    expect(within(nav).getByRole('link', { name: bioContent.openLink })).toHaveTextContent(
+      /^[^0-9]*$/
+    );
+  });
+
+  it('P-395: the count is read from its own endpoint', async () => {
+    const paths: string[] = [];
+    const client: ExpertHubApiClient = {
+      get: <T,>(path: string) => {
+        paths.push(path);
+        return Promise.resolve({ ok: true as const, value: { count: 2 } as T });
+      },
+      post: () => Promise.reject(new Error('No POST expected.')),
+    };
+    const result = await createHttpTrainerSearchProvider(client).getPendingBioCount();
+    expect(paths).toEqual(['v1/internal/trainer-bios/count']);
+    expect(result.ok && result.value.count).toBe(2);
   });
 
   it('sends only the filters the API answers — the domain, never specialty or minEvaluation', async () => {
