@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, EmptyState, ErrorState, Loading } from '@ds/composite';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, EmptyState, ErrorState, Loading, Modal } from '@ds/composite';
 import { Avatar, Button, Icon, Tag, Textarea, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
@@ -23,6 +23,9 @@ import styles from './BioReviewPage.module.css';
  * reason the trainer reads on their profile. Each decision carries the revision
  * this page loaded, so a bio the trainer edited since then is refused (409) and
  * the list reloads, rather than approving words nobody read.
+ *
+ * The return reason is asked for in a DS `Modal` that names the trainer
+ * (`P-395`); the call and its validation are the ones the inline form had.
  */
 export default function BioReviewPage() {
   const { locale } = useLocale();
@@ -36,9 +39,30 @@ export default function BioReviewPage() {
   const [feedback, setFeedback] = useState<{ readonly ok: boolean; readonly text: string } | null>(
     null
   );
-  const [returning, setReturning] = useState<string | null>(null);
+  /** The bio whose return dialog is open. */
+  const [returning, setReturning] = useState<PendingBioDto | null>(null);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
+  /** A failed return, shown in the dialog that is still open. */
+  const [dialogFailed, setDialogFailed] = useState(false);
+  const bannerRef = useRef<HTMLDivElement>(null);
+
+  /*
+   * A decided bio leaves the list, and its buttons with it: focus goes to the
+   * outcome rather than being dropped on the page. This runs after the dialog
+   * has handed focus back to a trigger that no longer exists.
+   */
+  useEffect(() => {
+    if (feedback?.ok === true) {
+      bannerRef.current?.focus();
+    }
+  }, [feedback]);
+
+  const closeReturn = () => {
+    setReturning(null);
+    setNoteError(null);
+    setDialogFailed(false);
+  };
 
   useEffect(() => {
     document.title = content.documentTitle;
@@ -71,6 +95,7 @@ export default function BioReviewPage() {
     }
     setBusy(true);
     setFeedback(null);
+    setDialogFailed(false);
     const result = await service.decideBio(bio.trainerId, decision, note.trim(), bio.revision);
     setBusy(false);
     if (result.ok) {
@@ -89,8 +114,12 @@ export default function BioReviewPage() {
     }
     if (result.error.status === 409) {
       setFeedback({ ok: false, text: content.conflict });
-      setReturning(null);
+      closeReturn();
       setReloadKey((key) => key + 1);
+      return;
+    }
+    if (decision === 'return') {
+      setDialogFailed(true);
       return;
     }
     setFeedback({ ok: false, text: content.failed });
@@ -119,7 +148,7 @@ export default function BioReviewPage() {
 
       {feedback != null &&
         (feedback.ok ? (
-          <div className={styles.banner} role="status">
+          <div ref={bannerRef} className={styles.banner} role="status" tabIndex={-1}>
             <IconTile icon="task-done-01" tone="success" />
             <p className={styles.bannerText}>{feedback.text}</p>
           </div>
@@ -198,71 +227,91 @@ export default function BioReviewPage() {
                   )}
                 </div>
 
-                {returning === bio.trainerId ? (
-                  <div className={styles.returnForm}>
-                    <Textarea
-                      label={content.noteLabel}
-                      helperText={content.noteHelper}
-                      errorText={noteError ?? undefined}
-                      value={note}
-                      onChange={(event) => setNote(event.target.value)}
-                      rows={3}
-                      requiredField
-                      disabled={busy}
-                    />
-                    <div className={styles.actions}>
-                      <Button
-                        variant="primary"
-                        size="md"
-                        disabled={busy}
-                        onClick={() => void decide(bio, 'return')}
-                      >
-                        {content.confirmReturn}
-                      </Button>
-                      <Button
-                        variant="tertiary"
-                        size="md"
-                        disabled={busy}
-                        onClick={() => {
-                          setReturning(null);
-                          setNoteError(null);
-                        }}
-                      >
-                        {content.cancel}
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className={styles.decide}>
-                    <Button
-                      variant="primary"
-                      size="md"
-                      disabled={busy}
-                      iconStart={<Icon name="task-done-01" size="sm" decorative />}
-                      onClick={() => void decide(bio, 'approve')}
-                    >
-                      {content.approve}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      disabled={busy}
-                      iconStart={<Icon name="note-edit" size="sm" decorative />}
-                      onClick={() => {
-                        setReturning(bio.trainerId);
-                        setNote('');
-                        setNoteError(null);
-                      }}
-                    >
-                      {content.returnAction}
-                    </Button>
-                  </div>
-                )}
+                <div className={styles.decide}>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    disabled={busy}
+                    iconStart={<Icon name="task-done-01" size="sm" decorative />}
+                    onClick={() => void decide(bio, 'approve')}
+                  >
+                    {content.approve}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    disabled={busy}
+                    iconStart={<Icon name="note-edit" size="sm" decorative />}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setReturning(bio);
+                      setNote('');
+                      setNoteError(null);
+                      setDialogFailed(false);
+                    }}
+                  >
+                    {content.returnAction}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </Panel>
+
+      {/* P-395 — the return reason, in a dialog that names whose bio it is. */}
+      <Modal
+        open={returning != null}
+        onClose={closeReturn}
+        title={content.returnAction}
+        dismissLabel={content.cancel}
+        dismissOnScrimClick={!busy}
+        footer={
+          <div className={styles.actions}>
+            <Button
+              variant="primary"
+              size="md"
+              disabled={busy}
+              onClick={() => returning != null && void decide(returning, 'return')}
+            >
+              {content.confirmReturn}
+            </Button>
+            <Button variant="tertiary" size="md" disabled={busy} onClick={closeReturn}>
+              {content.cancel}
+            </Button>
+          </div>
+        }
+      >
+        {returning != null && (
+          <div className={styles.returnForm}>
+            {/* The trainer chip: who, and where the text came from. */}
+            <div className={styles.chip}>
+              <Avatar name={returning.trainerName} size="sm" decorative />
+              <Typography as="p" variant="text-sm" weight="bold" className={styles.name}>
+                {returning.trainerName}
+              </Typography>
+              <Tag variant="neutral" size="sm">
+                {returning.draftSource === 'ai' ? content.sourceAi : content.sourceTrainer}
+              </Tag>
+            </div>
+            {dialogFailed && (
+              <Alert tone="error" role="alert">
+                {content.failed}
+              </Alert>
+            )}
+            <Textarea
+              label={content.noteLabel}
+              helperText={content.noteHelper}
+              errorText={noteError ?? undefined}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              rows={3}
+              requiredField
+              disabled={busy}
+            />
+          </div>
+        )}
+      </Modal>
     </WorkspacePage>
   );
 }

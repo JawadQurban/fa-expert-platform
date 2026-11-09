@@ -6,6 +6,7 @@ import {
   screen,
   seedExpertHubSession,
   userEvent,
+  within,
 } from '../../test/renderExpertHub';
 import { expertHubPaths } from '../../app/router/paths';
 import { setTrainerSearchServiceForTesting } from './trainerSearchService';
@@ -37,19 +38,39 @@ describe('P-331 — staff review of short bios', () => {
     expect(screen.getByText(content.empty.title)).toBeInTheDocument();
   });
 
-  it('will not return a bio without saying why', async () => {
+  it('will not return a bio without saying why — asked in a dialog that names the trainer (P-395)', async () => {
     await renderReview(createMockTrainerSearchProvider({ latencyMs: 0 }));
 
     await userEvent.click(screen.getByRole('button', { name: content.returnAction }));
-    await userEvent.click(screen.getByRole('button', { name: content.confirmReturn }));
-    expect(screen.getByText(content.noteRequired)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: content.returnAction });
+    // The trainer chip: whose bio, and where its text came from.
+    expect(within(dialog).getByText('نورة القحطاني')).toBeInTheDocument();
+    expect(within(dialog).getByText(content.sourceAi)).toBeInTheDocument();
+    await expectNoA11yViolations(dialog);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: content.confirmReturn }));
+    expect(within(dialog).getByText(content.noteRequired)).toBeInTheDocument();
 
     await userEvent.type(
-      screen.getByRole('textbox', { name: new RegExp(content.noteLabel) }),
+      within(dialog).getByRole('textbox', { name: new RegExp(content.noteLabel) }),
       'يرجى ذكر المؤهل.'
     );
-    await userEvent.click(screen.getByRole('button', { name: content.confirmReturn }));
-    expect(await screen.findByText(content.returned('نورة القحطاني'))).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: content.confirmReturn }));
+    const outcome = await screen.findByText(content.returned('نورة القحطاني'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The row is gone with its buttons; focus lands on the outcome.
+    expect(outcome.closest('[role="status"]')).toHaveFocus();
+  });
+
+  it('cancelling the return dialog sends nothing and hands focus back', async () => {
+    await renderReview(createMockTrainerSearchProvider({ latencyMs: 0 }));
+    const trigger = screen.getByRole('button', { name: content.returnAction });
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: content.returnAction });
+    await userEvent.click(within(dialog).getAllByRole('button', { name: content.cancel })[1]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 3, name: 'نورة القحطاني' })).toBeInTheDocument();
   });
 
   it('refuses a decision on a bio the trainer edited since, and reloads it', async () => {

@@ -107,11 +107,25 @@
 }
 
 /* The reason, inline in the row — spans the texts and decision columns. */
+/* The return dialog's body (`P-395`): the trainer chip, then the reason. */
 .returnForm {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-3);
-  min-inline-size: min(100%, 20rem);
+}
+
+/* The trainer chip (`.v2-chip`): avatar, name, the text's source. */
+.chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--fads-ref-space-2);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
 .actions {
