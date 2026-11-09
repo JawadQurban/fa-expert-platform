@@ -7,7 +7,7 @@ import {
   seedExpertHubSession,
   within,
 } from '../../test/renderExpertHub';
-import { expertHubPaths } from '../../app/router/paths';
+import { expertHubPaths, loginWithReturn } from '../../app/router/paths';
 import { setApplicationsServiceForTesting } from '../applications/applicationsService';
 import { createMockApplicationsProvider } from '../applications/mockApplicationsProvider';
 import { getNewApplicationContent } from '../applications/newApplication.content';
@@ -219,11 +219,15 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
     await user.click(screen.getByRole('button', { name: formContent.actions.saveDraft }));
     const blocked = await screen.findByRole('alert');
     expect(within(blocked).getByText(content.guest.saveDraftBlockedTitle)).toBeInTheDocument();
-    // Scoped: the page header also carries a sign-in link.
+    // Scoped: the page header also carries a sign-in link. P-395: it comes
+    // back to the form (`returnUrl`) — the form, not what was typed in it.
     expect(within(blocked).getByRole('link', { name: content.guest.signInAction })).toHaveAttribute(
       'href',
-      expertHubPaths.login
+      loginWithReturn(expertHubPaths.applicationsNew)
     );
+    // The banner promises nothing the sign-in does not do.
+    expect(screen.getByText(content.guest.bannerBody)).toBeInTheDocument();
+    expect(content.guest.bannerBody).not.toMatch(/ببياناتك|تعود/);
   });
 
   /* ── the manual path ───────────────────────────────────────────────────── */

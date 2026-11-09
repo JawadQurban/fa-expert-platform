@@ -10,7 +10,7 @@ import {
   userEvent,
   within,
 } from '../../test/renderExpertHub';
-import { expertHubPaths } from '../../app/router/paths';
+import { expertHubPaths, loginWithReturn } from '../../app/router/paths';
 import type { ApplicationSummaryDto } from './application.types';
 import { setApplicationsServiceForTesting } from './applicationsService';
 import { setFormOptionsServiceForTesting } from './formOptionsService';
@@ -21,6 +21,9 @@ import {
 } from './mockApplicationsProvider';
 import type { MockApplicationsProviderOptions } from './mockApplicationsProvider';
 import { getNewApplicationContent } from './newApplication.content';
+import { getIdentityContent } from '../identity/identity.content';
+import { setIdentityServiceForTesting } from '../identity/identityService';
+import { createMockIdentityProvider } from '../identity/mockIdentityProvider';
 
 const content = getNewApplicationContent('ar');
 
@@ -784,6 +787,45 @@ describe('EH-TP-05 — New Application', () => {
       expertHubPaths.applications
     );
   });
+
+  it('J-Review-Guest: a guest’s primary action is signing in, not a submit that cannot work', async () => {
+    // P-395 — `nominee == null && !isAuthenticated`: the submit endpoint needs
+    // a session, so the footer offers the sign-in instead.
+    const identity = getIdentityContent('ar');
+    setIdentityServiceForTesting(createMockIdentityProvider({ latencyMs: 0 }));
+    injectProvider({ seed: DECIDED_ONLY, draftSeed: null });
+    clearExpertHubSession();
+    const { user, container } = renderExpertHubAt(expertHubPaths.applicationsNew);
+    try {
+      await user.click(
+        await screen.findByRole('radio', { name: identity.idTypes['citizen-resident'] })
+      );
+      fireEvent.change(screen.getByLabelText(identity.yaqeen.nationalIdLabel, { exact: false }), {
+        target: { value: '1000000004' },
+      });
+      await pickToday(user, new RegExp(identity.yaqeen.dobLabel));
+      await user.click(screen.getByRole('button', { name: identity.yaqeen.submit }));
+      await user.click(
+        await screen.findByRole('button', { name: identity.outcomes.continueToForm })
+      );
+      await completeToReview(user, container);
+
+      const signIn = loginWithReturn(expertHubPaths.applicationsNew);
+      expect(screen.getByText(identity.guest.submitNeedsSignInTitle)).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: content.actions.submit })
+      ).not.toBeInTheDocument();
+      const footerSignIn = screen.getAllByRole('link', {
+        name: identity.guest.submitSignInAction,
+      });
+      expect(footerSignIn.length).toBeGreaterThanOrEqual(1);
+      for (const link of footerSignIn) {
+        expect(link).toHaveAttribute('href', signIn);
+      }
+    } finally {
+      setIdentityServiceForTesting(null);
+    }
+  }, 60000);
 
   it('switches language across the schema-driven form', async () => {
     const { user } = await renderFresh();

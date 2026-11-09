@@ -9,7 +9,7 @@ import { Container, Section } from '@ds/layout';
 import { useMediaQuery } from '@hooks/useMediaQuery';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
-import { expertHubPaths } from '../../app/router/paths';
+import { expertHubPaths, loginWithReturn } from '../../app/router/paths';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import type { ApplicationService } from './application.types';
 import type {
@@ -1253,6 +1253,15 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     });
   };
 
+  /**
+   * J-Review-Guest — the guest who passed the identity gate. Their sign-in
+   * comes back to this form (`returnUrl`); it does NOT bring back what they
+   * typed — a guest cannot save a draft, and nothing identifying is kept in
+   * the browser — so no copy here promises that it does.
+   */
+  const guestApplicant = nominee == null && !isAuthenticated;
+  const signInHref = loginWithReturn(expertHubPaths.applicationsNew);
+
   const savedTime =
     lastSavedAt == null
       ? null
@@ -1333,7 +1342,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                 {identityContent.guest.bannerBody}
               </Typography>
             </div>
-            <Button variant="primary" size="md" href={expertHubPaths.login}>
+            <Button variant="primary" size="md" href={signInHref}>
               {identityContent.guest.signInAction}
             </Button>
           </div>
@@ -1405,7 +1414,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                   role="alert"
                   title={identityContent.guest.saveDraftBlockedTitle}
                   action={
-                    <Button variant="secondary" size="sm" href={expertHubPaths.login}>
+                    <Button variant="secondary" size="sm" href={signInHref}>
                       {identityContent.guest.signInAction}
                     </Button>
                   }
@@ -1541,13 +1550,13 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                 submit: the submit endpoint needs a session. Said before they
                 press the button, with the way to sign in.
               */}
-                  {nominee == null && !isAuthenticated && (
+                  {guestApplicant && (
                     <Alert
                       tone="warning"
                       role="note"
                       title={identityContent.guest.submitNeedsSignInTitle}
                       action={
-                        <Button variant="secondary" size="sm" href={expertHubPaths.login}>
+                        <Button variant="secondary" size="sm" href={signInHref}>
                           {identityContent.guest.submitSignInAction}
                         </Button>
                       }
@@ -1614,6 +1623,13 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
               {currentStep.id !== 'review' ? (
                 <Button variant="primary" size="lg" onClick={handleNext}>
                   {content.actions.nextStep(stepDefs[stepIndex + 1].title)}
+                </Button>
+              ) : guestApplicant ? (
+                // P-395 (J-Review-Guest): a guest's submit can only fail (the
+                // endpoint needs a session), so the primary action is the
+                // sign-in that makes it possible.
+                <Button variant="primary" size="lg" href={signInHref}>
+                  {identityContent.guest.submitSignInAction}
                 </Button>
               ) : (
                 <Button

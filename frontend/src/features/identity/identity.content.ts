@@ -81,6 +81,11 @@ export interface IdentityContent {
   /** Governing rule 2 — a guest may fill the form but not save a draft. */
   readonly guest: {
     readonly bannerTitle: string;
+    /**
+     * P-395 — says what needs a sign-in, and nothing more: the design's
+     * «وتعود إلى الخطوة نفسها ببياناتك» is not true (a guest cannot save a
+     * draft and sign-in does not carry the form), so it is left out.
+     */
     readonly bannerBody: string;
     readonly signInAction: string;
     readonly saveDraftBlockedTitle: string;
@@ -190,8 +195,7 @@ const ar: IdentityContent = {
 
   guest: {
     bannerTitle: 'أنت تعبّئ الطلب كزائر',
-    bannerBody:
-      'يمكنك تعبئة الطلب كاملًا، لكن حفظ مسودة يتطلّب حسابًا. سجّل الدخول في أي وقت لحفظ ما أدخلته.',
+    bannerBody: 'يمكنك تعبئة الطلب كاملًا، لكن تقديمه وحفظ مسودته يتطلّبان تسجيل الدخول.',
     signInAction: 'تسجيل الدخول',
     saveDraftBlockedTitle: 'حفظ المسودة يتطلّب تسجيل الدخول',
     saveDraftBlockedBody:
@@ -295,7 +299,7 @@ const en: IdentityContent = {
   guest: {
     bannerTitle: 'You are filling this in as a guest',
     bannerBody:
-      'You can complete the whole application, but saving a draft requires an account. Sign in at any time to keep what you have entered.',
+      'You can complete the whole application, but submitting it or saving a draft requires signing in.',
     signInAction: 'Sign in',
     saveDraftBlockedTitle: 'Saving a draft requires signing in',
     saveDraftBlockedBody:
