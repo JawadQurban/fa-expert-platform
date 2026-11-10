@@ -423,6 +423,12 @@ const MOCK_CENTRES = [
     labelEn: 'البرامج الخاصة',
   },
   { value: 'ac000000-0000-0000-0000-000000000005', labelAr: 'القيادات', labelEn: 'القيادات' },
+  // UAT `BUG-075` — the sixth centre.
+  {
+    value: 'ac000000-0000-0000-0000-000000000006',
+    labelAr: 'مركز التدريب الرقمي',
+    labelEn: 'Digital Training Centre',
+  },
 ] as const;
 
 const MOCK_RESPONSIBLE_EMPLOYEES = [

@@ -467,13 +467,18 @@ public static class AssignmentCentres
 {
     public const string ListCode = "assignment-centre";
 
-    public static readonly IReadOnlyList<(Guid ValueId, string Code, string LabelAr)> Approved =
+    /// <remarks>`LabelEn` is null where the matrix gives no English name; the
+    /// Arabic then stands in (see the class remarks). UAT `BUG-075` added the
+    /// sixth centre, «مركز التدريب الرقمي», at the owner's request.</remarks>
+    public static readonly IReadOnlyList<(Guid ValueId, string Code, string LabelAr, string? LabelEn)> Approved =
     [
-        (new Guid("ac000000-0000-0000-0000-000000000001"), "banking-finance", "البنوك والتمويل"),
-        (new Guid("ac000000-0000-0000-0000-000000000002"), "securities", "الأوراق المالية"),
-        (new Guid("ac000000-0000-0000-0000-000000000003"), "insurance", "التامين"),
-        (new Guid("ac000000-0000-0000-0000-000000000004"), "special-programs", "البرامج الخاصة"),
-        (new Guid("ac000000-0000-0000-0000-000000000005"), "leadership", "القيادات"),
+        (new Guid("ac000000-0000-0000-0000-000000000001"), "banking-finance", "البنوك والتمويل", null),
+        (new Guid("ac000000-0000-0000-0000-000000000002"), "securities", "الأوراق المالية", null),
+        (new Guid("ac000000-0000-0000-0000-000000000003"), "insurance", "التامين", null),
+        (new Guid("ac000000-0000-0000-0000-000000000004"), "special-programs", "البرامج الخاصة", null),
+        (new Guid("ac000000-0000-0000-0000-000000000005"), "leadership", "القيادات", null),
+        (new Guid("ac000000-0000-0000-0000-000000000006"), "digital-training", "مركز التدريب الرقمي",
+            "Digital Training Centre"),
     ];
 }
 

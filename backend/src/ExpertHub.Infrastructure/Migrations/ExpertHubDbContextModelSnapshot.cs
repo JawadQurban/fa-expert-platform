@@ -16816,6 +16816,16 @@ namespace ExpertHub.Infrastructure.Migrations
                             LabelEn = "القيادات",
                             ListCode = "assignment-centre",
                             SortOrder = 5
+                        },
+                        new
+                        {
+                            ValueId = new Guid("ac000000-0000-0000-0000-000000000006"),
+                            Code = "digital-training",
+                            IsActive = true,
+                            LabelAr = "مركز التدريب الرقمي",
+                            LabelEn = "Digital Training Centre",
+                            ListCode = "assignment-centre",
+                            SortOrder = 6
                         });
                 });
 

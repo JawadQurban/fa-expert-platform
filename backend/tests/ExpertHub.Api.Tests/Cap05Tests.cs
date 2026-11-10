@@ -1156,11 +1156,13 @@ public sealed partial class Cap05Tests
         using var centre = await SignInAsync("cap05-ctr-centre", "منسق المركز", RoleCode.CentreCoordinator);
         using var staff = await SignInAsync("cap05-ctr-staff", "موظف", RoleCode.Manager);
 
-        // The five operational centres of the approved Assignment Matrix…
+        // The five operational centres of the approved Assignment Matrix, and
+        // the sixth the owner added in UAT (`BUG-075`)…
         var centres = await GetAsync(staff, "/api/v1/internal/assignment-requests/lookups/centres");
         Assert.Equal(
-            ["البنوك والتمويل", "الأوراق المالية", "التامين", "البرامج الخاصة", "القيادات"],
+            ["البنوك والتمويل", "الأوراق المالية", "التامين", "البرامج الخاصة", "القيادات", "مركز التدريب الرقمي"],
             centres.EnumerateArray().Select(c => c.GetProperty("labelAr").GetString()));
+        Assert.Equal("Digital Training Centre", centres[5].GetProperty("labelEn").GetString());
         // …of which a coordinator is offered only their own (P-351).
         var own = await GetAsync(centre, "/api/v1/internal/assignment-requests/lookups/centres");
         Assert.Equal(["البنوك والتمويل"], own.EnumerateArray().Select(c => c.GetProperty("labelAr").GetString()));
