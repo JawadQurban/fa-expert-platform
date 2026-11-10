@@ -23,8 +23,16 @@ const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 describe('localeTag', () => {
   it('pins the Arabic tag to the Latin numbering system', () => {
-    expect(localeTag('ar')).toBe('ar-SA-u-nu-latn');
+    expect(localeTag('ar')).toBe('ar-SA-u-ca-gregory-nu-latn');
     expect(localeTag('en')).toBe('en-GB');
+  });
+
+  it('BUG-077: names the Gregorian calendar explicitly, so no ICU build can fall back to Hijri', () => {
+    // A bare `ar-SA` resolves to whatever calendar the runtime's CLDR prefers
+    // for Saudi Arabia — Hijri (islamic-umalqura) in some browsers. Only the
+    // `-u-ca-gregory` extension makes Gregorian a property of the tag.
+    expect(new Intl.Locale(localeTag('ar')).calendar).toBe('gregory');
+    expect(new Intl.Locale(localeTag('ar')).numberingSystem).toBe('latn');
   });
 
   it('keeps the Gregorian calendar and the Latin numbering system for Arabic', () => {

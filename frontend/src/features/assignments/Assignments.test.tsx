@@ -151,6 +151,25 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     expect(screen.getByRole('combobox', { name: form.serviceTypeLabel })).toBeDisabled();
   });
 
+  it('BUG-077: «التاريخ المقرر (من/إلى)» shows the Gregorian calendar, not Hijri', async () => {
+    const { user } = await renderForm();
+    await fillMainOptions(user, form.requestTypes['general-program']);
+    const gregorianMonth = new Intl.DateTimeFormat('ar-u-ca-gregory', {
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date());
+    for (const trigger of [form.fields.dateFrom, form.fields.dateTo]) {
+      await user.click(screen.getByRole('button', { name: new RegExp(escapeRegex(trigger)) }));
+      const grid = await screen.findByRole('grid');
+      expect(grid).toHaveAccessibleName(gregorianMonth);
+      expect(grid.getAttribute('aria-label')).not.toMatch(/هـ/);
+      await user.click(await screen.findByRole('button', { name: /^اليوم/ }));
+      expect(
+        screen.getByRole('button', { name: new RegExp(escapeRegex(trigger)) }).textContent
+      ).not.toMatch(/هـ/);
+    }
+  });
+
   it('AS-New-Errors (P-395): a submit with no request type names every missing main option', async () => {
     const provider = createMockAssignmentProvider({ latencyMs: 0 });
     const sent: CreateCentreRequestInput[] = [];

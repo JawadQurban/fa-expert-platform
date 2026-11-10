@@ -205,9 +205,29 @@ describe('DatePicker', () => {
       );
     });
 
+    it('BUG-077: defaults to the Gregorian calendar for an Arabic locale', async () => {
+      const { user } = renderWithProviders(
+        <DatePicker label="تاريخ الميلاد" value={new Date(2024, 0, 1)} locale="ar" />,
+        { locale: 'ar' }
+      );
+      expect(screen.getByRole('button', { name: /تاريخ الميلاد/ }).textContent).not.toMatch(
+        /هـ|1445|١٤٤٥/
+      );
+      await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
+      const name = screen.getByRole('grid').getAttribute('aria-label') ?? '';
+      expect(name).toMatch(/يناير/);
+      expect(name).toMatch(/2024|٢٠٢٤/);
+      expect(name).not.toMatch(/1445|١٤٤٥/);
+    });
+
     it('auto-detects Hijri for an Arabic-family locale and Gregorian otherwise', async () => {
       const { user, rerender } = renderWithProviders(
-        <DatePicker label="تاريخ الميلاد" value={new Date(2024, 0, 1)} locale="ar" />,
+        <DatePicker
+          label="تاريخ الميلاد"
+          value={new Date(2024, 0, 1)}
+          locale="ar"
+          calendar="auto"
+        />,
         { locale: 'ar' }
       );
       await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
@@ -217,7 +237,14 @@ describe('DatePicker', () => {
       );
       await user.keyboard('{Escape}');
 
-      rerender(<DatePicker label="تاريخ الميلاد" value={new Date(2024, 0, 1)} locale="en" />);
+      rerender(
+        <DatePicker
+          label="تاريخ الميلاد"
+          value={new Date(2024, 0, 1)}
+          locale="en"
+          calendar="auto"
+        />
+      );
       await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
       expect(screen.getByText('January 2024')).toBeInTheDocument();
     });

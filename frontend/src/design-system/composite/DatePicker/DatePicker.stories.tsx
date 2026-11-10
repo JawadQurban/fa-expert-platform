@@ -52,7 +52,19 @@ export const AutoDetectArabic: Story = {
     docs: {
       description: {
         story:
-          '`calendar="auto"` (the default) shows Hijri for Arabic-family locales — pass `locale="ar"` explicitly to exercise this (independent of the app-wide RTL provider).',
+          '`calendar="auto"` (opt-in; the default is `"gregorian"`, BUG-077) shows Hijri for Arabic-family locales — pass `locale="ar"` explicitly to exercise this (independent of the app-wide RTL provider).',
+      },
+    },
+  },
+  args: { locale: 'ar', calendar: 'auto', value: new Date() },
+};
+
+export const GregorianArabic: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The default: an Arabic locale on the Gregorian calendar (BUG-077), with the locale’s own digits.',
       },
     },
   },
