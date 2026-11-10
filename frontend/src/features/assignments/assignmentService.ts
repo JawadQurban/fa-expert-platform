@@ -15,6 +15,7 @@ import type {
   MatchingRunDto,
   MatchingViewerDto,
   PoolDecisionInput,
+  RequestedNomineeDto,
   SendPoolInput,
 } from './matching.types';
 
@@ -163,11 +164,14 @@ export interface AssignmentService {
   /* ── J-17 — matching and nomination ──────────────────────────────────── */
 
   /** The pool and the viewer's rights for one request. */
-  getMatching(
-    requestId: string
-  ): Promise<
+  getMatching(requestId: string): Promise<
     Result<
-      { readonly pool: CandidatePoolDto; readonly viewer: MatchingViewerDto },
+      {
+        readonly pool: CandidatePoolDto;
+        readonly viewer: MatchingViewerDto;
+        /** UAT `BUG-081` — the centre's named people, for staff review. */
+        readonly requestedNominees?: readonly RequestedNomineeDto[] | null;
+      },
       ExpertHubApiError
     >
   >;
@@ -271,9 +275,11 @@ export function createHttpAssignmentProvider(
       return client.post<AssignmentRequestSummaryDto>(base, input);
     },
     getMatching(requestId) {
-      return client.get<{ pool: CandidatePoolDto; viewer: MatchingViewerDto }>(
-        `${base}/${encodeURIComponent(requestId)}/matching`
-      );
+      return client.get<{
+        pool: CandidatePoolDto;
+        viewer: MatchingViewerDto;
+        requestedNominees?: readonly RequestedNomineeDto[] | null;
+      }>(`${base}/${encodeURIComponent(requestId)}/matching`);
     },
     runMatching(requestId) {
       return client.post<MatchingRunDto>(`${base}/${encodeURIComponent(requestId)}/matching/run`);

@@ -20,6 +20,7 @@ import {
   type MatchingRunDto,
   type MatchingViewerDto,
   type PoolValidationCode,
+  type RequestedNomineeDto,
 } from './matching.types';
 import { SlotTrackingPanel } from '../engagements/components/SlotTrackingPanel';
 import { RequestDetailsPanel } from './RequestDetailsPanel';
@@ -83,6 +84,8 @@ export default function AssignmentMatchingPage() {
   const [request, setRequest] = useState<AssignmentRequestDetailDto | null>(null);
   const [pool, setPool] = useState<CandidatePoolDto | null>(null);
   const [viewer, setViewer] = useState<MatchingViewerDto | null>(null);
+  /** UAT `BUG-081` — the people the centre or client named, for staff review. */
+  const [requested, setRequested] = useState<readonly RequestedNomineeDto[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
 
   /** Has a load ever succeeded? Gates the skeleton — see the load effect. */
@@ -147,6 +150,19 @@ export default function AssignmentMatchingPage() {
         setRequest(requestResult.value);
         setPool(matchingResult.value.pool);
         setViewer(matchingResult.value.viewer);
+        const named = matchingResult.value.requestedNominees ?? [];
+        setRequested(named);
+        // UAT `BUG-081` — on arrival, the centre's choice starts in the
+        // selection, for staff to review and keep or remove.
+        if (
+          !loadedOnce.current &&
+          named.length > 0 &&
+          matchingResult.value.pool.status === 'not-built' &&
+          matchingResult.value.viewer.canMatch
+        ) {
+          setSelected(named.map((nominee) => nominee.trainerId));
+          remember(named);
+        }
         loadedOnce.current = true;
         setPhase('ready');
       }
@@ -367,6 +383,15 @@ export default function AssignmentMatchingPage() {
       </Tag>
     );
 
+  /** UAT `BUG-081` — flags the centre's (or client's) own choice beside the name. */
+  const requestedIds = new Set(requested.map((nominee) => nominee.trainerId));
+  const requestedTag = (trainerId: string) =>
+    requestedIds.has(trainerId) ? (
+      <Tag variant="success" size="xs">
+        {copy.requestedNominees.tag}
+      </Tag>
+    ) : null;
+
   /** Price, its source and the identity card — the same block on every row. */
   const renderPrice = (candidate: MatchCandidateDto) => (
     <div className={styles.price}>
@@ -420,6 +445,7 @@ export default function AssignmentMatchingPage() {
                     })
               }`}
             </span>
+            {requestedTag(candidate.trainerId)}
             {previousOfferTag(candidate.previousOffer)}
           </span>
         </div>
@@ -509,6 +535,7 @@ export default function AssignmentMatchingPage() {
                           onChange={() => toggle(candidate.trainerId)}
                         />
                         <span className={styles.tags}>
+                          {requestedTag(candidate.trainerId)}
                           {previousOfferTag(candidate.previousOffer)}
                           {candidate.reasons.map((reason) => (
                             <Tag key={reason} variant="error" size="xs">
@@ -619,6 +646,19 @@ export default function AssignmentMatchingPage() {
       {pool.status === 'not-built' &&
         (viewer.canMatch ? (
           <>
+            {/* UAT `BUG-081` — the centre's choice is reviewed here, not offered directly. */}
+            {requested.length > 0 && (
+              <Alert
+                tone="info"
+                surface="tinted"
+                role="status"
+                title={copy.requestedNominees.title}
+              >
+                {copy.requestedNominees.body(
+                  requested.map((nominee) => nominee.name).join(locale === 'en' ? ', ' : '، ')
+                )}
+              </Alert>
+            )}
             {run == null ? (
               /* AS-Match — two ways to build the pool, side by side. */
               <Panel label={copy.rankedHeading}>
@@ -695,6 +735,7 @@ export default function AssignmentMatchingPage() {
                             <span className={styles.whoName}>{candidate.name}</span>
                           </span>
                           <span className={styles.tags}>
+                            {requestedTag(candidate.trainerId)}
                             {previousOfferTag(candidate.previousOffer)}
                             {candidate.reasons.map((reason) => (
                               <Tag key={reason} variant="error" size="xs">
@@ -835,6 +876,7 @@ export default function AssignmentMatchingPage() {
                           <Avatar name={member.name} size="md" decorative />
                           <span className={styles.whoText}>
                             <span className={styles.whoName}>{member.name}</span>
+                            {requestedTag(member.trainerId)}
                             <span className={styles.whoSub}>
                               {`${copy.priceLabel}: ${priceFor(member)}`}
                             </span>

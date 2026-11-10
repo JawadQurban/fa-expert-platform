@@ -232,6 +232,17 @@ export interface CandidatePoolDto {
 }
 
 /**
+ * UAT `BUG-081` (owner CR, reversing J-16/F5/AC-3) — a person the centre or
+ * client named on the request. They are no longer offered directly: the
+ * trainer-management team reviews them here, pre-selected and flagged, and
+ * the offer follows the ordinary pool → decision path.
+ */
+export interface RequestedNomineeDto {
+  readonly trainerId: string;
+  readonly name: string;
+}
+
+/**
  * Who may do what. **Server-decided** (P-J9): J-17 has two actors — Trainer
  * Management staff who build the pool, and the requesting party who decides on
  * it — and J-26 (roles/permissions) has no document, so nothing reads a role.

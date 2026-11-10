@@ -109,7 +109,15 @@ internal sealed record CandidatePoolWire(
 
 internal sealed record MatchingViewerWire(bool CanMatch, bool CanApprove);
 
-internal sealed record MatchingPayloadWire(CandidatePoolWire Pool, MatchingViewerWire Viewer);
+/// <summary>UAT `BUG-081` — a person the centre or client named on the
+/// request: the trainer-management team reviews them in J-17 before any offer.</summary>
+internal sealed record RequestedNomineeWire(string TrainerId, string Name);
+
+/// <remarks><c>RequestedNominees</c> — UAT `BUG-081`: the people the centre or
+/// client named, flagged and pre-selected on the page; empty when none.</remarks>
+internal sealed record MatchingPayloadWire(
+    CandidatePoolWire Pool, MatchingViewerWire Viewer,
+    IReadOnlyList<RequestedNomineeWire>? RequestedNominees = null);
 
 internal sealed record CreateRequestInputWire(
     string? CentreId, string? RequestType, string? ResponsibleEmployee,
@@ -200,7 +208,6 @@ public static class AssignmentEndpoints
             CreateRequestInputWire input,
             HttpContext http,
             ExpertHubDbContext db,
-            NotificationDispatcher dispatcher,
             FastTrainingApi fast,
             ExpertHub.Infrastructure.Documents.IDocumentStore documents,
             ExpertHub.Infrastructure.Documents.IUploadScanner scanner,
@@ -350,6 +357,13 @@ public static class AssignmentEndpoints
                     detail: "nominees-exceed-headcount",
                     extensions: new Dictionary<string, object?> { ["fields"] = SpecificNomineeField });
             }
+            // UAT `BUG-081` — the centre's choice is read back in J-17 from the
+            // form values, so it is stored as ONE list whichever shape it came in.
+            input = input with
+            {
+                SpecificNominees = [.. namedTrainerIds.Select(id => id.ToString())],
+                SpecificNominee = null,
+            };
             var now = DateTime.UtcNow;
             var request = new AssignmentRequest
             {
@@ -371,29 +385,30 @@ public static class AssignmentEndpoints
                 CreatedAt = now,
             };
             db.AssignmentRequests.Add(request);
-            var slots = new List<AssignmentSlot>();
             for (var number = 1; number <= request.RequiredHeadcount; number++)
             {
-                var slot = new AssignmentSlot
+                db.AssignmentSlots.Add(new AssignmentSlot
                 {
                     SlotId = Guid.NewGuid(),
                     RequestId = request.RequestId,
                     SlotNumber = number,
                     FastSyncState = "none",
-                };
-                slots.Add(slot);
-                db.AssignmentSlots.Add(slot);
+                });
             }
 
             /*
-             * J-16/F5 — a named person skips matching (J-17): no ranking, no
-             * pool to assemble, and the offer (J-18) goes to them as the sole
-             * candidate. Governance does NOT skip: they must be accredited for
-             * this service and pass both exclusionary rows — a file an
-             * agreement keeps active or idle, no conflicting engagement — or
-             * nothing is created. Specialization and location are WEIGHTED
-             * (UAT `BUG-038`), so they never refuse a named person. If they
-             * decline or let the offer lapse, the slot goes back to matching.
+             * J-16/F5, as changed by the owner's CR (UAT `BUG-081`, reversing
+             * F5/AC-3): a person the centre or client names NO LONGER skips
+             * matching or receives the offer directly. The trainer-management
+             * team reviews them first, in J-17, where they are flagged as the
+             * centre's choice and pre-selected; the offer then follows the
+             * ordinary pool → requesting-party decision path, like anyone
+             * else's. The choice itself is kept in the request's form values
+             * (`specificNominees`) — that is what J-17 reads.
+             *
+             * Governance still applies at submission: someone not accredited
+             * for this service, or failing an exclusionary row, cannot be
+             * named, and nothing is created.
              */
             if (namedTrainerIds.Count > 0)
             {
@@ -423,56 +438,6 @@ public static class AssignmentEndpoints
                             });
                     }
                 }
-
-                var pool = new CandidatePool
-                {
-                    PoolId = Guid.NewGuid(),
-                    RequestId = request.RequestId,
-                    // Only a FULLY named request is decided — it has no slot
-                    // left for matching to fill. Name fewer experts than the
-                    // headcount and the rest still go through J-17, which is
-                    // the same rule as before, counted per slot.
-                    Status = namedTrainerIds.Count >= headcount ? "decided" : "open",
-                    Path = "named",
-                    SentAt = now,
-                };
-                db.CandidatePools.Add(pool);
-                var prices = await PricesAsync(db, ct);
-                var members = namedTrainerIds.Select((trainerId, index) =>
-                {
-                    var price = prices.GetValueOrDefault(trainerId);
-                    return new PoolMember
-                    {
-                        PoolMemberId = Guid.NewGuid(),
-                        PoolId = pool.PoolId,
-                        TrainerId = trainerId,
-                        PriceInClass = price?.InClass,
-                        PriceOnline = price?.Online,
-                        Currency = price?.Currency ?? "SAR",
-                        // The requesting party chose them by name — that is the
-                        // approval. Rank follows the order they were named in.
-                        Decision = "approved",
-                        PreferenceRank = index + 1,
-                        DecidedAt = now,
-                    };
-                }).ToList();
-                db.PoolMembers.AddRange(members);
-                if (namedTrainerIds.Count >= headcount)
-                {
-                    request.Status = AssignmentRequestStatuses.Nominated;
-                }
-                /*
-                 * `DEF-03` — only the slots the named people occupy.
-                 *
-                 * This used to pass EVERY slot, so a partially named request
-                 * put its nominees' offers across all of them and left nothing
-                 * for J-17 — the opposite of what the comment above promises.
-                 * One named person takes slot 1, two take slots 1–2, and the
-                 * rest stay empty for matching to fill.
-                 */
-                var namedSlots = slots.Take(namedTrainerIds.Count).ToList();
-                await OfferService.OpenNextOffersAsync(
-                    db, dispatcher, request, namedSlots, members, now, ct);
             }
 
             await db.SaveChangesAsync(ct);
@@ -595,7 +560,8 @@ public static class AssignmentEndpoints
                 await PoolWireAsync(db, request, slotId: null, ct),
                 // P-J9 — J-17 has two actors, so the rights are served — and
                 // served from the viewer's REAL grants, not a constant `true`.
-                await ViewerAsync(http, db, ct)));
+                await ViewerAsync(http, db, ct),
+                await RequestedNomineesAsync(db, request, ct)));
         })
             .WithName("RequestMatching")
             .RequireAnyFeature("F-0503", "F-0504");
@@ -1404,6 +1370,29 @@ public static class AssignmentEndpoints
             prices.GetValueOrDefault(
                 ranked.TrainerId, new CandidatePriceWire(null, null, "SAR", string.Empty)),
             previous.GetValueOrDefault(ranked.TrainerId));
+
+    /// <summary>
+    /// UAT `BUG-081` — who the centre or client named on the request, in the
+    /// order named, from the stored form (the single legacy value included).
+    /// </summary>
+    private static async Task<IReadOnlyList<RequestedNomineeWire>> RequestedNomineesAsync(
+        ExpertHubDbContext db, AssignmentRequest request, CancellationToken ct)
+    {
+        var form = JsonSerializer.Deserialize<CreateRequestInputWire>(request.FormValues, WireJson);
+        var ids = (form?.SpecificNominees ?? [])
+            .Concat(form?.SpecificNominee is { Length: > 0 } legacy ? [legacy] : [])
+            .Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty)
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+        var names = await TrainerNamesAsync(db, ct);
+        return [.. ids.Select(id => new RequestedNomineeWire(
+            id.ToString(), names.GetValueOrDefault(id, string.Empty)))];
+    }
 
     /// <summary>
     /// UAT `BUG-074` — who was already offered THIS request (any of its slots)
