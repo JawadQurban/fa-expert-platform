@@ -1,5 +1,5 @@
 import { Alert, Card } from '@ds/composite';
-import { Button, Tag, Typography } from '@ds/primitives';
+import { Button, Link, Tag, Typography } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ApplicationService } from '../application.types';
@@ -28,6 +28,7 @@ import {
 import { answerText, entrySummaryParts } from '../applicationFormLayout';
 import type { NewApplicationContent } from '../newApplication.content';
 import { IconTile } from '../../../shared/workspace/IconTile';
+import { apiUrl } from '../../../shared/services/apiClient';
 import styles from './ApplicationReview.module.css';
 
 /** A flat section with more answers than this reads better across the row. */
@@ -330,7 +331,21 @@ export function ApplicationReview({
                           <ul className={styles.fileList}>
                             {ruleFiles.map((file) => (
                               <li key={file.id}>
-                                <bdi>{file.fileName}</bdi>
+                                {/* BUG-064 — a stored file opens to be checked. */}
+                                {file.url != null && file.url !== '' ? (
+                                  <Link
+                                    href={apiUrl(file.url)}
+                                    external
+                                    size="sm"
+                                    aria-label={content.attachmentsStep.openFileLabel(
+                                      file.fileName
+                                    )}
+                                  >
+                                    <bdi>{file.fileName}</bdi>
+                                  </Link>
+                                ) : (
+                                  <bdi>{file.fileName}</bdi>
+                                )}
                               </li>
                             ))}
                           </ul>

@@ -145,9 +145,9 @@ async function fillQualification(
   fireEvent.change(inEntry('generalSpecialization').querySelector('input')!, {
     target: { value: 'المالية' },
   });
-  await user.click(inEntry('specializationDetail').querySelector('button')!);
+  await user.click(inEntry('specializationDetail').querySelector('[role="combobox"]')!);
   await user.click(await screen.findByRole('option', { name: 'المحاسبة' }));
-  await user.click(inEntry('universityName').querySelector('button')!);
+  await user.click(inEntry('universityName').querySelector('[role="combobox"]')!);
   await user.click(await screen.findByRole('option', { name: 'جامعة الملك سعود' }));
   await user.click(inEntry('qualificationDate').querySelector('button')!);
   await user.click(await screen.findByRole('button', { name: /^اليوم/ }));
@@ -382,7 +382,7 @@ describe('EH-TP-05 — New Application', () => {
     await walkTo(user, container, QUALIFICATIONS);
     const entry = (id: string) => container.querySelector(`[id="eh-field-education-1::${id}"]`);
     expect(entry('specializationOther')).toBeNull();
-    await user.click(entry('specializationDetail')!.querySelector('button')!);
+    await user.click(entry('specializationDetail')!.querySelector('[role="combobox"]')!);
     expect(screen.queryByRole('option', { name: /عند اختيار اخرى/ })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'أخرى' }));
     const box = entry('specializationOther')!.querySelector('input')!;
@@ -425,6 +425,29 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByText('برنامج القيادة المالية، ملتقى التمويل السنوي')).toBeInTheDocument();
     expect(screen.queryByText(/city-\d|fast:/)).not.toBeInTheDocument();
   }, 40000);
+
+  it('BUG-068: a long programme name, once chosen, wraps inside the field instead of a one-line Tag', async () => {
+    const long =
+      'برنامج الشهادة المهنية المتقدمة في إدارة المخاطر المالية والامتثال التنظيمي للمؤسسات المالية';
+    setFormOptionsServiceForTesting({
+      listOptions: () =>
+        Promise.resolve({
+          ok: true,
+          value: { available: true, items: [{ value: 'fast:p-1', labelAr: long, labelEn: long }] },
+        }),
+    });
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, 'الخبرة التدريبية والمحتوى');
+    await pickOption(user, /أبرز البرامج التدريبية/, long);
+    const chosen = screen.getByRole('list', { name: /ما اخترته في/ });
+    const text = within(chosen).getByText(long);
+    // The DS Tag is one line by design (`white-space: nowrap`), so a sentence-long
+    // programme ran out of the field; the chosen value is wrapping text now.
+    expect(text.closest('[data-rounded]')).toBeNull();
+    expect(within(chosen).getByRole('button', { name: `إزالة ${long}` })).toBeInTheDocument();
+  }, 30000);
 
   it('BUG-004: with the programme list unavailable, «أخرى» and its text still work', async () => {
     setFormOptionsServiceForTesting({
@@ -1024,6 +1047,10 @@ describe('EH-TP-05 — New Application', () => {
     // The entries' certificates are listed with the other files.
     expect(screen.getByText('degree-1.pdf')).toBeInTheDocument();
     expect(screen.getByText('degree-2.pdf')).toBeInTheDocument();
+    // BUG-064 — and each opens from the review, to be checked before submitting.
+    expect(
+      screen.getByRole('link', { name: content.attachmentsStep.openFileLabel('degree-2.pdf') })
+    ).toHaveAttribute('href', expect.stringMatching(/\/v1\/attachments\/att-\d+$/));
     // The empty optional section says so rather than vanishing.
     expect(screen.getByText(content.repeatable.empty)).toBeInTheDocument();
 
@@ -1065,9 +1092,8 @@ describe('EH-TP-05 — New Application', () => {
       container.querySelector('[id="eh-field-education-1::generalSpecialization"] input')
     ).toHaveValue('المالية');
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('ماجستير');
-    expect(screen.getByRole('combobox', { name: /اسم الجامعة/ })).toHaveTextContent(
-      'جامعة الملك سعود'
-    );
+    // Searchable since BUG-067, so the pick reads as the box's value.
+    expect(screen.getByRole('combobox', { name: /اسم الجامعة/ })).toHaveValue('جامعة الملك سعود');
   }, 30000);
 
   it('saves a draft mid-wizard and brings the entries back on reload', async () => {
@@ -1099,6 +1125,92 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('بكالوريوس');
     expect(screen.getByText('degree.pdf')).toBeInTheDocument();
   }, 40000);
+
+  it('BUG-067: the long dropdowns can be searched by typing', async () => {
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, QUALIFICATIONS);
+    const university = screen.getByRole('combobox', { name: /اسم الجامعة/ });
+    // A text box to type into, not a button to scroll 516 rows from.
+    expect(university.tagName).toBe('INPUT');
+    await user.click(university);
+    await user.type(university, 'الملك سعود');
+    const options = await screen.findAllByRole('option');
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.every((option) => option.textContent?.includes('الملك سعود'))).toBe(true);
+    await user.click(screen.getByRole('option', { name: 'جامعة الملك سعود' }));
+    expect(university).toHaveValue('جامعة الملك سعود');
+    // A short list stays a plain pick list.
+    expect(screen.getByRole('combobox', { name: /^المؤهل/ }).tagName).toBe('BUTTON');
+  }, 30000);
+
+  it('BUG-064: an uploaded file opens to be checked — right away, and after a reload', async () => {
+    setApplicationsServiceForTesting(
+      createMockApplicationsProvider({ latencyMs: 0, seed: DECIDED_ONLY, draftSeed: null })
+    );
+    const first = await renderPage();
+    await selectService(first.user, 'مدرب');
+    await next(first.user);
+    await walkTo(first.user, first.container, 'الخبرة العملية');
+    await uploadCv(first.user, first.container, 'my-cv.pdf');
+    const open = await screen.findByRole('link', {
+      name: content.attachmentsStep.openFileLabel('my-cv.pdf'),
+    });
+    expect(open.getAttribute('href')).toMatch(/\/v1\/attachments\/att-\d+$/);
+    expect(open).toHaveAttribute('target', '_blank');
+    await first.user.click(screen.getByRole('button', { name: content.actions.saveDraft }));
+    await screen.findByText(new RegExp(content.draft.savedPrefix));
+    first.unmount();
+
+    // A reopened draft's file opens too, from the route the server gave it.
+    const second = await renderPage();
+    for (const heading of ['المعلومات الأساسية', QUALIFICATIONS, 'الخبرة العملية']) {
+      await next(second.user);
+      await stepHeading(heading);
+    }
+    expect(
+      screen.getByRole('link', { name: content.attachmentsStep.openFileLabel('my-cv.pdf') })
+    ).toHaveAttribute('href', open.getAttribute('href'));
+  }, 60000);
+
+  it('BUG-065: a qualification added after reopening a draft takes its own certificate', async () => {
+    /*
+      The page numbered new entries from 1 on every load, so after a reload
+      «+ إضافة مؤهل» handed out `education-n1` again — the id the saved second
+      qualification already owns. The new qualification then shared that
+      entry's certificate slot and refused its own file: «الحد الأقصى لعدد
+      الملفات هو 1».
+    */
+    setApplicationsServiceForTesting(
+      createMockApplicationsProvider({ latencyMs: 0, seed: DECIDED_ONLY, draftSeed: null })
+    );
+    const first = await renderPage();
+    await selectService(first.user, 'مدرب');
+    await next(first.user);
+    await walkTo(first.user, first.container, QUALIFICATIONS);
+    await fillQualification(first.user, first.container, 'education-1', 'degree-1.pdf');
+    await first.user.click(screen.getByRole('button', { name: '+ إضافة مؤهل' }));
+    await fillQualification(first.user, first.container, 'education-n1', 'degree-2.pdf');
+    await first.user.click(screen.getByRole('button', { name: content.actions.saveDraft }));
+    await screen.findByText(new RegExp(content.draft.savedPrefix));
+    first.unmount();
+
+    const second = await renderPage();
+    await next(second.user);
+    await stepHeading('المعلومات الأساسية');
+    await next(second.user);
+    await stepHeading(QUALIFICATIONS);
+    await second.user.click(screen.getByRole('button', { name: '+ إضافة مؤهل' }));
+    const third = screen.getByRole('group', { name: 'المؤهل 3' });
+    // Its own, empty slot — not the second qualification's file…
+    expect(within(third).queryByText('degree-2.pdf')).not.toBeInTheDocument();
+    const input = third.querySelector<HTMLInputElement>('input[type="file"]');
+    await second.user.upload(input!, pdf('degree-3.pdf'));
+    // …and the upload is accepted, not refused at the one-file limit.
+    expect(await within(third).findByText('degree-3.pdf')).toBeInTheDocument();
+    expect(screen.queryByText(content.validation.fileCount(1))).not.toBeInTheDocument();
+  }, 60000);
 
   it('opens the first entry with an error; an error in a folded entry links to its «تعديل»', async () => {
     // P-395 (J-Education): one entry open at a time, no error out of reach.

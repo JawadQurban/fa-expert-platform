@@ -18,6 +18,7 @@ import {
   requiringServices,
 } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
+import { isSearchableSelect } from '../applicationFormLayout';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import styles from './DynamicFieldRenderer.module.css';
 
@@ -136,6 +137,9 @@ export function DynamicFieldRenderer({
             }))}
             value={textValue === '' ? undefined : textValue}
             onValueChange={(next) => onChange(field.id, next)}
+            // BUG-067 — a long list is searched by typing, not scrolled.
+            searchable={isSearchableSelect(field)}
+            noOptionsText={content.multiSelect.noOptions}
             requiredField={required}
             helperText={helperText}
             errorText={error}

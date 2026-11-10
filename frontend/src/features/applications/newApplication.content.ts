@@ -111,6 +111,9 @@ export interface NewApplicationContent {
     /** Appended to an unexpected failure so it can be reported precisely. */
     readonly uploadFailureCode: (status: number) => string;
     readonly removeFailed: string;
+    /** BUG-064 — open an uploaded file to check it. */
+    readonly openFile: string;
+    readonly openFileLabel: (fileName: string) => string;
   };
   readonly review: {
     readonly intro: string;
@@ -329,6 +332,8 @@ const ar: NewApplicationContent = {
       'حجم الملف أكبر مما يقبله الخادم. جرّب ملفًا أصغر، أو أبلغ الدعم الفني بذلك.',
     uploadFailureCode: (status) => ` (رمز ${status})`,
     removeFailed: 'تعذّر حذف الملف، وما زال محفوظًا في الطلب. أعد المحاولة.',
+    openFile: 'عرض الملف',
+    openFileLabel: (fileName) => `عرض الملف ${fileName} في نافذة جديدة`,
   },
   review: {
     intro: 'راجع بيانات طلبك قبل التقديم. يمكنك تعديل أي قسم قبل الإرسال.',
@@ -552,6 +557,8 @@ const en: NewApplicationContent = {
       'The file is larger than the server accepts. Try a smaller one, or report this to support.',
     uploadFailureCode: (status) => ` (code ${status})`,
     removeFailed: 'The file could not be removed and is still on the application. Try again.',
+    openFile: 'View file',
+    openFileLabel: (fileName) => `View the file ${fileName} in a new window`,
   },
   review: {
     intro: 'Review your application before submitting. You can edit any section first.',

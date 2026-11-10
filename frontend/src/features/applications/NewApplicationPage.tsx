@@ -852,10 +852,21 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   };
 
   const handleAddEntry = (section: ApplicationSectionSchema) => {
-    entryCounter.current += 1;
     // `-n` keeps generated ids clear of the adapter's `<section>-1`, which a
     // historical draft's single entry already owns.
-    const entryId = `${section.id}-n${entryCounter.current}`;
+    // BUG-065 — the counter restarts on every load, so a reopened draft
+    // already holds `-n1`, `-n2`…: skip every id an entry or a stored file
+    // still owns. A reused id made the new entry share the old one's
+    // certificate slot and hit its one-file limit.
+    const taken = new Set([
+      ...Object.values(entries).flatMap((list) => list.map((entry) => entry.entryId)),
+      ...attachments.flatMap((attachment) => attachment.entryId ?? []),
+    ]);
+    let entryId: string;
+    do {
+      entryCounter.current += 1;
+      entryId = `${section.id}-n${entryCounter.current}`;
+    } while (taken.has(entryId));
     const index = (entries[section.id] ?? []).length;
     setEntries((current) => ({
       ...current,
@@ -1188,6 +1199,10 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     }
   };
 
+  /** BUG-064 — where a stored file opens; the uploader's ids are the stored ones. */
+  const storedFileUrl = (fileId: string) =>
+    attachments.find((attachment) => attachment.id === fileId)?.url;
+
   const handleRemoveFile = (ruleId: string, fileId: string, entryId?: string) => {
     const key = attachmentKey(ruleId, entryId);
     const before = uploadFiles[key] ?? [];
@@ -1462,6 +1477,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                       content={content}
                       onSelect={handleSelectFiles}
                       onRemove={handleRemoveFile}
+                      fileUrl={storedFileUrl}
                     />
                   )}
                   {currentPlanStep.sections.map((currentSection) =>
@@ -1498,6 +1514,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                         onRemoveFile={(ruleId, entryId, fileId) =>
                           handleRemoveFile(ruleId, fileId, entryId)
                         }
+                        fileUrl={storedFileUrl}
                       />
                     ) : (
                       <ApplicationFormSection
@@ -1524,6 +1541,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                       content={content}
                       onSelect={handleSelectFiles}
                       onRemove={handleRemoveFile}
+                      fileUrl={storedFileUrl}
                     />
                   )}
                 </div>
@@ -1540,6 +1558,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                   content={content}
                   onSelect={handleSelectFiles}
                   onRemove={handleRemoveFile}
+                  fileUrl={storedFileUrl}
                 />
               )}
 

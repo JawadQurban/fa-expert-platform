@@ -24,6 +24,7 @@ import {
 import type { NewApplicationContent } from '../newApplication.content';
 import { entrySummaryParts } from '../applicationFormLayout';
 import { DynamicFieldRenderer } from './DynamicFieldRenderer';
+import { UploadedFileLinks } from './UploadedFileLinks';
 import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './RepeatableSection.module.css';
 
@@ -75,6 +76,7 @@ export function RepeatableSection({
   onRemoveFile,
   openEntryId,
   onOpen,
+  fileUrl,
 }: {
   readonly schema: ApplicationFormSchemaDto;
   readonly section: ApplicationSectionSchema;
@@ -103,6 +105,8 @@ export function RepeatableSection({
    */
   readonly openEntryId: string | null;
   readonly onOpen: (entryId: string) => void;
+  /** BUG-064 — a stored file's download route, by its id. */
+  readonly fileUrl: (fileId: string) => string | null | undefined;
 }) {
   const minEntries = section.repeatable?.minEntries ?? 0;
   const entryRules = entryAttachmentRules(schema, section.id, services);
@@ -335,6 +339,11 @@ export function RepeatableSection({
                             onRemove={(fileId) => onRemoveFile(rule.id, entry.entryId, fileId)}
                             browseLabel={content.attachmentsStep.browseLabel}
                             removeLabel={content.attachmentsStep.removeLabel}
+                          />
+                          <UploadedFileLinks
+                            files={files[key] ?? []}
+                            urlOf={fileUrl}
+                            content={content}
                           />
                         </div>
                       );

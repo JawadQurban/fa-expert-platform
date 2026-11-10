@@ -63,9 +63,13 @@ internal sealed record MyApplicationsListWire(
 
 /// <summary><c>EntryId</c> — the repeatable entry a per-entry rule's file
 /// belongs to; null for an application-level file and for a historical one
-/// (`P-394`).</summary>
+/// (`P-394`). <c>Url</c> — the file's own download route, so the applicant can
+/// open what they uploaded to check it (BUG-064). The upload answers with the
+/// attachment id and the draft read with the application-attachment id, so
+/// neither <c>Id</c> builds that route by itself.</summary>
 internal sealed record DraftAttachmentWire(
-    string Id, string RuleId, string FileName, long SizeBytes, string? EntryId = null);
+    string Id, string RuleId, string FileName, long SizeBytes, string? EntryId = null,
+    string? Url = null);
 
 internal sealed record ApplicationDraftWire(
     string Id, IReadOnlyList<string> Services,
@@ -1084,7 +1088,8 @@ public static class ApplicationEndpoints
             rule.RuleCode,
             attachment.FileName,
             attachment.SizeBytes,
-            entryId));
+            entryId,
+            Documents.AttachmentUploads.DownloadUrl(attachment.AttachmentId)));
     }
 
     /// <summary>
@@ -1506,7 +1511,10 @@ public static class ApplicationEndpoints
             await LoadValuesAsync(db, draft.ApplicationId, ct),
             attachments.Select(a => new DraftAttachmentWire(
                 a.ApplicationAttachmentId.ToString(), a.RuleCode, a.FileName, a.SizeBytes,
-                a.EntryId)).ToList(),
+                a.EntryId,
+                // A row stored before bytes were kept has nothing to open.
+                a.AttachmentId is { } stored ? Documents.AttachmentUploads.DownloadUrl(stored) : null))
+                .ToList(),
             Iso(draft.UpdatedAt),
             draft.SchemaVersion,
             await LoadEntriesAsync(db, draft, ct));
