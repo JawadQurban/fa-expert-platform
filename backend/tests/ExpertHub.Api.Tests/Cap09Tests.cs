@@ -603,6 +603,45 @@ public sealed class Cap09Tests
         Assert.Equal(0, services.GetProperty("questionWriting").GetInt32());
     }
 
+    [Fact]
+    public async Task Only_a_trainer_whose_data_Expert_Hub_never_received_is_asked_to_complete_it()
+    {
+        /*
+         * BUG-072 (J-01) — «أكمل بيانات ملفك» kept appearing. The page asked
+         * anybody with no Expert Hub trainer file, so a person holding only the
+         * baseline role was asked too, and a trainer who had already given the
+         * platform their data (a submitted application) was asked forever,
+         * because no trainer file exists until an agreement is activated.
+         *
+         * Asked: holds the trainer role (granted from the Academy's record,
+         * P-234), has no trainer file AND has never submitted an application.
+         */
+        using var fromAcademy = await SignInAsync("cap09-complete-ask", "مدرب من الأكاديمية", RoleCode.Trainer);
+        using var drafted = await SignInAsync("cap09-complete-draft", "مدرب لديه مسودة", RoleCode.Trainer);
+        await SeedApplicationAsync("cap09-complete-draft", ApplicationStatuses.Draft);
+        using var submitted = await SignInAsync("cap09-complete-done", "مدرب قدّم", RoleCode.Trainer);
+        await SeedApplicationAsync("cap09-complete-done", ApplicationStatuses.UnderReview);
+        using var individual = await SignInAsync("cap09-complete-none", "مستخدم", null);
+        using var accredited = await SignInAsync("cap09-complete-file", "مدرب معتمد", RoleCode.Trainer);
+        await SeedApplicationAsync("cap09-complete-file", ApplicationStatuses.Active);
+        await using (var db = _database.CreateContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.ExternalIdentityId == "cap09-complete-file");
+            var application = await db.Applications.SingleAsync(a => a.ApplicantUserId == user.UserId);
+            db.TrainerProfiles.Add(NewProfile(user.UserId, application.ApplicationId));
+            await db.SaveChangesAsync();
+        }
+
+        static bool Asked(JsonElement home) => home.GetProperty("profileCompletionRequired").GetBoolean();
+
+        Assert.True(Asked(await GetAsync(fromAcademy, "/api/v1/me/home")));
+        // A draft never reached the platform: still incomplete.
+        Assert.True(Asked(await GetAsync(drafted, "/api/v1/me/home")));
+        Assert.False(Asked(await GetAsync(submitted, "/api/v1/me/home")));
+        Assert.False(Asked(await GetAsync(individual, "/api/v1/me/home")));
+        Assert.False(Asked(await GetAsync(accredited, "/api/v1/me/home")));
+    }
+
     private static void AddEngagement(
         ExpertHubDbContext db, Guid trainerId, Guid userId, string reference, string serviceType,
         string status, Guid? fastPlanId)

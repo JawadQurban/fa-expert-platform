@@ -52,7 +52,10 @@ internal sealed record PortalHomeWire(
     // «بانتظارك» (`TR-Home-v2`, P-395) — what the caller owes a move on.
     IReadOnlyList<HomeTodoWire>? Todos = null,
     // BUG-057 (J-27) — one count per service the trainer delivers.
-    HomeServiceCountsWire? Services = null);
+    HomeServiceCountsWire? Services = null,
+    // BUG-072 (J-01, P-264) — whether «أكمل بيانات ملفك» is owed; see
+    // `HomeEndpoints.ProfileCompletionRequiredAsync`.
+    bool ProfileCompletionRequired = false);
 
 /// <summary>
 /// BUG-057 (J-27) — what the trainer has delivered for the Academy, one count
@@ -223,11 +226,33 @@ public static class HomeEndpoints
                     || todos.Count > 0,
                 UpcomingInterview: upcomingInterview,
                 Todos: todos,
-                Services: services));
+                Services: services,
+                ProfileCompletionRequired: isTrainer && profile is null
+                    && await ProfileCompletionRequiredAsync(db, actor.UserId, ct)));
         }).RequireAuthorization().WithName("PortalHome");
 
         return v1;
     }
+
+    /// <summary>
+    /// BUG-072 — the data half of «أكمل بيانات ملفك» (`P-264`). The caller has
+    /// already been established as a trainer with no Expert Hub trainer file —
+    /// the role granted from the Academy's own record (`P-234`), this
+    /// platform's accreditation not yet behind them. Their data is incomplete
+    /// until Expert Hub has received it, which is the moment they submit an
+    /// application: submission is where `MissingOrInvalidFields` refuses a
+    /// form with a required field still empty. A draft has not reached anyone.
+    /// </summary>
+    /// <remarks>
+    /// The prompt used to ask everybody with no trainer file — including a
+    /// person holding only the baseline role — and to keep asking a trainer
+    /// whose application was already under review, because the trainer file
+    /// is only created once an agreement is activated.
+    /// </remarks>
+    private static async Task<bool> ProfileCompletionRequiredAsync(
+        ExpertHubDbContext db, Guid userId, CancellationToken ct) =>
+        !await db.Applications.AnyAsync(
+            a => a.ApplicantUserId == userId && a.Status != ApplicationStatuses.Draft, ct);
 
     /// <summary>
     /// BUG-057 — one count per service the trainer delivers; the definition of

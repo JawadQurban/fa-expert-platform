@@ -312,11 +312,14 @@ export default function PortalHomePage() {
   return (
     <Section aria-labelledby={TITLE_ID}>
       {/*
-        ⚠️ Only ever renders for a trainer whose role came from the Academy
-        and who has no Expert Hub file — it decides that itself, from the
-        profile. Everybody else gets nothing at all.
+        ⚠️ Only ever opens when the server says the data is owed (BUG-072):
+        a trainer whose role came from the Academy, with no Expert Hub file
+        and no submitted application. Everybody else gets nothing at all.
       */}
-      <CompleteProfilePrompt />
+      <CompleteProfilePrompt
+        required={home.profileCompletionRequired}
+        userId={session?.userId ?? home.displayName}
+      />
 
       <Container>
         <div className={styles.page}>

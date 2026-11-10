@@ -72,6 +72,12 @@ export interface PortalHomeDto {
    * computes one. A service with nothing delivered is a real `0`.
    */
   readonly services: HomeServiceCounts;
+  /**
+   * BUG-072 (J-01, P-264) — whether to ask «أكمل بيانات ملفك». True only for a
+   * trainer (the role granted from the Academy's record) with no Expert Hub
+   * trainer file who has never submitted an application; decided server-side.
+   */
+  readonly profileCompletionRequired: boolean;
 }
 
 /**
