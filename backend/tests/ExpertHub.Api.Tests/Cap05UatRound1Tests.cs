@@ -10,6 +10,68 @@ namespace ExpertHub.Api.Tests;
 public sealed partial class Cap05Tests
 {
     /// <summary>
+    /// UAT `BUG-074` — a candidate offered THIS request before carries how that
+    /// offer ended (declined / expired unanswered), on every list the page
+    /// shows beside their name: the engine's ranking, its exclusions and the
+    /// manual search, request- and slot-scoped alike.
+    /// </summary>
+    [Fact]
+    public async Task A_candidate_offered_this_request_before_carries_how_that_offer_ended()
+    {
+        using var staff = await SignInAsync("cap05-bug074-staff", "موظف", RoleCode.Manager);
+        using var centre = await SignInAsync("cap05-bug074-centre", "منسق المركز", RoleCode.CentreCoordinator);
+        using var trainers = await SeedTrainersAsync(3);
+        var requestId = await CreateRequestAsync(centre);
+        var eligible = await ApprovePoolAsync(staff, centre, requestId, trainers);
+
+        // The first declines; the second lets the offer lapse. The third was
+        // rejected at the pool and never offered anything.
+        await PostAsync(trainers.Clients[eligible[0]],
+            $"/api/v1/me/assignment-offers/{await CurrentOfferIdAsync(staff, requestId)}/response",
+            new { response = "reject" });
+        var secondOfferId = Guid.Parse(await CurrentOfferIdAsync(staff, requestId));
+        var now = DateTime.UtcNow;
+        await SetResponseDueAsync(secondOfferId, now);
+        Assert.Equal(1, await SweepAsync(now));
+
+        static Dictionary<string, string?> PreviousOffers(JsonElement list) =>
+            list.EnumerateArray().ToDictionary(
+                c => c.GetProperty("trainerId").GetString()!,
+                c => c.GetProperty("previousOffer").GetString());
+
+        foreach (var runPath in new[]
+        {
+            $"/api/v1/internal/assignment-requests/{requestId}/matching/run",
+            $"/api/v1/internal/assignment-requests/{requestId}/slots/1/matching/run",
+        })
+        {
+            var run = await PostAsync(staff, runPath, null);
+            var ranked = PreviousOffers(run.GetProperty("ranked"));
+            Assert.Equal("rejected", ranked[eligible[0]]);
+            Assert.Equal("expired", ranked[eligible[1]]);
+            Assert.Null(ranked[eligible[2]]);
+            // The suspended trainer was never offered: excluded, with no history.
+            Assert.All(PreviousOffers(run.GetProperty("excluded")).Values, Assert.Null);
+        }
+
+        // The manual search says the same beside the name it finds.
+        var name = await TrainerNameAsync(eligible[0]);
+        var search = await GetAsync(staff,
+            $"/api/v1/internal/assignment-requests/{requestId}/matching/candidates?q={Uri.EscapeDataString(name)}");
+        Assert.Equal("rejected", PreviousOffers(search.GetProperty("ranked"))[eligible[0]]);
+    }
+
+    private async Task<string> TrainerNameAsync(string trainerId)
+    {
+        await using var db = _database.CreateContext();
+        return await (
+            from profile in db.TrainerProfiles
+            join user in db.Users on profile.UserId equals user.UserId
+            where profile.TrainerId == Guid.Parse(trainerId)
+            select user.FullNameAr).SingleAsync();
+    }
+
+    /// <summary>
     /// UAT `BUG-079` — «برنامج تدريبي خاص» and «ورشة عمل» take EITHER the
     /// prospectus OR a written request description; neither is refused, and
     /// every other type still needs the document.

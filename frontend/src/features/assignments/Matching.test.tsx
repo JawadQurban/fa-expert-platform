@@ -242,6 +242,52 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     expect(getAssignmentsContent('en').matching.priceLabel).toBe('Agreement details');
   });
 
+  it('UAT BUG-074: someone offered this request before says how it ended, beside their name', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    setAssignmentServiceForTesting({
+      ...provider,
+      runMatching: async (requestId) => {
+        const result = await provider.runMatching(requestId);
+        if (!result.ok) {
+          return result;
+        }
+        const [declined, lapsed, ...rest] = result.value.ranked;
+        const [excludedFirst, ...excludedRest] = result.value.excluded;
+        return {
+          ok: true,
+          value: {
+            ...result.value,
+            ranked: [
+              { ...declined, previousOffer: 'rejected' as const },
+              { ...lapsed, previousOffer: 'expired' as const },
+              ...rest,
+            ],
+            excluded: [{ ...excludedFirst, previousOffer: 'rejected' as const }, ...excludedRest],
+          },
+        };
+      },
+    });
+    seedExpertHubSession(['internal']);
+    const { user } = renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    await screen.findByRole('heading', { level: 1, name: copy.heading });
+    await user.click(screen.getByRole('button', { name: copy.runEngine }));
+    await screen.findByText(/نسخة مبدئية/);
+
+    expect(copy.previousOffer.rejected).toBe('سبق ترشيحه — رفض العرض');
+    expect(copy.previousOffer.expired).toBe('سبق ترشيحه — انتهاء المدة دون رد');
+    const rows = screen.getAllByRole('listitem');
+    const rowOf = (text: string) => rows.filter((row) => within(row).queryByText(text) != null);
+    // On the ranked row of each, beside the name — not only at the foot.
+    expect(rowOf(copy.previousOffer.rejected).length).toBe(2); // ranked + excluded
+    expect(rowOf(copy.previousOffer.expired)).toHaveLength(1);
+    // Nobody else is flagged.
+    expect(screen.getAllByText(copy.previousOffer.rejected)).toHaveLength(2);
+    expect(getAssignmentsContent('en').matching.previousOffer.expired).toBe(
+      'Nominated before — the offer expired unanswered'
+    );
+    await expectNoA11yViolations(document.body);
+  });
+
   /* ── F4 — the requesting party ─────────────────────────────────────────── */
 
   it('J-17/F4/AC-1: each candidate is decided individually — there is no group verdict', async () => {

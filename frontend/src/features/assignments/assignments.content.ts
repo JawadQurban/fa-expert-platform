@@ -1,7 +1,11 @@
 import type { Locale } from '@/types';
 import { getMyApplicationsContent } from '../applications/myApplications.content';
 import type { AssignmentRequestStatus, AssignmentServiceType } from './assignment.types';
-import type { MatchExclusionReason, WeightedCriterionId } from './matching.types';
+import type {
+  MatchExclusionReason,
+  CandidatePreviousOffer,
+  WeightedCriterionId,
+} from './matching.types';
 import type { RankOrderLabels } from './rankOrder';
 import type {
   CentreRequestType,
@@ -244,6 +248,8 @@ export interface AssignmentsContent {
     readonly sendPool: string;
     readonly sendNote: string;
     readonly priceLabel: string;
+    /** UAT `BUG-074` — beside the name of someone offered this request before. */
+    readonly previousOffer: Readonly<Record<CandidatePreviousOffer, string>>;
     readonly priceUnavailable: string;
     readonly priceSource: (reference: string) => string;
     readonly identityCardLink: string;
@@ -530,6 +536,10 @@ const ar: AssignmentsContent = {
     sendPool: 'إرسال القائمة إلى الجهة الطالبة',
     sendNote: 'تُرسل القائمة دفعة واحدة، ولا يُرسل المرشحون فرادى.',
     priceLabel: 'تفاصيل الاتفاقية',
+    previousOffer: {
+      rejected: 'سبق ترشيحه — رفض العرض',
+      expired: 'سبق ترشيحه — انتهاء المدة دون رد',
+    },
     priceUnavailable: 'لا يوجد سعر لهذا النمط في اتفاقيته.',
     priceSource: (reference) => `المصدر: الاتفاقية ${reference}`,
     identityCardLink: 'عرض البطاقة التعريفية',
@@ -821,6 +831,10 @@ const en: AssignmentsContent = {
     sendPool: 'Send the list to the requesting party',
     sendNote: 'The list is sent as one batch; candidates are never sent one at a time.',
     priceLabel: 'Agreement details',
+    previousOffer: {
+      rejected: 'Nominated before — declined the offer',
+      expired: 'Nominated before — the offer expired unanswered',
+    },
     priceUnavailable: 'No price for this delivery mode in their agreement.',
     priceSource: (reference) => `Source: agreement ${reference}`,
     identityCardLink: 'View the identity card',

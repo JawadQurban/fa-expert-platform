@@ -356,6 +356,17 @@ export default function AssignmentMatchingPage() {
       : `${formatNumber(value, locale)} ${candidate.price.currency}`;
   };
 
+  /**
+   * UAT `BUG-074` — someone offered THIS request before says how it ended,
+   * beside their name, on every list — not only in the slot history below.
+   */
+  const previousOfferTag = (outcome: MatchCandidateDto['previousOffer']) =>
+    outcome == null ? null : (
+      <Tag variant="information" size="xs">
+        {copy.previousOffer[outcome]}
+      </Tag>
+    );
+
   /** Price, its source and the identity card — the same block on every row. */
   const renderPrice = (candidate: MatchCandidateDto) => (
     <div className={styles.price}>
@@ -409,6 +420,7 @@ export default function AssignmentMatchingPage() {
                     })
               }`}
             </span>
+            {previousOfferTag(candidate.previousOffer)}
           </span>
         </div>
         {/* F1/AC-3 — the breakdown behind the rank. */}
@@ -497,6 +509,7 @@ export default function AssignmentMatchingPage() {
                           onChange={() => toggle(candidate.trainerId)}
                         />
                         <span className={styles.tags}>
+                          {previousOfferTag(candidate.previousOffer)}
                           {candidate.reasons.map((reason) => (
                             <Tag key={reason} variant="error" size="xs">
                               {copy.exclusionReasons[reason]}
@@ -682,6 +695,7 @@ export default function AssignmentMatchingPage() {
                             <span className={styles.whoName}>{candidate.name}</span>
                           </span>
                           <span className={styles.tags}>
+                            {previousOfferTag(candidate.previousOffer)}
                             {candidate.reasons.map((reason) => (
                               <Tag key={reason} variant="error" size="xs">
                                 {copy.exclusionReasons[reason]}

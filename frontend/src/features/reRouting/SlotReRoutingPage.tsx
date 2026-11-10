@@ -628,8 +628,10 @@ export default function SlotReRoutingPage() {
                                     })
                               }`}
                             </span>
-                            {/* F2/AC-3 — flagged, never filtered. */}
-                            {refusedIds.has(candidate.trainerId) && (
+                            {/* F2/AC-3 — flagged, never filtered. UAT `BUG-074` —
+                                with how their offer on this request ended. */}
+                            {(candidate.previousOffer != null ||
+                              refusedIds.has(candidate.trainerId)) && (
                               <Tag
                                 variant="information"
                                 size="xs"
@@ -642,7 +644,9 @@ export default function SlotReRoutingPage() {
                                   />
                                 }
                               >
-                                {content.returningCandidate}
+                                {candidate.previousOffer != null
+                                  ? content.previousOffer[candidate.previousOffer]
+                                  : content.returningCandidate}
                               </Tag>
                             )}
                           </span>
@@ -707,6 +711,11 @@ export default function SlotReRoutingPage() {
                         <span className={styles.rowText}>{candidate.name}</span>
                       </span>
                       <span className={styles.tags}>
+                        {candidate.previousOffer != null && (
+                          <Tag variant="information" size="xs">
+                            {content.previousOffer[candidate.previousOffer]}
+                          </Tag>
+                        )}
                         {candidate.reasons.map((reason) => (
                           <Tag key={reason} variant="error" size="xs">
                             {content.exclusionReasons[reason]}
