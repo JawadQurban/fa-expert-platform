@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EmptyState, Loading } from '@ds/composite';
+import { Alert, EmptyState, ErrorState, Loading } from '@ds/composite';
 import { Button, Icon, Tag, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../app/router/paths';
@@ -8,7 +8,6 @@ import { getSubmissionsContent } from './submissions.content';
 import { SUBMISSION_STATUS, type SubmissionDto } from './submission.types';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import { describeLoadFailure } from '../../shared/errors/loadFailure';
-import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
@@ -93,37 +92,31 @@ export default function SubmissionQueuePage() {
     body: content.errors.loadBody,
   });
 
-  if (phase === 'error') {
-    return (
-      <PageLoadError
-        title={failure.title}
-        body={failure.body}
-        onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
-    );
-  }
-
   return (
     <WorkspacePage labelledBy="eh-submission-queue-title">
       <PageHead
+        tone="brand"
         titleId="eh-submission-queue-title"
         title={copy.queueTitle}
         lead={copy.queueIntro}
       />
 
-      <Panel
-        flush={items.length > 0}
-        toolbar={
-          /* Open item 1 — no SLA exists for either path, and the absence is
-             stated rather than left to look like an oversight. */
-          <Typography as="p" variant="text-xs" color="muted">
-            {copy.noSlaNote}
-          </Typography>
-        }
-      >
-        {items.length === 0 ? (
+      {/* Open item 1 — no SLA exists for either path, and the absence is
+          stated rather than left to look like an oversight. */}
+      <Alert tone="warning" surface="tinted" role="note">
+        {copy.noSlaNote}
+      </Alert>
+
+      <Panel flush={phase === 'ready' && items.length > 0}>
+        {phase === 'error' ? (
+          // The page keeps its hero and note; only the list failed to arrive.
+          <ErrorState
+            title={failure.title}
+            description={failure.body}
+            onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+            retryLabel={content.errors.retry}
+          />
+        ) : items.length === 0 ? (
           <EmptyState
             icon={<Icon name="note-01" size="featured" tone="neutral" decorative />}
             title={copy.emptyTitle}
@@ -131,42 +124,66 @@ export default function SubmissionQueuePage() {
           />
         ) : (
           <ul className={styles.queue}>
-            {items.map((submission) => (
-              <li key={submission.submissionId} className={styles.queueRow}>
-                <div className={styles.queueMeta}>
-                  {/* `BUG-049` — which programme / request this upload is for. */}
-                  <Typography as="span" variant="text-sm" weight="bold">
-                    <bdi>
-                      {content.belongsTo(submission.programName, submission.requestReference)}
-                    </bdi>
-                  </Typography>
-                  <Typography as="span" variant="text-sm">
-                    <bdi>{copy.submittedBy(submission.trainerName)}</bdi>
-                  </Typography>
-                  {submission.rounds.length > 0 && (
-                    <Typography as="span" variant="text-xs" color="muted">
-                      <bdi>{submission.rounds[submission.rounds.length - 1].fileName}</bdi>
+            {items.map((submission) => {
+              const latest =
+                submission.rounds.length > 0
+                  ? submission.rounds[submission.rounds.length - 1]
+                  : null;
+              // `P-395` — the row shows the file, the uploader and the kind only;
+              // what the upload belongs to (`BUG-049`) is on the review page.
+              // It still names a row that has no file yet.
+              const belongsTo = content.belongsTo(
+                submission.programName,
+                submission.requestReference
+              );
+              return (
+                <li key={submission.submissionId} className={styles.queueRow}>
+                  <FileTypeTile fileName={latest?.fileName ?? null} />
+                  <div className={styles.queueMeta}>
+                    <Typography as="span" variant="text-sm" weight="bold">
+                      <bdi>{latest?.fileName ?? belongsTo}</bdi>
                     </Typography>
-                  )}
-                </div>
-                <div className={styles.actions}>
-                  {/* Which of the two paths — visible before it matters. */}
-                  <Tag variant="neutral" size="sm">
-                    {content.kinds[submission.kind]}
-                  </Tag>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    href={expertHubPaths.internalSubmission(submission.submissionId)}
-                  >
-                    {copy.openAction}
-                  </Button>
-                </div>
-              </li>
-            ))}
+                    <Typography as="span" variant="text-xs" color="muted">
+                      <bdi>{copy.submittedBy(submission.trainerName)}</bdi>
+                    </Typography>
+                  </div>
+                  <div className={styles.actions}>
+                    {/* Which of the two paths — visible before it matters. */}
+                    <Tag
+                      variant={submission.kind === 'service-content' ? 'neutral' : 'information'}
+                      size="sm"
+                    >
+                      {content.kinds[submission.kind]}
+                    </Tag>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      href={expertHubPaths.internalSubmission(submission.submissionId)}
+                    >
+                      {copy.openAction}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Panel>
     </WorkspacePage>
+  );
+}
+
+/**
+ * The file's type at a glance (`.v2-ftile`): its extension, read from the
+ * name. Decorative — the name beside it says the same thing in full.
+ */
+function FileTypeTile({ fileName }: { readonly fileName: string | null }) {
+  const dot = fileName?.lastIndexOf('.') ?? -1;
+  const extension = fileName != null && dot > 0 ? fileName.slice(dot + 1).toUpperCase() : '';
+  return (
+    <span className={styles.fileTile} aria-hidden="true">
+      <Icon name="note-01" size="sm" tone="inherit" decorative />
+      {extension !== '' && <span className={styles.fileExt}>{extension}</span>}
+    </span>
   );
 }

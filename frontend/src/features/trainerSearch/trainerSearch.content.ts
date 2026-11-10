@@ -7,6 +7,10 @@ import {
 import { getAgreementLifecycleContent } from '../agreementLifecycle/agreementLifecycle.content';
 import type { TrainerFileStatus } from './trainerSearch.types';
 import { arNumber } from '../../shared/formatting';
+import { expertHubPaths } from '../../app/router/paths';
+import type { SectionTab } from '../../shared/workspace/SectionTabs';
+import { getSpeakersContent } from '../speakers/speakers.content';
+import { getBioReviewContent } from './bioReview.content';
 
 /**
  * EH-INT-07 / EH-INT-08 (Trainer Search & Unified Profile) copy — Arabic
@@ -29,6 +33,8 @@ export interface TrainerSearchContent {
   readonly description: string;
   /** J-15 scope — this is oversight, not candidate selection (that is J-17). */
   readonly scopeNote: string;
+  /** Names the area navigation: database, speakers, bios. */
+  readonly sectionNavLabel: string;
   readonly resultsLabel: string;
   readonly resultsCount: (count: number) => string;
   /** J-04 — both counts, when speaker rows follow the trainers. */
@@ -75,6 +81,10 @@ export interface TrainerSearchContent {
     readonly documentTitle: (name: string) => string;
     readonly breadcrumbLabel: string;
     readonly breadcrumbSearch: string;
+    /** `P-395` — the tab strip's name and the two tabs that are not a card heading. */
+    readonly tabsLabel: string;
+    readonly overviewTab: string;
+    readonly documentsTab: string;
     readonly personalHeading: string;
     readonly applicationHeading: string;
     readonly applicationDescription: string;
@@ -101,6 +111,10 @@ export interface TrainerSearchContent {
     readonly agreementHeading: string;
     readonly agreementNone: string;
     readonly agreementTerm: (start: string, end: string) => string;
+    /** The agreement card's three tiles. */
+    readonly agreementReferenceLabel: string;
+    readonly agreementStatusLabel: string;
+    readonly agreementTermLabel: string;
     /** RUN-025 / `F-0411` — the manual file-status control. */
     readonly fileStatusControl: {
       readonly heading: string;
@@ -146,6 +160,9 @@ export interface TrainerSearchContent {
     readonly missingSource: string;
     readonly missingList: (fields: string) => string;
     readonly export: string;
+    /** `P-395` — the hero button that opens the card's dialog, and its close. */
+    readonly open: string;
+    readonly close: string;
     /** BUG-051 / `P-387` — the card could not be turned into a PDF. */
     readonly exportFailed: string;
   };
@@ -171,6 +188,7 @@ const ar: TrainerSearchContent = {
   description: 'ابحث في قاعدة المدربين المعتمدين واستعرض الملف الشامل لكل مدرب.',
   scopeNote:
     'هذه الشاشة للاستعراض والمتابعة. ترشيح المدربين لارتباط أو فعالية محدّدة يتم في مسار الإسناد، لا من هنا.',
+  sectionNavLabel: 'أقسام قاعدة المدربين',
   resultsLabel: 'نتائج البحث',
   resultsCount: (count) => (count === 1 ? 'مدرب واحد' : `${arNumber(count)} مدربًا`),
   resultsWithSpeakers: (trainers, speakers) => `${trainers}، ${speakers}`,
@@ -216,6 +234,9 @@ const ar: TrainerSearchContent = {
     documentTitle: (name) => `${name} — الملف الشامل`,
     breadcrumbLabel: 'مسار التنقل',
     breadcrumbSearch: 'قاعدة المدربين',
+    tabsLabel: 'ملف المدرب',
+    overviewTab: 'نظرة عامة',
+    documentsTab: 'المستندات',
     personalHeading: 'البيانات الشخصية',
     applicationHeading: 'بيانات الطلب المعتمد',
     applicationDescription: 'كل ما اعتُمد عليه المدرب، قسمًا قسمًا.',
@@ -240,6 +261,9 @@ const ar: TrainerSearchContent = {
     agreementHeading: 'الاتفاقية',
     agreementNone: 'لا توجد اتفاقية مرتبطة.',
     agreementTerm: (start, end) => `من ${start} إلى ${end}`,
+    agreementReferenceLabel: 'رقم الاتفاقية',
+    agreementStatusLabel: 'الحالة',
+    agreementTermLabel: 'المدة',
     fileStatusControl: {
       heading: 'ضبط حالة الملف',
       description:
@@ -282,6 +306,8 @@ const ar: TrainerSearchContent = {
     missingSource: 'لا يوجد مصدر لهذا الحقل في ملف المدرب حتى الآن.',
     missingList: (fields) => `حقول بلا مصدر في النظام: ${fields}.`,
     export: 'تصدير البطاقة (PDF)',
+    open: 'البطاقة التعريفية',
+    close: 'إغلاق',
     exportFailed: 'تعذّر تصدير البطاقة كملف PDF. حاول مجددًا.',
   },
 
@@ -306,6 +332,7 @@ const en: TrainerSearchContent = {
   description: 'Search the accredited trainer base and review each trainer’s unified profile.',
   scopeNote:
     'This screen is for browsing and monitoring. Sourcing trainers for a specific assignment or event happens in the assignment flow, not here.',
+  sectionNavLabel: 'Trainer database sections',
   resultsLabel: 'Search results',
   resultsCount: (count) => (count === 1 ? '1 trainer' : `${count} trainers`),
   resultsWithSpeakers: (trainers, speakers) => `${trainers}, ${speakers}`,
@@ -351,6 +378,9 @@ const en: TrainerSearchContent = {
     documentTitle: (name) => `${name} — unified profile`,
     breadcrumbLabel: 'Breadcrumb',
     breadcrumbSearch: 'Trainer database',
+    tabsLabel: 'Trainer profile',
+    overviewTab: 'Overview',
+    documentsTab: 'Documents',
     personalHeading: 'Personal details',
     applicationHeading: 'Approved application data',
     applicationDescription: 'Everything the trainer was accredited on, section by section.',
@@ -375,6 +405,9 @@ const en: TrainerSearchContent = {
     agreementHeading: 'Agreement',
     agreementNone: 'No linked agreement.',
     agreementTerm: (start, end) => `${start} to ${end}`,
+    agreementReferenceLabel: 'Agreement number',
+    agreementStatusLabel: 'Status',
+    agreementTermLabel: 'Term',
     fileStatusControl: {
       heading: 'Set the file status',
       description:
@@ -418,6 +451,8 @@ const en: TrainerSearchContent = {
     missingSource: 'There is no source for this field in the trainer profile yet.',
     missingList: (fields) => `Fields with no source in the system: ${fields}.`,
     export: 'Export the card (PDF)',
+    open: 'Identity card',
+    close: 'Close',
     exportFailed: 'The card could not be exported as a PDF. Try again.',
   },
 
@@ -440,4 +475,32 @@ const CONTENT: Record<Locale, TrainerSearchContent> = { ar, en };
 
 export function getTrainerSearchContent(locale: Locale): TrainerSearchContent {
   return CONTENT[locale] ?? CONTENT.ar;
+}
+
+/**
+ * The three screens of the trainer area — the database, the speaker records and
+ * the bio review — as `SectionTabs` entries, so every one of them names its
+ * siblings with the same words. `bioCount` is the pending-bio badge (`P-395`):
+ * the bio review page passes its own list's length, the other two the count
+ * endpoint's answer (`usePendingBioCount`).
+ */
+export function getTrainerAreaTabs(locale: Locale, bioCount?: number): readonly SectionTab[] {
+  return [
+    {
+      id: 'trainers',
+      href: expertHubPaths.internalTrainers,
+      label: getTrainerSearchContent(locale).title,
+    },
+    {
+      id: 'speakers',
+      href: expertHubPaths.internalSpeakers,
+      label: getSpeakersContent(locale).openLink,
+    },
+    {
+      id: 'bios',
+      href: expertHubPaths.internalTrainerBios,
+      label: getBioReviewContent(locale).openLink,
+      count: bioCount,
+    },
+  ];
 }

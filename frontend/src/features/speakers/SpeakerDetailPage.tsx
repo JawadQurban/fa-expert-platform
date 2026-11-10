@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { Alert, EmptyState, Loading, Table } from '@ds/composite';
+import { Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
 import { Button, Icon, Tag, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -15,6 +16,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { RecordHead } from '../../shared/workspace/RecordHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import {
   SPEAKER_EMAIL_PENDING_FAST,
   speakerNameAr,
@@ -43,6 +45,9 @@ import styles from './SpeakerDetailPage.module.css';
  */
 
 type Phase = 'loading' | 'error' | 'not-found' | 'ready';
+
+/** The speaker-data tiles: Arabic name, English name, title. */
+const FACT_ICONS: readonly IconName[] = ['co-present', 'co-present', 'presentation-podium'];
 
 /** What the form passes on arrival after a save, so this page can confirm it. */
 export interface SpeakerSavedState {
@@ -153,6 +158,13 @@ export default function SpeakerDetailPage() {
         onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         size="prose"
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
+        breadcrumbs={
+          <Breadcrumbs
+            items={[{ label: copy.breadcrumbList, href: expertHubPaths.internalSpeakers }]}
+            label={copy.breadcrumbLabel}
+          />
+        }
         action={
           <Button variant="secondary" size="md" href={expertHubPaths.internalSpeakers}>
             {content.errors.backToList}
@@ -198,7 +210,9 @@ export default function SpeakerDetailPage() {
   ];
 
   return (
-    <WorkspacePage labelledBy="eh-speaker-title">
+    // The brand record hero is a region named by the `<h1>`; the page takes
+    // its document title, so the two regions do not share one name.
+    <WorkspacePage label={copy.documentTitle(displayName)}>
       <Breadcrumbs
         items={[
           { label: copy.breadcrumbList, href: expertHubPaths.internalSpeakers },
@@ -207,27 +221,38 @@ export default function SpeakerDetailPage() {
         label={copy.breadcrumbLabel}
       />
 
+      {/* The save that brought the reader here, confirmed before the record. */}
+      {isSavedState(saved) && (
+        <div className={styles.banner} role="status">
+          <IconTile icon="task-done-01" tone="success" />
+          <p className={styles.bannerText}>
+            {saved.speakerSaved === 'created' ? content.success.created : content.success.updated}
+          </p>
+        </div>
+      )}
+
       <RecordHead
+        tone="brand"
         titleId="eh-speaker-title"
         title={displayName}
         person={displayName}
         personImage={speaker.photoUrl == null ? undefined : apiUrl(speaker.photoUrl)}
         meta={[
-          speaker.title == null ? undefined : <bdi>{speaker.title}</bdi>,
           copy.createdOn(formatDate(speaker.createdAt, locale)),
           speaker.updatedAt !== speaker.createdAt
             ? copy.updatedOn(formatDate(speaker.updatedAt, locale))
             : undefined,
         ]}
         tags={
-          <Tag variant="information" size="sm">
+          <Tag variant="onColor" size="sm">
             {content.speakerTag}
           </Tag>
         }
         actions={
           <Button
-            variant="secondary"
+            variant="primary"
             size="md"
+            onColor
             href={expertHubPaths.internalSpeakerEdit(speaker.speakerId)}
             iconStart={<Icon name="note-edit" size="sm" decorative />}
           >
@@ -236,86 +261,85 @@ export default function SpeakerDetailPage() {
         }
       />
 
-      {isSavedState(saved) && (
-        <Alert tone="success" surface="tinted" role="status">
-          {saved.speakerSaved === 'created' ? content.success.created : content.success.updated}
-        </Alert>
-      )}
+      <Panel title={copy.namesHeading} titleId="eh-speaker-names" icon="co-present">
+        <dl className={styles.tiles}>
+          {facts.map(([label, value], index) => (
+            <div key={label} className={styles.tile}>
+              <IconTile icon={FACT_ICONS[index] ?? 'note-01'} />
+              <dt className={styles.term}>{label}</dt>
+              <dd className={styles.value}>
+                {value == null ? (
+                  <Typography as="span" variant="text-sm" color="muted">
+                    {copy.notRecorded}
+                  </Typography>
+                ) : (
+                  <bdi>{value}</bdi>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
 
       <div className={styles.grid}>
-        <div className={styles.column}>
-          <Panel title={copy.namesHeading} titleId="eh-speaker-names">
-            <dl className={styles.facts}>
-              {facts.map(([label, value]) => (
-                <div key={label} className={styles.fact}>
-                  <dt className={styles.term}>{label}</dt>
-                  <dd className={styles.value}>
-                    {value == null ? (
-                      <Typography as="span" variant="text-sm" color="muted">
-                        {copy.notRecorded}
-                      </Typography>
-                    ) : (
-                      <bdi>{value}</bdi>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
+        <Panel title={copy.bioHeading} titleId="eh-speaker-bio" icon="note-01">
+          {speaker.bio == null ? (
+            <Typography as="p" variant="text-sm" color="muted">
+              {copy.bioEmpty}
+            </Typography>
+          ) : (
+            <Typography as="p" variant="text-md" className={styles.bio}>
+              {speaker.bio}
+            </Typography>
+          )}
+        </Panel>
 
-          <Panel title={copy.bioHeading} titleId="eh-speaker-bio">
-            {speaker.bio == null ? (
-              <Typography as="p" variant="text-sm" color="muted">
-                {copy.bioEmpty}
-              </Typography>
-            ) : (
-              <Typography as="p" variant="text-md" className={styles.bio}>
-                {speaker.bio}
-              </Typography>
-            )}
-          </Panel>
-        </div>
-
-        <div className={styles.column}>
-          {/* Owner ruling (2026-10-13) — from FAST, never typed here. */}
-          <Panel title={copy.contactHeading} titleId="eh-speaker-contact">
-            <dl className={styles.facts}>
-              <div className={styles.fact}>
-                <dt className={styles.term}>{copy.emailLabel}</dt>
-                <dd className={styles.value}>{emailValue}</dd>
-              </div>
-            </dl>
-          </Panel>
-
-          {/* F3 — deferred until FAST links speakers to events. */}
-          <Panel
-            title={copy.historyHeading}
-            titleId="eh-speaker-history"
-            flush={speaker.history.available && speaker.history.items.length > 0}
-          >
-            {!speaker.history.available ? (
-              <EmptyState
-                icon={<Icon name="presentation-online" size="featured" tone="primary" decorative />}
-                title={copy.historyPendingTitle}
-                description={copy.historyPendingBody}
-              />
-            ) : speaker.history.items.length === 0 ? (
-              <Typography as="p" variant="text-sm" color="muted">
-                {copy.historyEmpty}
-              </Typography>
-            ) : (
-              <Table
-                columns={historyColumns}
-                rows={[...speaker.history.items]}
-                getRowId={(row) => `${row.eventName}-${row.date}`}
-                caption={copy.historyLabel}
-                captionHidden
-                density="compact"
-              />
-            )}
-          </Panel>
-        </div>
+        {/* Owner ruling (2026-10-13) — from FAST, never typed here. */}
+        <Panel title={copy.contactHeading} titleId="eh-speaker-contact" icon="notification-bubble">
+          <dl className={styles.facts}>
+            <div className={styles.fact}>
+              <dt className={styles.term}>{copy.emailLabel}</dt>
+              <dd className={styles.value}>{emailValue}</dd>
+            </div>
+          </dl>
+        </Panel>
       </div>
+
+      {/* F3 — deferred until FAST links speakers to events. */}
+      <Panel
+        title={copy.historyHeading}
+        titleId="eh-speaker-history"
+        icon="presentation-podium"
+        flush={speaker.history.available && speaker.history.items.length > 0}
+      >
+        {!speaker.history.available ? (
+          // "Will appear", never "none" — a dashed placeholder row, not an empty state.
+          <div className={styles.pending}>
+            <IconTile icon="presentation-online" tone="info" />
+            <div className={styles.pendingText}>
+              <Typography as="p" variant="text-sm" weight="bold">
+                {copy.historyPendingTitle}
+              </Typography>
+              <Typography as="p" variant="text-sm" color="muted">
+                {copy.historyPendingBody}
+              </Typography>
+            </div>
+          </div>
+        ) : speaker.history.items.length === 0 ? (
+          <Typography as="p" variant="text-sm" color="muted">
+            {copy.historyEmpty}
+          </Typography>
+        ) : (
+          <Table
+            columns={historyColumns}
+            rows={[...speaker.history.items]}
+            getRowId={(row) => `${row.eventName}-${row.date}`}
+            caption={copy.historyLabel}
+            captionHidden
+            density="compact"
+          />
+        )}
+      </Panel>
     </WorkspacePage>
   );
 }

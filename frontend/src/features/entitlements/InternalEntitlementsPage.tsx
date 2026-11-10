@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, EmptyState, ErrorState, Loading, Table } from '@ds/composite';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyState, ErrorState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
-import { Button, Checkbox, Icon, Tag, TextInput, Typography } from '@ds/primitives';
+import { Avatar, Button, Icon, Switch, Tag, TextInput, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { localized } from '../../shared/types/localizedText';
 import { getEntitlementService } from './entitlementService';
@@ -10,6 +10,8 @@ import {
   DEFAULT_ENTITLEMENT_QUERY,
   hasActiveEntitlementQuery,
   isVisibleToTrainer,
+  LINKAGE_STEPS,
+  type LinkageStep,
   type EntitlementQuery,
   type StaffEntitlementDto,
 } from './entitlement.types';
@@ -19,6 +21,7 @@ import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
 import styles from './EntitlementsPage.module.css';
+import ownStyles from './InternalEntitlementsPage.module.css';
 import { dateFormatter, numberFormatter } from '../../shared/formatting';
 
 /**
@@ -37,9 +40,20 @@ import { dateFormatter, numberFormatter } from '../../shared/formatting';
  *
  * Read-only throughout: `BR-0601` consumes every value from ERP, and the service
  * has no write operation for this page to reach.
+ *
+ * `P-395` (the redesign, owner's ruling): no ERP source note and no page-level
+ * "hidden" alert. Each hidden record says it itself — «هذا السجل مخفي عن
+ * المدرب», why, and what is missing — under its linkage chain. The design draws
+ * that as a full-width sub-row; the DS `Table` has none (gap G13), so the note
+ * sits in the linkage cell, the widest the table allows.
  */
 
 type Phase = 'loading' | 'error' | 'ready';
+
+/** The hops a record still lacks — none once its linkage is complete. */
+function missingLinksOf(row: StaffEntitlementDto): readonly LinkageStep[] {
+  return row.linkage === 'complete' ? [] : row.missingLinks;
+}
 
 export default function InternalEntitlementsPage() {
   const { locale } = useLocale();
@@ -93,23 +107,38 @@ export default function InternalEntitlementsPage() {
     year: 'numeric',
   });
 
+  /** A hop of the chain not linked yet — «غير مربوط», quietly. */
+  const notSet = <span className={styles.notSet}>{content.notLinkedYet}</span>;
+
+  // Column order: who, what for, the two references, then the money and the chain.
   const columns: Array<TableColumn<StaffEntitlementDto>> = [
     {
       key: 'trainer',
       header: content.columns.trainer,
-      render: (row) => <bdi>{row.trainerName}</bdi>,
+      render: (row) => (
+        <span className={styles.who}>
+          <Avatar name={row.trainerName} size="sm" decorative />
+          <bdi>{row.trainerName}</bdi>
+        </span>
+      ),
     },
     {
       key: 'program',
       header: content.columns.program,
       render: (row) =>
-        row.programName == null ? (
-          <Typography as="span" variant="text-sm" color="muted">
-            {content.notLinkedYet}
-          </Typography>
-        ) : (
-          <bdi>{localized(row.programName, locale)}</bdi>
-        ),
+        row.programName == null ? notSet : <bdi>{localized(row.programName, locale)}</bdi>,
+    },
+    {
+      key: 'purchaseOrder',
+      header: content.columns.purchaseOrder,
+      render: (row) =>
+        row.purchaseOrderNumber == null ? notSet : <bdi>{row.purchaseOrderNumber}</bdi>,
+    },
+    {
+      key: 'agreement',
+      header: content.columns.agreement,
+      render: (row) =>
+        row.agreementReference == null ? notSet : <bdi>{row.agreementReference}</bdi>,
     },
     {
       key: 'status',
@@ -124,66 +153,83 @@ export default function InternalEntitlementsPage() {
       key: 'amount',
       header: content.columns.amount,
       render: (row) => (
-        <bdi>{content.amountValue(money.format(row.amount.value), row.amount.currency)}</bdi>
+        <bdi className={styles.amount}>
+          {content.amountValue(money.format(row.amount.value), row.amount.currency)}
+        </bdi>
       ),
     },
     {
       key: 'date',
       header: content.columns.date,
       render: (row) =>
-        row.disbursementDate == null
-          ? content.noDate
-          : dates.format(new Date(row.disbursementDate)),
-    },
-    {
-      key: 'purchaseOrder',
-      header: content.columns.purchaseOrder,
-      render: (row) =>
-        row.purchaseOrderNumber == null ? (
-          <Typography as="span" variant="text-sm" color="muted">
-            {content.notLinkedYet}
-          </Typography>
+        row.disbursementDate == null ? (
+          <span className={styles.notSet}>{content.noDate}</span>
         ) : (
-          <bdi>{row.purchaseOrderNumber}</bdi>
+          dates.format(new Date(row.disbursementDate))
         ),
     },
     {
-      key: 'agreement',
-      header: content.columns.agreement,
-      render: (row) =>
-        row.agreementReference == null ? (
-          <Typography as="span" variant="text-sm" color="muted">
-            {content.notLinkedYet}
-          </Typography>
-        ) : (
-          <bdi>{row.agreementReference}</bdi>
-        ),
-    },
-    {
-      // `BR-0603` — the column that answers the support call.
+      // `BR-0603` — the column that answers the support call: the chain
+      // PO → agreement → programme, each hop linked or missing. The state is
+      // carried by the glyph and by text, never by the tint alone.
       key: 'linkage',
       header: content.columns.linkage,
-      render: (row) =>
-        isVisibleToTrainer(row) ? (
-          <Tag variant="success" size="sm">
-            {content.linkageSteps.programme}
-          </Tag>
-        ) : (
-          <span className={styles.missing}>
-            <Tag variant="warning" size="sm">
-              {copy.missingLabel}
-            </Tag>
-            {row.missingLinks.map((step) => (
-              <Tag key={step} variant="error" size="xs">
-                {content.linkageSteps[step]}
-              </Tag>
-            ))}
+      render: (row) => (
+        <>
+          <span className={styles.chain}>
+            {LINKAGE_STEPS.map((step, index) => {
+              const missing = missingLinksOf(row).includes(step);
+              return (
+                <Fragment key={step}>
+                  {index > 0 && (
+                    // Points along the reading direction (decorative).
+                    <span className={styles.chainSeparator} aria-hidden="true">
+                      {locale === 'ar' ? '←' : '→'}
+                    </span>
+                  )}
+                  <span className={styles.chainStep} data-state={missing ? 'missing' : 'ok'}>
+                    <Icon
+                      name={missing ? 'cancel-circle' : 'task-done-01'}
+                      size="sm"
+                      tone="inherit"
+                      decorative
+                    />
+                    {missing && (
+                      <span className="fads-visually-hidden">{`${copy.missingLabel}: `}</span>
+                    )}
+                    {content.linkageSteps[step]}
+                  </span>
+                </Fragment>
+              );
+            })}
           </span>
-        ),
+          {/* `BR-0603` — said on the record itself, where the support call needs it. */}
+          {!isVisibleToTrainer(row) && (
+            <div className={ownStyles.hiddenNote}>
+              <Typography as="p" variant="text-xs" weight="bold" className={ownStyles.hiddenTitle}>
+                <Icon name="alert-circle" size="sm" tone="inherit" decorative />
+                {copy.hiddenTitle}
+              </Typography>
+              <Typography as="p" variant="text-xs" color="muted">
+                {copy.hiddenBody}
+              </Typography>
+              <Typography
+                as="p"
+                variant="text-xs"
+                weight="semibold"
+                className={ownStyles.hiddenMissing}
+              >
+                {`${copy.missingLabel}: ${missingLinksOf(row)
+                  .map((step) => content.linkageSteps[step])
+                  .join(locale === 'ar' ? '، ' : ', ')}`}
+              </Typography>
+            </div>
+          )}
+        </>
+      ),
     },
   ];
 
-  const hidden = rows.filter((row) => !isVisibleToTrainer(row)).length;
   const hasRows = phase === 'ready' && rows.length > 0;
 
   // A denial is not a load failure: `P-190`'s gate answers 403 with the
@@ -197,23 +243,11 @@ export default function InternalEntitlementsPage() {
   return (
     <WorkspacePage labelledBy="eh-internal-entitlements-title">
       <PageHead
+        tone="brand"
         titleId="eh-internal-entitlements-title"
         title={copy.title}
         lead={copy.intro}
-        summary={hasRows ? copy.resultsCount(rows.length) : undefined}
       />
-
-      {/* `BR-0601` — every value is ERP's; the register only reads it. */}
-      <Alert tone="info" surface="tinted" role="note">
-        {content.mine.sourceNote}
-      </Alert>
-
-      {/* `BR-0603` explained where staff will need it — the support answer. */}
-      {hidden > 0 && (
-        <Alert tone="warning" surface="tinted" role="note" title={copy.hiddenTitle}>
-          {copy.hiddenBody}
-        </Alert>
-      )}
 
       <Panel
         flush={hasRows}
@@ -226,10 +260,10 @@ export default function InternalEntitlementsPage() {
               value={query.trainer}
               onChange={(event) => setQuery({ ...query, trainer: event.target.value })}
             />
-            <Checkbox
+            <Switch
               label={copy.onlyIncompleteLabel}
               checked={query.onlyIncomplete}
-              onChange={(event) => setQuery({ ...query, onlyIncomplete: event.target.checked })}
+              onCheckedChange={(checked) => setQuery({ ...query, onlyIncomplete: checked })}
             />
             {hasActiveEntitlementQuery(query) && (
               <Button
@@ -239,6 +273,12 @@ export default function InternalEntitlementsPage() {
               >
                 {copy.clear}
               </Button>
+            )}
+            {/* The count, moved from the page head to the end of the toolbar. */}
+            {hasRows && (
+              <p className={styles.toolbarCount} role="status">
+                {copy.resultsCount(rows.length)}
+              </p>
             )}
           </div>
         }

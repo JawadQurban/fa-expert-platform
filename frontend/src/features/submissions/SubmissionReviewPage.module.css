@@ -1,5 +1,7 @@
 /* EH-INT-10 material & content review + queue — layout-only, token-only (DC-04/DC-23). */
 
+/* ── The queue ─────────────────────────────────────────────────────────── */
+
 .queue {
   display: flex;
   flex-direction: column;
@@ -8,15 +10,15 @@
   list-style: none;
 }
 
-/* One submission per ruled row, meeting the queue card's edges (Option B `.rows`). */
+/* One submission per ruled row (`.v2-qrow`): type tile, file and uploader,
+   the path, and the way in. */
 .queueRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--fads-sys-space-inline-md);
-  padding-block: var(--fads-ref-space-3);
-  padding-inline: var(--fads-sys-space-inset-md);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
   border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
@@ -26,9 +28,31 @@
 
 .queueMeta {
   display: flex;
+  flex: 1 1 14rem;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   min-inline-size: 0;
+}
+
+/* The file's type: a document glyph over its extension (`.v2-ftile`). */
+.fileTile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  flex: 0 0 auto;
+  inline-size: var(--fads-ref-space-9);
+  block-size: var(--fads-ref-space-9);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+}
+
+.fileExt {
+  font-size: var(--fads-sys-typography-text-2xs);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-2xs);
 }
 
 .actions {
@@ -36,4 +60,101 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+/* ── The review ────────────────────────────────────────────────────────── */
+
+/* A decision's outcome, above the rounds (`.v2-banner2`). */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.bannerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.bannerText > * {
+  margin: 0;
+}
+
+/* Rounds in the main column, the decision in a side card. The decision comes
+   first in the DOM (it is the point of the page) and is placed in the end
+   column explicitly, not reordered. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: var(--fads-sys-space-stack-md);
+  align-items: start;
+}
+
+.main {
+  grid-column: 1;
+  grid-row: 1;
+  min-inline-size: 0;
+}
+
+.side {
+  grid-column: 2;
+  grid-row: 1;
+  min-inline-size: 0;
+}
+
+@media (min-width: 60.0625rem) {
+  .side {
+    position: sticky;
+    inset-block-start: var(--fads-ref-space-5);
+  }
+}
+
+@media (max-width: 60rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main,
+  .side {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+.flat {
+  margin: 0;
+}
+
+/* The two decisions as stacked, full-width options. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-2);
+}
+
+/* The sync status at the foot of the rounds card (`.v2-syncbar`). */
+.syncBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
+.syncText {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.syncTitle {
+  margin: 0;
 }

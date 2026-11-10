@@ -12,9 +12,15 @@ import { formatDate as formatLocaleDate } from '../../shared/formatting';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { SectionTabs } from '../../shared/workspace/SectionTabs';
+import {
+  getTrainerAreaTabs,
+  getTrainerSearchContent,
+} from '../trainerSearch/trainerSearch.content';
 import { speakerDisplayName, type SpeakerListDto, type SpeakerSummaryDto } from './speaker.types';
 import { getSpeakerService } from './speakerService';
 import { getSpeakersContent } from './speakers.content';
+import { usePendingBioCount } from '../trainerSearch/usePendingBioCount';
 import styles from './SpeakersPage.module.css';
 
 /**
@@ -40,6 +46,7 @@ function formatDate(iso: string, locale: Locale): string {
 
 export default function SpeakersPage() {
   const { locale } = useLocale();
+  const pendingBios = usePendingBioCount();
   const content = useMemo(() => getSpeakersContent(locale), [locale]);
   const copy = content.list;
 
@@ -102,7 +109,9 @@ export default function SpeakersPage() {
               size="sm"
               decorative
             />
-            <Link href={expertHubPaths.internalSpeaker(row.speakerId)}>{name}</Link>
+            <Link href={expertHubPaths.internalSpeaker(row.speakerId)} className={styles.name}>
+              {name}
+            </Link>
           </span>
         );
       },
@@ -133,10 +142,11 @@ export default function SpeakersPage() {
     body: content.errors.loadBody,
   });
 
-  const addButton = (variant: 'primary' | 'secondary') => (
+  const addButton = (variant: 'primary' | 'secondary', onBrand = false) => (
     <Button
       variant={variant}
       size="md"
+      onColor={onBrand}
       href={expertHubPaths.internalSpeakerNew}
       iconStart={<Icon name="add-circle" size="sm" decorative />}
     >
@@ -144,29 +154,49 @@ export default function SpeakersPage() {
     </Button>
   );
 
+  // An empty record offers "add" in its own empty state; the hero does not
+  // repeat it beside the one action the page is asking for.
+  const emptyRecord = error == null && result != null && rows.length === 0 && !searching;
+
   return (
     <WorkspacePage labelledBy="eh-speakers-title">
       <PageHead
+        tone="brand"
         titleId="eh-speakers-title"
         title={copy.title}
         lead={copy.description}
-        summary={hasRows && result != null ? copy.resultsCount(result.totalCount) : undefined}
-        actions={addButton('primary')}
+        actions={emptyRecord ? undefined : addButton('primary', true)}
+      />
+
+      <SectionTabs
+        label={getTrainerSearchContent(locale).sectionNavLabel}
+        current="speakers"
+        tabs={getTrainerAreaTabs(locale, pendingBios)}
       />
 
       <Panel
         flush={hasRows}
         toolbar={
-          /* Owner ruling — name and title only, one box. */
-          <div className={styles.search} role="search" aria-label={copy.search.regionLabel}>
-            <TextInput
-              label={copy.search.label}
-              placeholder={copy.search.placeholder}
-              type="search"
-              value={search}
-              onChange={(event) => updateSearch(event.target.value)}
-            />
-          </div>
+          emptyRecord ? undefined : (
+            <div className={styles.toolbar}>
+              {/* Owner ruling — name and title only, one box. */}
+              <div className={styles.search} role="search" aria-label={copy.search.regionLabel}>
+                <TextInput
+                  label={copy.search.label}
+                  iconStart={<Icon name="search-01" size="sm" decorative />}
+                  placeholder={copy.search.placeholder}
+                  type="search"
+                  value={search}
+                  onChange={(event) => updateSearch(event.target.value)}
+                />
+              </div>
+              {hasRows && result != null && (
+                <p className={styles.count} role="status">
+                  {copy.resultsCount(result.totalCount)}
+                </p>
+              )}
+            </div>
+          )
         }
         footer={
           hasRows && result != null && result.pageCount > 1 ? (

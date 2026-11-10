@@ -32,7 +32,11 @@ async function renderList() {
 async function renderAgreement(id: string) {
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalAgreement(id));
-  await screen.findByRole('heading', { level: 1, name: content.detail.heading });
+  // The hero names the agreement: «الاتفاقية {reference}».
+  await screen.findByRole('heading', {
+    level: 1,
+    name: (name) => name.startsWith(`${content.detail.heading} `),
+  });
   return result;
 }
 
@@ -81,6 +85,48 @@ describe('EH-INT-06 — Agreement Lifecycle (J-12)', () => {
     ).toBeInTheDocument();
     // 11 whole days from the fixed mock clock (2026-08-20T09:00Z) to 2026-09-01.
     expect(within(table).getByText(content.daysRemaining(11))).toBeInTheDocument();
+  });
+
+  it('P-395: every row with an end date shows its days remaining or overdue — a suspended one too', async () => {
+    await renderList();
+    const table = await screen.findByRole('table', { name: content.resultsLabel });
+    // agr-004 (suspended, ends 2027-02-01) has no milestone yet; F1 showed no
+    // count for it, the redesign does: 164 whole days from the mock clock.
+    const suspended = within(table).getByText('أ. ريم القحطاني').closest('tr') as HTMLElement;
+    expect(within(suspended).getByText(content.daysRemaining(164))).toBeInTheDocument();
+    // agr-003 lapsed on 2026-07-01: 51 days overdue (floor of -50.4).
+    expect(within(table).getByText(content.daysOverdue(51))).toBeInTheDocument();
+  });
+
+  it('P-395: no day count is invented — not for a row without an end date, nor for an ended agreement', async () => {
+    const base = createMockAgreementLifecycleProvider({ latencyMs: 0 });
+    setAgreementLifecycleServiceForTesting({
+      ...base,
+      async listAgreements(filters) {
+        const result = await base.listAgreements(filters);
+        if (!result.ok) {
+          return result;
+        }
+        const [first, second, ...rest] = result.value.items;
+        return {
+          ok: true,
+          value: {
+            ...result.value,
+            items: [
+              { ...first, endsAt: '', daysToExpiry: 0, expiryMilestone: { kind: 'none' } },
+              { ...second, status: 'ended', expiryMilestone: { kind: 'none' } },
+              ...rest,
+            ],
+          },
+        };
+      },
+    });
+    await renderList();
+    const table = await screen.findByRole('table', { name: content.resultsLabel });
+    const rows = within(table).getAllByRole('row').slice(1);
+    const dayCount = /(يتبقّى|مضى)/;
+    expect(within(rows[0]).queryByText(dayCount)).not.toBeInTheDocument();
+    expect(within(rows[1]).queryByText(dayCount)).not.toBeInTheDocument();
   });
 
   it('filters by status and by expiry milestone', async () => {
@@ -235,7 +281,7 @@ describe('EH-INT-06 — Agreement Lifecycle (J-12)', () => {
     const { user } = await renderAgreement(SUSPENDED);
     // Scoped to the history list: several of these labels also name a dialog.
     const history = () =>
-      screen.getByText(content.detail.historyHeading).closest('div') as HTMLElement;
+      screen.getByText(content.detail.historyHeading).closest('section') as HTMLElement;
     expect(
       within(history()).getByText(content.detail.historyKinds.suspended, { exact: false })
     ).toBeInTheDocument();
@@ -277,7 +323,11 @@ describe('EH-INT-06 — Agreement Lifecycle (J-12)', () => {
     await screen.findByRole('heading', { level: 1, name: content.template.heading });
     await user.clear(screen.getByLabelText(content.template.bodyLabel, { exact: false }));
     await user.click(screen.getByRole('button', { name: content.template.save }));
-    expect(await screen.findByText(content.template.errors['body-required'])).toBeInTheDocument();
+    // Said twice by design: in the linked summary, and on the field itself.
+    expect(await screen.findAllByText(content.template.errors['body-required'])).not.toHaveLength(
+      0
+    );
+    expect(screen.queryByText(content.template.saved)).not.toBeInTheDocument();
   });
 
   it('J-12/F4/AC-2: the template links its services and says the structure supports more', async () => {

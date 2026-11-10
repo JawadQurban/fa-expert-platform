@@ -17,6 +17,7 @@ namespace ExpertHub.Api.Profiles;
  *   POST v1/me/profile/bio/draft-from-cv                   the trainer, own record
  *   POST v1/me/profile/bio                                 the trainer, own record
  *   GET  v1/internal/trainer-bios                          F-0401
+ *   GET  v1/internal/trainer-bios/count                    F-0401 (P-395 tab badge)
  *   POST v1/internal/trainers/{trainerId}/bio/decision     F-0401
  *
  * The flow, in the owner's words: the AI drafts it from the CV, the trainer
@@ -48,6 +49,12 @@ internal sealed record BioDecisionInputWire(string? Decision, string? Note, int 
 internal sealed record PendingBioWire(
     string TrainerId, string TrainerName, string Draft, string? DraftSource,
     string? Published, string? SubmittedAt, int Revision);
+
+/// <summary>
+/// How many bios wait for review — the trainer area's tab badge (`P-395`), so the
+/// trainer and speaker pages need not download every draft to count them.
+/// </summary>
+internal sealed record PendingBioCountWire(int Count);
 
 /// <summary>The short bio's endpoints.</summary>
 public static class TrainerBioEndpoints
@@ -183,6 +190,11 @@ public static class TrainerBioEndpoints
         staff.MapGet("/trainer-bios", async (ExpertHubDbContext db, CancellationToken ct) =>
             Results.Ok(await PendingAsync(db, ct)))
             .WithName("PendingBios")
+            .RequireFeature("F-0401");
+
+        staff.MapGet("/trainer-bios/count", async (ExpertHubDbContext db, CancellationToken ct) =>
+            Results.Ok(new PendingBioCountWire(await PendingQuery(db).CountAsync(ct))))
+            .WithName("PendingBioCount")
             .RequireFeature("F-0401");
 
         staff.MapPost("/trainers/{trainerId}/bio/decision", async (
@@ -322,24 +334,35 @@ public static class TrainerBioEndpoints
                 .SetProperty(b => b.UpdatedAt, now), ct) == 1;
     }
 
+    /// <summary>The bios waiting for review, with their trainer's name — one
+    /// definition for the list and its count, so the badge never disagrees.</summary>
+    private static IQueryable<PendingBioRow> PendingQuery(ExpertHubDbContext db) =>
+        from bio in db.TrainerBios.AsNoTracking()
+        join profile in db.TrainerProfiles on bio.TrainerId equals profile.TrainerId
+        join user in db.Users on profile.UserId equals user.UserId
+        where bio.Status == TrainerBioStatuses.PendingReview
+        select new PendingBioRow { Bio = bio, FullNameAr = user.FullNameAr };
+
+    // A member-init shape, not a positional record: EF Core can order and count
+    // through it, which it cannot through a constructor call.
+    private sealed class PendingBioRow
+    {
+        public required TrainerBio Bio { get; init; }
+        public required string FullNameAr { get; init; }
+    }
+
     private static async Task<List<PendingBioWire>> PendingAsync(
         ExpertHubDbContext db, CancellationToken ct)
     {
-        var rows = await (
-            from bio in db.TrainerBios
-            join profile in db.TrainerProfiles on bio.TrainerId equals profile.TrainerId
-            join user in db.Users on profile.UserId equals user.UserId
-            where bio.Status == TrainerBioStatuses.PendingReview
-            orderby bio.SubmittedAt
-            select new { bio, user.FullNameAr }).AsNoTracking().ToListAsync(ct);
+        var rows = await PendingQuery(db).OrderBy(r => r.Bio.SubmittedAt).ToListAsync(ct);
         return [.. rows.Select(r => new PendingBioWire(
-            r.bio.TrainerId.ToString(),
+            r.Bio.TrainerId.ToString(),
             r.FullNameAr,
-            r.bio.Draft ?? string.Empty,
-            r.bio.DraftSource,
-            r.bio.Published,
-            r.bio.SubmittedAt is { } at ? ApplicationEndpoints.Iso(at) : null,
-            r.bio.Revision))];
+            r.Bio.Draft ?? string.Empty,
+            r.Bio.DraftSource,
+            r.Bio.Published,
+            r.Bio.SubmittedAt is { } at ? ApplicationEndpoints.Iso(at) : null,
+            r.Bio.Revision))];
     }
 
     private static async Task<(TrainerProfile Profile, AppUser User)?> OwnProfileAsync(

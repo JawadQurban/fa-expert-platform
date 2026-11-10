@@ -270,6 +270,14 @@ export function createMockTrainerSearchProvider(
       return { ok: true, value: [...pendingBios] };
     },
 
+    async getPendingBioCount() {
+      await delay(latencyMs);
+      if (failWith != null) {
+        return { ok: false, error: failWith };
+      }
+      return { ok: true, value: { count: pendingBios.length } };
+    },
+
     async decideBio(trainerId: string, decision: BioDecision, note: string, revision: number) {
       await delay(latencyMs);
       if (failWith != null) {

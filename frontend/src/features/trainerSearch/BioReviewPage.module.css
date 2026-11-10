@@ -1,26 +1,131 @@
 /* Short bio review — layout-only, token-only (DC-04/DC-23). */
 
+/* The outcome of a decision, above the card (`.v2-banner2`). */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.bannerText {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-md);
+}
+
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+/* One bio: who · the texts · the decision (`.v2-bio2`), ruled apart. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.5fr) auto;
+  align-items: start;
+  gap: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
+.row:last-child {
+  border-block-end: 0;
+}
+
+@media (max-width: 56rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.who {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+  min-inline-size: 0;
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.name,
+.date {
+  margin: 0;
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-3);
+  min-inline-size: 0;
+}
+
+/* The text under review, in a tinted box. */
+.draft {
+  margin: 0;
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-50);
+}
+
+/* The text it would replace, in a dashed box. */
 .published {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  padding-inline-start: var(--fads-sys-space-inline-md);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
+  gap: var(--fads-ref-space-1);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.published > * {
+  margin: 0;
+}
+
+/* Approve over return, stacked. */
+.decide {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--fads-ref-space-2);
+}
+
+/* The reason, inline in the row — spans the texts and decision columns. */
+/* The return dialog's body (`P-395`): the trainer chip, then the reason. */
+.returnForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-3);
+}
+
+/* The trainer chip (`.v2-chip`): avatar, name, the text's source. */
+.chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--fads-ref-space-2);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
 .actions {

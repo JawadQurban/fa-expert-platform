@@ -971,6 +971,9 @@ public sealed class Cap04Tests
 
         var queued = (await GetAsync(staff, "/api/v1/internal/trainer-bios")).EnumerateArray().Single();
         Assert.Equal(first, queued.GetProperty("draft").GetString());
+        // P-395 — the tab badge counts the same queue the list shows.
+        Assert.Equal(1, (await GetAsync(staff, "/api/v1/internal/trainer-bios/count"))
+            .GetProperty("count").GetInt32());
         var seen = queued.GetProperty("revision").GetInt32();
         await PostAsync(staff, $"/api/v1/internal/trainers/{trainerId}/bio/decision",
             new { decision = "approve", note = "", revision = seen });
@@ -980,6 +983,8 @@ public sealed class Cap04Tests
         Assert.Equal(first,
             (await GetAsync(staff, $"/api/v1/internal/trainers/{trainerId}")).GetProperty("bio").GetString());
         Assert.Empty((await GetAsync(staff, "/api/v1/internal/trainer-bios")).EnumerateArray());
+        Assert.Equal(0, (await GetAsync(staff, "/api/v1/internal/trainer-bios/count"))
+            .GetProperty("count").GetInt32());
 
         // An edit after approval goes back to review, and the public page keeps
         // the approved text meanwhile — never the unapproved edit.
@@ -1028,6 +1033,8 @@ public sealed class Cap04Tests
         // The trainer is not a reviewer — not even of their own bio.
         Assert.Equal(HttpStatusCode.Forbidden,
             (await trainer.GetAsync("/api/v1/internal/trainer-bios")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await trainer.GetAsync("/api/v1/internal/trainer-bios/count")).StatusCode);
 
         var bio = (await PostAsync(trainer, "/api/v1/me/profile/bio", new { text = "نبذة.", revision = 0 }))
             .GetProperty("bio");

@@ -1,19 +1,6 @@
-/* EH-INT-08 unified trainer profile — layout-only, token-only (DC-04/DC-23). */
-
-/* AC-1 — "one screen". Two columns side by side rather than tabs, so the whole
-   picture is visible at once; they stack on narrow viewports. */
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--fads-sys-space-stack-md);
-  align-items: start;
-}
-
-@media (max-width: 64rem) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
+/* EH-INT-08 unified trainer profile — layout-only, token-only (DC-04/DC-23).
+   AC-1 — "one screen": the redesign's tabs are applied as one stack of cards
+   in the tab order, so the whole picture stays visible at once. */
 
 .column {
   display: flex;
@@ -22,36 +9,109 @@
   min-inline-size: 0;
 }
 
-/* Label over value, two to a row (Option B prototype `.fg` / `.ff`). */
-.facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
+/* Hero figures (`.v2-dstats.is-sm`) on the brand surface. */
+.heroStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-2);
   margin: 0;
 }
 
-.fact {
+.heroStat {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
+  flex-direction: column-reverse;
+  gap: 0;
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-divider-color-alpha-white);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-tag-oncolor-bg);
+}
+
+.heroStat dt {
+  color: var(--fads-ref-primary-100);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.heroStat dd {
+  margin: 0;
+  color: var(--fads-sys-color-text-inverse);
+  font-size: var(--fads-sys-typography-text-lg);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-lg);
+}
+
+.bio {
+  margin: 0;
+}
+
+/* Icon tiles, label over value (`.v2-tiles2`). */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--fads-ref-space-3);
+  margin: 0;
+}
+
+.tiles[data-columns='3'] {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--fads-ref-space-3);
+  align-items: center;
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.tile > :first-child {
+  grid-row: 1 / span 2;
 }
 
 .term {
   color: var(--fads-sys-color-text-muted);
   font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
 }
 
 .value {
   margin: 0;
   font-size: var(--fads-sys-typography-text-sm);
   font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
   overflow-wrap: anywhere;
 }
 
-.tagBlock {
+/* Label beside its chips, ruled rows (`.v2-srowlist`). */
+.chipRows {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
+  margin: 0;
+}
+
+.chipRow {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.chipRow dd {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .chipRow {
+    grid-template-columns: 1fr;
+  }
 }
 
 .tags {
@@ -63,23 +123,54 @@
   list-style: none;
 }
 
-.list {
+/* The file-status card: a help line, then select, reason and save in a row. */
+.help {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.statusRow {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr) auto;
+  align-items: end;
+  gap: var(--fads-ref-space-3);
+}
+
+@media (max-width: 48rem) {
+  .statusRow {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .statusRow > * {
+    inline-size: 100%;
+  }
+
+  .statusRow > button {
+    inline-size: auto;
+  }
+}
+
+/* The record with the Academy: a year badge, the name, the role (`.v2-tl`). */
+.record {
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--fads-sys-typography-text-sm);
 }
 
-/* Ruled rows (Option B `.rows`). */
 .recordRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
-  padding-block: var(--fads-sys-space-stack-sm);
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
   border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
@@ -87,12 +178,147 @@
   border-block-end: 0;
 }
 
-.rating,
-.agreementRow {
+.year {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--fads-ref-space-9);
+  padding-block: var(--fads-ref-space-1);
+  padding-inline: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-sm);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.recordName {
+  flex: 1 1 12rem;
+}
+
+/* Evaluation: the big score on one side, the per-programme list on the other. */
+.rating {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+  gap: var(--fads-ref-space-5);
+  align-items: start;
+}
+
+@media (max-width: 48rem) {
+  .rating {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ratingScore {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+}
+
+.bigScore {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-display-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-lg);
+}
+
+.programScores {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.programRow {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-2);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.programRow:last-child {
+  border-block-end: 0;
+}
+
+.programScore {
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+/* Documents: attachments and bank data side by side. */
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-sys-space-stack-md);
+  align-items: start;
+}
+
+.split[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 64rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bank {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-ref-space-3);
+  margin: 0;
+}
+
+/* The IBAN leads, as one highlighted block (flat brand surface — gap G19). */
+.iban {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding: var(--fads-ref-space-4);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.iban dt {
+  color: var(--fads-ref-primary-100);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.iban dd {
+  margin: 0;
+  font-size: var(--fads-sys-typography-text-lg);
+  font-weight: var(--fads-ref-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.bankTile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+@media (max-width: 40rem) {
+  .bank {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* J-15 scope, as a quiet closing note (`.v2-snote`). */
+.scopeNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
   font-size: var(--fads-sys-typography-text-sm);
-  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Loading } from '@ds/composite';
-import { Button, Checkbox, Select, Tag, Textarea, TextInput, Typography } from '@ds/primitives';
+import { Alert, Loading, Table } from '@ds/composite';
+import type { TableColumn } from '@ds/composite';
+import { Button, Checkbox, Select, Tag, Textarea, TextInput } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -20,6 +21,11 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
+import {
+  ApplicationErrorSummary,
+  type ErrorSummaryItem,
+} from '../applications/components/ApplicationErrorSummary';
 import styles from './AgreementTemplatePage.module.css';
 import { formatDate as formatLocaleDate } from '../../shared/formatting';
 
@@ -45,6 +51,10 @@ import { formatDate as formatLocaleDate } from '../../shared/formatting';
 type Phase = 'loading' | 'error' | 'ready';
 
 const FIELD_TYPES = ['date', 'text', 'number'] as const;
+
+/** Where the error summary's links land: the body, and a merge-field row. */
+const BODY_TARGET = 'eh-template-body';
+const fieldTarget = (id: string) => `eh-template-field-${id}`;
 
 function formatDate(iso: string, locale: Locale): string {
   return formatLocaleDate(new Date(iso), locale, {
@@ -150,13 +160,102 @@ export default function AgreementTemplatePage() {
     );
   }
 
+  /** One merge field changed in place; any edit clears the "saved" banner. */
+  const updateField = (index: number, next: TemplateFieldDefinitionDto) => {
+    const all = [...fields];
+    all[index] = next;
+    setFields(all);
+    setSaved(false);
+  };
+
+  // The rule `validateTemplate` applies, read back per row so each empty name
+  // is marked where it is — the validation itself is unchanged.
+  const labelMissing = (field: TemplateFieldDefinitionDto) =>
+    issues.includes('field-label-required') && field.label.ar.trim() === '';
+  const firstMissing = fields.find(labelMissing);
+
+  const summaryItems: ErrorSummaryItem[] = [
+    ...(issues.includes('body-required')
+      ? [{ targetId: BODY_TARGET, message: copy.errors['body-required'] }]
+      : []),
+    ...(firstMissing != null
+      ? [
+          {
+            targetId: fieldTarget(firstMissing.id),
+            message: copy.errors['field-label-required'],
+          },
+        ]
+      : []),
+  ];
+
+  const visuallyHidden = (text: string) => <span className="fads-visually-hidden">{text}</span>;
+
+  const fieldColumns: Array<TableColumn<TemplateFieldDefinitionDto>> = [
+    {
+      key: 'label',
+      header: copy.fieldLabelLabel,
+      render: (field) => {
+        const index = fields.indexOf(field);
+        return (
+          <div id={fieldTarget(field.id)}>
+            <TextInput
+              label={visuallyHidden(copy.fieldLabelLabel)}
+              value={localized(field.label, locale)}
+              onChange={(event) =>
+                updateField(index, {
+                  ...field,
+                  label: { ...field.label, [locale]: event.target.value },
+                })
+              }
+              requiredField
+              errorText={labelMissing(field) ? copy.errors['field-label-required'] : undefined}
+            />
+          </div>
+        );
+      },
+    },
+    {
+      key: 'type',
+      header: copy.fieldTypeLabel,
+      render: (field) => (
+        <Select
+          label={visuallyHidden(copy.fieldTypeLabel)}
+          value={field.type}
+          onValueChange={(value) =>
+            updateField(fields.indexOf(field), {
+              ...field,
+              type: value as TemplateFieldDefinitionDto['type'],
+            })
+          }
+          options={FIELD_TYPES.map((type) => ({
+            value: type,
+            label: copy.types[type],
+          }))}
+        />
+      ),
+    },
+    {
+      key: 'required',
+      header: copy.fieldRequiredLabel,
+      render: (field) => (
+        <Checkbox
+          label={copy.fieldRequiredLabel}
+          checked={field.required}
+          onChange={(event) =>
+            updateField(fields.indexOf(field), { ...field, required: event.target.checked })
+          }
+        />
+      ),
+    },
+  ];
+
   return (
     <WorkspacePage labelledBy="eh-template-title">
       <PageHead
+        tone="brand"
         titleId="eh-template-title"
         title={copy.heading}
         lead={copy.description}
-        summary={copy.lastUpdated(template.updatedByName, formatDate(template.updatedAt, locale))}
         breadcrumbs={
           <Breadcrumbs
             items={[
@@ -169,7 +268,12 @@ export default function AgreementTemplatePage() {
       />
 
       {/* F4/AC-2 — the linked services, and why the link is plural. */}
-      <Panel title={copy.servicesLabel} titleId="eh-template-services">
+      <Panel
+        title={copy.servicesLabel}
+        titleId="eh-template-services"
+        icon="presentation-01"
+        meta={copy.lastUpdated(template.updatedByName, formatDate(template.updatedAt, locale))}
+      >
         <ul className={styles.services}>
           {template.services.map((serviceId) => (
             <li key={serviceId}>
@@ -184,91 +288,61 @@ export default function AgreementTemplatePage() {
         </Alert>
       </Panel>
 
+      <ApplicationErrorSummary title={copy.errorSummaryTitle} items={summaryItems} />
+
       {saved && (
-        <Alert tone="success" surface="tinted" role="status">
-          {copy.saved}
-        </Alert>
+        <div className={styles.banner} role="status">
+          <IconTile icon="task-done-01" tone="success" />
+          <p className={styles.bannerText}>{copy.saved}</p>
+        </div>
       )}
 
-      {/* F4/AC-1 — the fixed legal text. */}
-      <Panel>
-        <Textarea
-          label={copy.bodyLabel}
-          helperText={copy.bodyHint}
-          value={bodyText}
-          onChange={(event) => {
-            setBodyText(event.target.value);
-            setSaved(false);
-          }}
-          rows={12}
-          requiredField
-          errorText={issues.includes('body-required') ? copy.errors['body-required'] : undefined}
-        />
-      </Panel>
+      {/* The fixed text beside the fields merged into it. */}
+      <div className={styles.split}>
+        {/* F4/AC-1 — the fixed legal text. */}
+        {/* Untitled: the field's own label names it, once. */}
+        <Panel>
+          <div id={BODY_TARGET}>
+            <Textarea
+              label={copy.bodyLabel}
+              helperText={copy.bodyHint}
+              value={bodyText}
+              onChange={(event) => {
+                setBodyText(event.target.value);
+                setSaved(false);
+              }}
+              rows={12}
+              requiredField
+              errorText={
+                issues.includes('body-required') ? copy.errors['body-required'] : undefined
+              }
+            />
+          </div>
+        </Panel>
 
-      {/* F4/AC-1 — the structural merge fields (`DM-GAP-16` lives here). */}
-      <Panel title={copy.fieldsHeading} titleId="eh-template-fields">
-        <Typography as="p" variant="text-xs" color="muted">
-          {copy.fieldsDescription}
-        </Typography>
-        {issues.includes('field-label-required') && (
-          <Alert tone="error" surface="tinted" role="alert">
-            {copy.errors['field-label-required']}
-          </Alert>
-        )}
+        {/* F4/AC-1 — the structural merge fields (`DM-GAP-16` lives here). */}
+        <Panel
+          title={copy.fieldsHeading}
+          titleId="eh-template-fields"
+          icon="note-edit"
+          shape="inline"
+        >
+          <Table
+            columns={fieldColumns}
+            rows={fields}
+            getRowId={(field) => field.id}
+            caption={copy.fieldsDescription}
+            density="compact"
+          />
+        </Panel>
+      </div>
 
-        <ul className={styles.fields}>
-          {fields.map((field, index) => (
-            <li key={field.id} className={styles.fieldRow}>
-              <TextInput
-                label={copy.fieldLabelLabel}
-                value={localized(field.label, locale)}
-                onChange={(event) => {
-                  const next = [...fields];
-                  next[index] = {
-                    ...field,
-                    label: { ...field.label, [locale]: event.target.value },
-                  };
-                  setFields(next);
-                  setSaved(false);
-                }}
-                requiredField
-              />
-              <Select
-                label={copy.fieldTypeLabel}
-                value={field.type}
-                onValueChange={(value) => {
-                  const next = [...fields];
-                  next[index] = { ...field, type: value as TemplateFieldDefinitionDto['type'] };
-                  setFields(next);
-                  setSaved(false);
-                }}
-                options={FIELD_TYPES.map((type) => ({
-                  value: type,
-                  label: copy.types[type],
-                }))}
-              />
-              <Checkbox
-                label={copy.fieldRequiredLabel}
-                checked={field.required}
-                onChange={(event) => {
-                  const next = [...fields];
-                  next[index] = { ...field, required: event.target.checked };
-                  setFields(next);
-                  setSaved(false);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      </Panel>
-
-      <div className={styles.actions}>
-        <Button variant="primary" size="md" disabled={busy} onClick={save}>
-          {copy.save}
-        </Button>
+      <div className={styles.footerBar}>
         <Button variant="secondary" size="md" href={expertHubPaths.internalAgreements}>
           {copy.backToList}
+        </Button>
+        <Button variant="primary" size="md" disabled={busy} onClick={save}>
+          {copy.save}
         </Button>
       </div>
     </WorkspacePage>

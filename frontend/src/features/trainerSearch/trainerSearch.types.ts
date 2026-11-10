@@ -220,6 +220,11 @@ export interface TrainerProfileDto {
 export type FileStatusChoice = TrainerFileStatus | 'automatic';
 
 /** `P-331` — one bio waiting for a trainer-management decision. */
+/** `P-395` — `GET v1/internal/trainer-bios/count`: the review queue's size. */
+export interface PendingBioCountDto {
+  readonly count: number;
+}
+
 export interface PendingBioDto {
   readonly trainerId: string;
   readonly trainerName: string;

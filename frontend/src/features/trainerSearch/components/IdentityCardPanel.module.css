@@ -6,13 +6,21 @@
   gap: var(--fads-sys-space-stack-md);
 }
 
+/* The dialog's footer: export, then close (`P-395`). */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+/* The business card's header band: photo and name. */
 .photoRow {
   display: flex;
   align-items: center;
   gap: var(--fads-sys-space-inline-md);
-  padding: var(--fads-sys-space-inset-sm);
+  padding: var(--fads-ref-space-4);
   border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-ref-primary-25);
+  background-color: var(--fads-ref-primary-50);
 }
 
 .rows {
@@ -22,12 +30,24 @@
   margin: 0;
 }
 
+/* A group's subhead, in the brand green over a rule. */
+.groupHead {
+  margin: 0;
+  padding-block-end: var(--fads-ref-space-2);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-200);
+  color: var(--fads-ref-primary-700);
+}
+
 .row {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   padding-block-end: var(--fads-sys-space-stack-sm);
-  border-block-end: 1px solid var(--fads-sys-color-border-default);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.row:last-child {
+  border-block-end: 0;
 }
 
 .term {
@@ -62,8 +82,11 @@
 .card {
   display: flex;
   flex-direction: column;
-  /* The panel body's own rhythm, so the card reads as it did before. */
-  gap: var(--fads-ref-space-3);
+  /* A bordered "business card" inside the dialog (redesign `.v2-idc`). */
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
   background-color: var(--fads-sys-card-bg);
 }
 

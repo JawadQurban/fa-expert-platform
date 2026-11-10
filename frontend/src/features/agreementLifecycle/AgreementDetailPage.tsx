@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Loading } from '@ds/composite';
-import { Button, Tag, Typography } from '@ds/primitives';
+import { Button, Icon, Tag, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -21,6 +23,7 @@ import { apiUrl } from '../../shared/services/apiClient';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { RecordHead } from '../../shared/workspace/RecordHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import styles from './AgreementDetailPage.module.css';
 import { formatDate as formatLocaleDate } from '../../shared/formatting';
 
@@ -153,6 +156,15 @@ export default function AgreementDetailPage() {
         onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         size="prose"
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
+        breadcrumbs={
+          <Breadcrumbs
+            items={[
+              { label: content.detail.breadcrumbList, href: expertHubPaths.internalAgreements },
+            ]}
+            label={content.detail.breadcrumbLabel}
+          />
+        }
         action={
           <Button variant="secondary" size="md" href={expertHubPaths.internalAgreements}>
             {content.errors.backToList}
@@ -162,8 +174,36 @@ export default function AgreementDetailPage() {
     );
   }
 
+  const servicesLine = agreement.services
+    .map((service) => content.services[service])
+    .join(locale === 'ar' ? '، ' : ', ');
+
+  const details: ReadonlyArray<readonly [string, IconName, ReactNode]> = [
+    ['trainer', 'co-present', agreement.trainerName],
+    ['services', 'presentation-01', servicesLine],
+    [
+      'term',
+      'task-daily-01',
+      <bdi key="term">
+        {content.detail.termValue(
+          formatDate(agreement.startsAt, locale),
+          formatDate(agreement.endsAt, locale)
+        )}
+      </bdi>,
+    ],
+    ['renewals', 'git-compare', content.detail.renewalCountValue(agreement.renewalCount)],
+  ];
+  const detailLabel: Readonly<Record<string, string>> = {
+    trainer: content.detail.trainerLabel,
+    services: content.detail.servicesLabel,
+    term: content.detail.termLabel,
+    renewals: content.detail.renewalCountLabel,
+  };
+
   return (
-    <WorkspacePage labelledBy="eh-agreement-title">
+    // The brand record hero is a region named by the `<h1>`; the page takes
+    // its document title, so the two regions do not share one name.
+    <WorkspacePage label={content.detail.documentTitle(agreement.reference)}>
       <Breadcrumbs
         items={[
           { label: content.detail.breadcrumbList, href: expertHubPaths.internalAgreements },
@@ -172,11 +212,28 @@ export default function AgreementDetailPage() {
         label={content.detail.breadcrumbLabel}
       />
 
+      {/* The outcome of an action, above the record it changed. */}
+      {successMessage !== '' && (
+        <div className={styles.banner} role="status">
+          <IconTile icon="task-done-01" tone="success" />
+          <p className={styles.bannerText}>{successMessage}</p>
+        </div>
+      )}
+      {actionFailed && (
+        <Alert tone="error" surface="tinted" role="alert">
+          {content.errors.actionFailed}
+        </Alert>
+      )}
+
       <RecordHead
+        tone="brand"
         titleId="eh-agreement-title"
-        title={content.detail.heading}
+        title={
+          <>
+            {content.detail.heading} <bdi>{agreement.reference}</bdi>
+          </>
+        }
         icon="note-01"
-        meta={[<bdi>{agreement.reference}</bdi>]}
         tags={
           <>
             <Tag variant={STATUS_VARIANT[agreement.status]} size="sm">
@@ -200,99 +257,45 @@ export default function AgreementDetailPage() {
             )}
           </>
         }
-      >
-        <dl className={styles.meta}>
-          <div className={styles.metaItem}>
-            <dt className={styles.metaTerm}>{content.detail.trainerLabel}</dt>
-            <dd className={styles.metaValue}>{agreement.trainerName}</dd>
-          </div>
-          <div className={styles.metaItem}>
-            <dt className={styles.metaTerm}>{content.detail.servicesLabel}</dt>
-            <dd className={styles.metaValue}>
-              {agreement.services
-                .map((service) => content.services[service])
-                .join(locale === 'ar' ? '، ' : ', ')}
-            </dd>
-          </div>
-          <div className={styles.metaItem}>
-            <dt className={styles.metaTerm}>{content.detail.termLabel}</dt>
-            <dd className={styles.metaValue}>
-              <bdi>
-                {content.detail.termValue(
-                  formatDate(agreement.startsAt, locale),
-                  formatDate(agreement.endsAt, locale)
-                )}
-              </bdi>
-            </dd>
-          </div>
-          <div className={styles.metaItem}>
-            <dt className={styles.metaTerm}>{content.detail.renewalCountLabel}</dt>
-            <dd className={styles.metaValue}>
-              {content.detail.renewalCountValue(agreement.renewalCount)}
-            </dd>
-          </div>
-        </dl>
-
-        {/* BUG-001 — the file staff uploaded at J-10; a note only when none was. */}
-        {agreement.documentUrl == null ? (
-          <Typography as="p" variant="text-xs" color="muted">
-            {content.detail.documentUnavailable}
-          </Typography>
-        ) : (
-          <div>
+        meta={[
+          `${content.detail.trainerLabel}: ${agreement.trainerName}`,
+          `${content.detail.servicesLabel}: ${servicesLine}`,
+        ]}
+        actions={
+          // BUG-001 — the file staff uploaded at J-10; a note only when none was.
+          agreement.documentUrl == null ? (
+            <Typography as="p" variant="text-xs" className={styles.heroNote}>
+              {content.detail.documentUnavailable}
+            </Typography>
+          ) : (
             <Button
-              variant="secondary"
-              size="sm"
+              variant="primary"
+              size="md"
+              onColor
               href={apiUrl(agreement.documentUrl)}
               target="_blank"
               rel="noreferrer"
+              iconStart={<Icon name="note-01" size="sm" decorative />}
             >
               {content.detail.openDocument}
             </Button>
-          </div>
-        )}
-      </RecordHead>
-
-      {successMessage !== '' && (
-        <Alert tone="success" surface="tinted" role="status">
-          {successMessage}
-        </Alert>
-      )}
-      {actionFailed && (
-        <Alert tone="error" surface="tinted" role="alert">
-          {content.errors.actionFailed}
-        </Alert>
-      )}
+          )
+        }
+      />
 
       <div className={styles.grid}>
         <div className={styles.mainColumn}>
-          {/* The heading sits in the card body with the list it names. */}
-          <Panel>
-            <Typography as="h2" variant="text-md" weight="bold">
-              {content.detail.historyHeading}
-            </Typography>
-            <ol className={styles.history}>
-              {agreement.history.map((entry) => (
-                <li key={entry.id} className={styles.historyRow}>
-                  <span className={styles.historyDot} aria-hidden="true" />
-                  <div className={styles.historyBody}>
-                    <Typography as="p" variant="text-sm" weight="bold">
-                      {content.detail.historyKinds[entry.kind]}
-                      {entry.termYears != null &&
-                        ` — ${content.detail.historyTerm(entry.termYears)}`}
-                    </Typography>
-                    <Typography as="p" variant="text-xs" color="muted">
-                      {content.detail.historyEntry(entry.byName, formatDate(entry.at, locale))}
-                    </Typography>
-                    {entry.note != null && (
-                      <Typography as="p" variant="text-sm">
-                        <bdi>{entry.note}</bdi>
-                      </Typography>
-                    )}
-                  </div>
-                </li>
+          {/* The agreement itself: who, what, how long, how often renewed. */}
+          <Panel title={content.detail.heading} titleId="eh-agreement-details" icon="note-01">
+            <dl className={styles.tiles}>
+              {details.map(([id, icon, value]) => (
+                <div key={id} className={styles.tile}>
+                  <IconTile icon={icon} />
+                  <dt className={styles.metaTerm}>{detailLabel[id]}</dt>
+                  <dd className={styles.metaValue}>{value}</dd>
+                </div>
               ))}
-            </ol>
+            </dl>
           </Panel>
 
           {/* UAT RUN-037 — who signed it, each person's state, and the applicant. */}
@@ -314,7 +317,7 @@ export default function AgreementDetailPage() {
               </Typography>
             )}
             {agreement.signing.applicantSignedAt != null && (
-              <Typography as="p" variant="text-sm">
+              <Typography as="p" variant="text-sm" className={styles.applicant}>
                 <bdi>
                   {content.detail.applicantSigned(
                     agreement.signing.applicantSignatureName ?? agreement.trainerName,
@@ -323,6 +326,35 @@ export default function AgreementDetailPage() {
                 </bdi>
               </Typography>
             )}
+          </Panel>
+
+          <Panel
+            title={content.detail.historyHeading}
+            titleId="eh-agreement-history"
+            icon="task-daily-01"
+          >
+            <ol className={styles.history}>
+              {agreement.history.map((entry) => (
+                <li key={entry.id} className={styles.historyRow}>
+                  <span className={styles.historyDot} aria-hidden="true" />
+                  <div className={styles.historyBody}>
+                    <Typography as="p" variant="text-sm" weight="bold">
+                      {content.detail.historyKinds[entry.kind]}
+                      {entry.termYears != null &&
+                        ` — ${content.detail.historyTerm(entry.termYears)}`}
+                    </Typography>
+                    <Typography as="p" variant="text-xs" color="muted">
+                      {content.detail.historyEntry(entry.byName, formatDate(entry.at, locale))}
+                    </Typography>
+                    {entry.note != null && (
+                      <Typography as="p" variant="text-sm" className={styles.historyNote}>
+                        <bdi>{entry.note}</bdi>
+                      </Typography>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
           </Panel>
         </div>
 

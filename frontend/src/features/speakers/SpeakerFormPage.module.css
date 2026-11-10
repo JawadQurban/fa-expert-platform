@@ -1,10 +1,41 @@
 /* EH-INT-11 speaker form — layout-only, token-only (DC-04/DC-23). */
 
-/* The form's panels stack at the workspace rhythm. */
 .form {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-md);
+}
+
+/* One form card holding four bordered groups (`.v2-fgroup`). */
+.group {
+  display: flex;
+  flex-direction: column;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-sys-color-background-subtle);
+  border-start-start-radius: var(--fads-sys-radius-md);
+  border-start-end-radius: var(--fads-sys-radius-md);
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-md);
+}
+
+.groupBody {
+  padding: var(--fads-ref-space-4);
 }
 
 .stack {
@@ -22,6 +53,17 @@
   gap: var(--fads-sys-space-inline-md);
 }
 
+/* The photo on file, as a file row: the avatar and what it is. */
+.currentPhoto {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
 .photoField {
   display: flex;
   flex: 1 1 18rem;
@@ -37,9 +79,27 @@
   gap: var(--fads-ref-space-3) var(--fads-sys-space-inline-md);
 }
 
-.actions,
-.modalActions {
+/* The warning and its one action on a line, wrapping when narrow. */
+.duplicate {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
+/* Card footer: cancel, then the primary action at the end. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+/* The leave-warning's choices, stacked full width under the centred icon. */
+.modalActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--fads-sys-space-inline-sm);
+  inline-size: 100%;
 }

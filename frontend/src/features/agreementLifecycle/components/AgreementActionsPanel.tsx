@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Modal } from '@ds/composite';
-import { Button, Checkbox, Textarea, Typography } from '@ds/primitives';
+import { Button, Checkbox, Icon, Textarea, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import type { AgreementDetailDto, AgreementLifecycleInput } from '../agreementLifecycle.types';
 import type { AgreementLifecycleContent } from '../agreementLifecycle.content';
 import { Panel } from '../../../shared/workspace/Panel';
@@ -26,6 +27,13 @@ import styles from './AgreementActionsPanel.module.css';
  * here from a role string, since J-26 has no document yet.
  */
 type DialogKind = AgreementLifecycleInput['kind'] | null;
+
+const ACTION_ICON: Readonly<Record<AgreementLifecycleInput['kind'], IconName>> = {
+  renew: 'git-compare',
+  reactivate: 'task-done-01',
+  suspend: 'notification-snooze-01',
+  end: 'cancel-circle',
+};
 
 export function AgreementActionsPanel({
   agreement,
@@ -100,9 +108,13 @@ export function AgreementActionsPanel({
       )}
 
       {available.length === 0 ? (
-        <Typography as="p" variant="text-sm" color="muted">
-          {copy.noneAvailable}
-        </Typography>
+        // A small empty state: nothing to do on this agreement any more.
+        <div className={styles.none}>
+          <Icon name="task-done-02" size="md" tone="neutral" decorative />
+          <Typography as="p" variant="text-sm" color="muted">
+            {copy.noneAvailable}
+          </Typography>
+        </div>
       ) : (
         <div className={styles.actions}>
           {available.map((kind) => (
@@ -110,7 +122,9 @@ export function AgreementActionsPanel({
               key={kind}
               variant={kind === 'renew' || kind === 'reactivate' ? 'primary' : 'secondary'}
               size="md"
+              fullWidth
               disabled={busy}
+              iconStart={<Icon name={ACTION_ICON[kind]} size="sm" decorative />}
               onClick={() => setOpen(kind)}
             >
               {copy.labels[kind]}
@@ -127,13 +141,17 @@ export function AgreementActionsPanel({
         dismissLabel={copy.dismiss}
         footer={dialogFooter('renew', copy.renewDialog.confirm)}
       >
-        <Typography as="p" variant="text-md">
-          {copy.renewDialog.body(agreement.nextTermYears, formatDate(agreement.renewedEndsAt))}
-        </Typography>
+        {/* The new end date, set apart — it is what the renewal produces. */}
+        <div className={styles.highlight}>
+          <Icon name="task-daily-01" size="md" tone="primary" decorative />
+          <Typography as="p" variant="text-md" weight="semibold">
+            {copy.renewDialog.body(agreement.nextTermYears, formatDate(agreement.renewedEndsAt))}
+          </Typography>
+        </div>
         {/* `BR-0302` — say that the length is not a choice anyone made here. */}
-        <Alert tone="info" role="note">
+        <Typography as="p" variant="text-sm" color="muted" role="note" className={styles.help}>
           {copy.renewDialog.termNote(agreement.nextTermYears)}
-        </Alert>
+        </Typography>
         {noteField}
       </Modal>
 
@@ -174,7 +192,7 @@ export function AgreementActionsPanel({
         <Alert tone="warning" role="note">
           {copy.endDialog.warning}
         </Alert>
-        <Typography as="p" variant="text-md">
+        <Typography as="p" variant="text-md" className={styles.help}>
           {copy.endDialog.body}
         </Typography>
         {noteField}
