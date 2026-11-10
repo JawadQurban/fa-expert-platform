@@ -158,7 +158,7 @@ public sealed class ApplicationTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var schema = await response.Content.ReadFromJsonAsync<JsonElement>();
 
-        Assert.Equal("dm-gap-01.2026-10-28", schema.GetProperty("version").GetString());
+        Assert.Equal("dm-gap-01.2026-11-10", schema.GetProperty("version").GetString());
         Assert.Equal(6, schema.GetProperty("sections").GetArrayLength());
         // 60: «القطاع» and «المجال (أخرى)» joined on 2026-10-07 (`P-342`),
         // «التخصص (أخرى)» and «اسم الشهادة (أخرى)» on 2026-10-19 (UAT), and
@@ -395,6 +395,37 @@ public sealed class ApplicationTests
             .Single(f => f.GetProperty("id").GetString() == "specializationDetail")
             .GetProperty("options").EnumerateArray(),
             o => o.GetProperty("value").GetString() == "spec-025");
+    }
+
+    [Fact]
+    public async Task The_university_list_offers_no_footnote_and_its_other_must_be_named()
+    {
+        // BUG-062 — «**عند اختياراخرى تتيح للخبيرأوالمدرب كتابة التخصص» was a
+        // selectable university.
+        var schema = await GetJsonAsync("/api/v1/applications/schema");
+        var definitions = schema.GetProperty("fields").EnumerateArray()
+            .Select(f => ApplicationFormLogic.Parse(f.GetRawText()))
+            .ToList();
+        var universities = definitions.Single(f => f.Id == "universityName").Options!;
+        Assert.Equal(516, universities.Count);
+        Assert.DoesNotContain(universities, o => o.Value == "uni-517" || o.LabelAr!.Contains('*'));
+        Assert.Equal("أخرى", universities.Single(o => o.Value == "uni-516").LabelAr);
+
+        var other = definitions.Single(f => f.Id == "universityNameOther");
+        Assert.True(ApplicationFormLogic.IsOtherNaming(other, definitions));
+        static Dictionary<string, JsonElement> With(string json) =>
+            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
+        string[] services = ["trainer"];
+        Assert.True(ApplicationFormLogic.IsVisible(other, services, With("""{"universityName":"uni-516"}""")));
+        Assert.False(ApplicationFormLogic.IsVisible(other, services, With("""{"universityName":"uni-001"}""")));
+        Assert.True(ApplicationFormLogic.IsRequired(other, services, With("""{"universityName":"uni-516"}""")));
+
+        // The version that offered the footnote still serves it, unchanged.
+        var previous = await GetJsonAsync("/api/v1/applications/schema?version=dm-gap-01.2026-10-28");
+        Assert.Contains(previous.GetProperty("fields").EnumerateArray()
+            .Single(f => f.GetProperty("id").GetString() == "universityName")
+            .GetProperty("options").EnumerateArray(),
+            o => o.GetProperty("value").GetString() == "uni-517");
     }
 
     [Fact]

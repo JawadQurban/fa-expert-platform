@@ -4,7 +4,7 @@
  * «جميع الجامعات» sheet of `docs/inputs/specializations-and-universities.xlsx`.
  *
  * Closes the Application Form Matrix's Form 2 #4 open item — the field was
- * free text because «the list sits in a file not readable here». 517
+ * free text because «the list sits in a file not readable here». 516
  * institutions, inside and outside the Kingdom.
  *
  * The workbook's «الدولة / المدينة» column is deliberately NOT carried: no
@@ -1200,10 +1200,5 @@ export const UNIVERSITY_OPTIONS: readonly UniversityOption[] = [
   { value: 'uni-513', labelAr: 'جامعة عمَّان الأهلية', labelEn: 'Al-Ahliyya Amman University' },
   { value: 'uni-514', labelAr: 'جامعة عمّان العربية', labelEn: 'Amman Arab University' },
   { value: 'uni-515', labelAr: 'جامعة فيلادلفيا', labelEn: 'Philadelphia University' },
-  { value: 'uni-516', labelAr: 'أخرى**', labelEn: 'Others**' },
-  {
-    value: 'uni-517',
-    labelAr: '**عند اختياراخرى تتيح للخبيرأوالمدرب كتابة التخصص',
-    labelEn: '**عند اختياراخرى تتيح للخبيرأوالمدرب كتابة التخصص',
-  },
+  { value: 'uni-516', labelAr: 'أخرى', labelEn: 'Others' },
 ];

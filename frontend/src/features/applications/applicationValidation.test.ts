@@ -17,7 +17,13 @@ import {
   visibleAttachmentRules,
   type ValidationMessages,
 } from './applicationValidation';
-import { APPLICATION_FORM_SCHEMA, OTHER_DOMAIN_OPTION } from './applicationSchema';
+import {
+  APPLICATION_FORM_SCHEMA,
+  OTHER_DOMAIN_OPTION,
+  OTHER_UNIVERSITY_VALUE,
+} from './applicationSchema';
+import { ACADEMIC_SPECIALIZATION_OPTIONS } from '../../shared/content/academicSpecializations';
+import { UNIVERSITY_OPTIONS } from '../../shared/content/universities';
 import { choiceLabel, decodeChoice, encodeChoice } from './fieldChoices';
 import { FAST_CITIES, SAUDI_ARABIA_COUNTRY_ID } from '../../shared/content/fastCountriesAndCities';
 import { INACTIVE_DOMAIN_CODES } from '../../shared/content/domainCatalogueStatus';
@@ -176,7 +182,7 @@ describe('applicationValidation (schema engine)', () => {
   );
 
   it('the served schema is the supplied field map, not the retired mock', () => {
-    expect(APPLICATION_FORM_SCHEMA.version).toBe('dm-gap-01.2026-10-28');
+    expect(APPLICATION_FORM_SCHEMA.version).toBe('dm-gap-01.2026-11-10');
     // The six J-01 sections, in the workbook's own order.
     expect(APPLICATION_FORM_SCHEMA.sections.map((s) => s.id)).toEqual([
       'personal',
@@ -339,7 +345,8 @@ describe('applicationValidation (schema engine)', () => {
     // The sheet's 25 rows minus its footnote (`spec-025`), since 2026-10-28.
     expect(fieldById('specializationDetail').options?.length).toBe(24);
     expect(fieldById('universityName').type).toBe('select');
-    expect(fieldById('universityName').options?.length).toBe(517);
+    // 517 sheet rows minus the footnote row (BUG-062, since 2026-11-10).
+    expect(fieldById('universityName').options?.length).toBe(516);
     expect(fieldById('certificateName').type).toBe('select');
     // The delivered 228, plus «أخرى» (BUG-007, 2026-10-19).
     expect(fieldById('certificateName').options?.length).toBe(229);
@@ -657,6 +664,36 @@ describe('applicationValidation (schema engine)', () => {
     expect(options.some((o) => o.labelAr.includes('*'))).toBe(false);
   });
 
+  /* ── dm-gap-01.2026-11-10 — UAT round 1 of 2026-11 ──────────────────────── */
+
+  it('BUG-062: no reference list offers a workbook footnote, or a «*» marker', () => {
+    // At source: the extraction drops the footnote rows, so the lists themselves are clean.
+    for (const list of [UNIVERSITY_OPTIONS, ACADEMIC_SPECIALIZATION_OPTIONS]) {
+      expect(list.some((o) => o.labelAr.includes('*') || o.labelEn.includes('*'))).toBe(false);
+      expect(list.some((o) => o.labelAr.includes('عند اختيار'))).toBe(false);
+    }
+    const universities = fieldById('universityName').options ?? [];
+    expect(universities.map((o) => o.value)).not.toContain('uni-517');
+    expect(universities.find((o) => o.value === OTHER_UNIVERSITY_VALUE)).toEqual({
+      value: 'uni-516',
+      labelAr: 'أخرى',
+      labelEn: 'Others',
+    });
+  });
+
+  it('BUG-062: «أخرى» in «اسم الجامعة» must be named', () => {
+    const other = fieldById('universityNameOther');
+    expect(isOtherTextField(APPLICATION_FORM_SCHEMA, other)).toBe(true);
+    const named = (values: Record<string, string>) =>
+      isFieldVisible(other, ['trainer'], values)
+        ? validateFieldValue(other, values.universityNameOther, ['trainer'], 'ar', messages, values)
+        : 'hidden';
+    expect(named({ universityName: 'uni-001' })).toBe('hidden');
+    expect(named({ universityName: OTHER_UNIVERSITY_VALUE })).toBe(messages.required);
+    expect(
+      named({ universityName: OTHER_UNIVERSITY_VALUE, universityNameOther: 'جامعة المستقبل' })
+    ).toBeNull();
+  });
   it('BUG-006: a select answered «أخرى» reads as what the applicant wrote', () => {
     const select = fieldById('specializationDetail');
     expect(isOtherTextField(APPLICATION_FORM_SCHEMA, fieldById('specializationOther'))).toBe(true);

@@ -1126,6 +1126,25 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByText('degree.pdf')).toBeInTheDocument();
   }, 40000);
 
+  it('BUG-062: the university list shows no footnote, and «أخرى» opens a box to name it', async () => {
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, QUALIFICATIONS);
+    const university = screen.getByRole('combobox', { name: /اسم الجامعة/ });
+    await user.click(university);
+    await user.type(university, 'عند اختيار');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    await user.clear(university);
+    await user.type(university, 'أخرى');
+    expect(container.querySelector('[id="eh-field-education-1::universityNameOther"]')).toBeNull();
+    await user.click(await screen.findByRole('option', { name: 'أخرى' }));
+    expect(
+      container.querySelector('[id="eh-field-education-1::universityNameOther"]')
+    ).not.toBeNull();
+    expect(screen.getByLabelText(/اسم الجامعة \(أخرى\)/)).toBeInTheDocument();
+  }, 30000);
+
   it('BUG-067: the long dropdowns can be searched by typing', async () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');

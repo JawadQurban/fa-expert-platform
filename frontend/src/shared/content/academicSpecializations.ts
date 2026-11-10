@@ -7,10 +7,10 @@
  * it is what makes Evaluation-Matrix criterion #2 («التخصص العام», max 10%)
  * computable at all — the matrix looks the applicant's selected specialization
  * up here and pays 0.1 for a related one, 0 for one ruled unrelated.
- * 17 of 25 are related.
+ * 17 of 24 are related.
  *
  * ⚠️ `relevant: null` means the source row carries NO relevance value, so no
- * business decision exists — 1 of 25. It is neither
+ * business decision exists — 0 of 24. It is neither
  * related nor unrelated: such a value is OMITTED from criterion #2's scoring
  * table, the table is `strict`, and the answer is reported UNRESOLVED rather
  * than scored zero (`EVAL-GAP-11`, decided 2026-09-29). Writing it as «not
@@ -125,11 +125,5 @@ export const ACADEMIC_SPECIALIZATION_OPTIONS: readonly AcademicSpecializationOpt
     labelEn: 'Mathematics and Statistics',
     relevant: true,
   },
-  { value: 'spec-024', labelAr: 'أخرى*', labelEn: 'Others*', relevant: false },
-  {
-    value: 'spec-025',
-    labelAr: '*عند اختيار اخرى تتيح للخبير أو المدرب كتابة التخصص',
-    labelEn: '*عند اختيار اخرى تتيح للخبير أو المدرب كتابة التخصص',
-    relevant: null,
-  },
+  { value: 'spec-024', labelAr: 'أخرى', labelEn: 'Others', relevant: false },
 ];

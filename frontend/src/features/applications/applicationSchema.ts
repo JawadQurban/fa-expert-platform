@@ -12,7 +12,7 @@ import type {
 import type { ApplicationService } from './application.types';
 
 /**
- * THE APPLICATION FIELD MAP — version `dm-gap-01.2026-10-28`: the Notion
+ * THE APPLICATION FIELD MAP — version `dm-gap-01.2026-11-10`: the Notion
  * «Application Form Matrix» (Matrices) applied on top of `DM-GAP-01`, the
  * workbook delivered 2026-08-30 as
  * `docs/inputs/trainer-application-form.xlsx`, plus the
@@ -103,7 +103,7 @@ import type { ApplicationService } from './application.types';
  *   unresolved until the business decides — REQUIRES REVIEW.
  * Nothing else changed; every earlier version keeps exactly what it published.
  *
- * `dm-gap-01.2026-10-28` (this version) answers the UAT re-test of 2026-10-28,
+ * `dm-gap-01.2026-10-28` answers the UAT re-test of 2026-10-28,
  * which still marked BUG-006/007/014/015 open:
  * - «التخصص» no longer offers the workbook's footnote row as a value
  *   (`spec-025`, «*عند اختيار اخرى تتيح للخبير أو المدرب كتابة التخصص» — the
@@ -132,6 +132,15 @@ import type { ApplicationService } from './application.types';
  *   A chosen programme is stored with its names (`fieldChoices.ts`), so the
  *   answer stays readable if FAST changes. With FAST unreachable, «أخرى» and
  *   its text still work — submission never waits on FAST.
+ *
+ * `dm-gap-01.2026-11-10` (this version) answers UAT round 1 of 2026-11
+ * (lead-approved, migration `M60`):
+ * - BUG-062: the workbook's footnote rows are no longer options. The
+ *   extraction drops them at source (`tools/data/extract-reference-lists.py`)
+ *   with their «*» markers, so «اسم الجامعة» loses `uni-517` and its «أخرى»
+ *   (`uni-516`) opens «اسم الجامعة (أخرى)» to name it, as «التخصص» already does.
+ *
+ * Every earlier version keeps exactly what it published.
  *
  * `TEMPORARY_TRANSLATION_REQUIRES_BUSINESS_REVIEW` marks option labels the
  * matrix gives in one language only; the other language is a working
@@ -299,24 +308,21 @@ export const OTHER_DOMAIN_OPTION: ApplicationFieldOption = {
 export const OTHER_SPECIALIZATION_VALUE = 'spec-024';
 
 /**
- * The «جميع التخصصات» sheet's footnote — «*عند اختيار اخرى تتيح للخبير أو
- * المدرب كتابة التخصص» — which the extraction read as a 25th specialization.
- * It is the requirement BUG-006 asks for, not a value anyone can hold.
- */
-const SPECIALIZATION_FOOTNOTE_VALUE = 'spec-025';
-
-/**
- * «التخصص»'s options since `dm-gap-01.2026-10-28`: the master list without its
- * footnote row, and without the footnote's asterisk on «أخرى*». The master
- * list keeps both, verbatim, as every earlier schema version does.
+ * «التخصص»'s options. Since `dm-gap-01.2026-11-10` the master list itself no
+ * longer carries the workbook's footnote row or «أخرى*»'s asterisk — the
+ * extraction drops them at source (BUG-062) — so it is used as it is. Every
+ * earlier version keeps the list it published, in its own seed.
  */
 const SPECIALIZATION_OPTIONS: readonly ApplicationFieldOption[] = asOptions(
-  ACADEMIC_SPECIALIZATION_OPTIONS.filter((option) => option.value !== SPECIALIZATION_FOOTNOTE_VALUE)
-).map((option) => ({
-  value: option.value,
-  labelAr: option.labelAr.replace(/\*+$/, '').trim(),
-  labelEn: option.labelEn.replace(/\*+$/, '').trim(),
-}));
+  ACADEMIC_SPECIALIZATION_OPTIONS
+);
+
+/**
+ * «أخرى» in «اسم الجامعة» — the owner's own list carries it as `uni-516`; its
+ * footnote («**عند اختياراخرى تتيح للخبيرأوالمدرب كتابة التخصص», once
+ * `uni-517`) asks for exactly what «اسم الجامعة (أخرى)» does (BUG-062).
+ */
+export const OTHER_UNIVERSITY_VALUE = 'uni-516';
 
 /** «أخرى» in «اسم الشهادة» — not one of the master list's `cert-###` codes. */
 export const OTHER_CERTIFICATE_OPTION: ApplicationFieldOption = {
@@ -331,7 +337,7 @@ const YES_NO_OPTIONS: readonly ApplicationFieldOption[] = [
 ];
 
 export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
-  version: 'dm-gap-01.2026-10-28',
+  version: 'dm-gap-01.2026-11-10',
   // Speaker intentionally absent (`BR-0113`) — and the workbook's own `*`
   // legend confirms the form is for the four contractual services. The
   // workbook's «الخدمة | Service Type» row IS the service-selection step the
@@ -713,9 +719,26 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       labelAr: 'اسم الجامعة',
       labelEn: 'University name',
       requiredFor: ALL_SERVICES,
+      // BUG-062 — without the workbook's footnote row since 2026-11-10.
       options: asOptions(UNIVERSITY_OPTIONS),
       ownership: 'expert-hub',
       order: 4,
+    },
+    {
+      // BUG-062 — «أخرى» named, as the list's own footnote asks. Shown, and
+      // then mandatory, only for `uni-516`.
+      id: 'universityNameOther',
+      type: 'text',
+      sectionId: 'education',
+      labelAr: 'اسم الجامعة (أخرى)',
+      labelEn: 'University name (other)',
+      helpAr: 'اكتب اسم جامعتك إن لم تكن في القائمة.',
+      helpEn: 'Name your university if it is not in the list.',
+      requiredFor: ALL_SERVICES,
+      dependsOn: { fieldId: 'universityName', equals: OTHER_UNIVERSITY_VALUE },
+      validation: textValidation(200),
+      ownership: 'expert-hub',
+      order: 4.1,
     },
     {
       // ⚠️ The «at least 3 years old» rule from the earlier reference form is
