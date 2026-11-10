@@ -276,6 +276,29 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByText(content.serviceStep.speakerNote)).toBeInTheDocument();
   });
 
+  it('BUG-063: «تاريخ الحصول على المؤهل» offers years up to this one, opened on this year', async () => {
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await stepHeading('المعلومات الأساسية');
+    await fillPersonal(user);
+    await next(user);
+    await stepHeading(QUALIFICATIONS);
+
+    const field = container.querySelector('[id="eh-field-education-1::qualificationDate"]');
+    await user.click(field!.querySelector('button')!);
+    const thisYear = new Date().getFullYear();
+    await user.click(
+      screen.getByRole('button', {
+        name: `${content.datePicker.yearDropdownLabel}: ${thisYear}`,
+      })
+    );
+    const years = screen.getAllByRole('option').map((option) => Number(option.textContent));
+    // The field's `maxDate: 'today'` bounds the list: no future year.
+    expect(years.at(-1)).toBe(thisYear);
+    expect(screen.getByRole('option', { name: String(thisYear) })).toHaveFocus();
+  });
+
   it('a fresh draft renders the supplied DM-GAP-01 fields, with nothing fabricated as prefill', async () => {
     const { user } = await renderFresh();
     expect(screen.queryByText(content.draft.resumedNotice)).not.toBeInTheDocument();
