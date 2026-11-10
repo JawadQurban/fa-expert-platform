@@ -140,6 +140,10 @@ import type { ApplicationService } from './application.types';
  *   with their «*» markers, so «اسم الجامعة» loses `uni-517` and its «أخرى»
  *   (`uni-516`) opens «اسم الجامعة (أخرى)» to name it, as «التخصص» already does.
  *
+ * - BUG-066: the join request's documents (CV, both certificates, client
+ *   referrals) are PDF only. A draft still holding a DOC/DOCX is asked to
+ *   replace it, and the API refuses to submit it.
+ *
  * Every earlier version keeps exactly what it published.
  *
  * `TEMPORARY_TRANSLATION_REQUIRES_BUSINESS_REVIEW` marks option labels the
@@ -270,6 +274,12 @@ export const OTHER_PROGRAMME_OPTION: ApplicationFieldOption = {
   labelAr: 'أخرى',
   labelEn: 'Other',
 };
+
+/**
+ * BUG-066 — «طلب الانضمام يقبل DOC و DOCX»: the join request's documents are
+ * PDF only (lead-approved 2026-11-10). The service request keeps its own rules.
+ */
+const PDF_ONLY: readonly string[] = ['pdf'];
 
 /** A date that has already happened — obtained, or started (AC-6, BUG-014). */
 const PAST_DATE_VALIDATION: ApplicationFieldSchema['validation'] = { maxDate: 'today' };
@@ -1438,9 +1448,10 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
     },
   ],
   // The workbook's file fields, as attachment rules. ⚠️ It marks formats and
-  // sizes as «still need to be defined» — so the values reuse J-01's APPROVED
-  // attachment-validation table unchanged (images JPG/PNG · documents
-  // PDF/DOC/DOCX · 1 MB), exactly as before.
+  // sizes as «still need to be defined» — so the values reused J-01's APPROVED
+  // attachment-validation table (images JPG/PNG · documents PDF/DOC/DOCX ·
+  // 1 MB) until UAT BUG-066 (2026-11-10, lead-approved): documents are PDF
+  // only in the join request. The photo keeps JPG/PNG.
   attachments: [
     {
       id: 'photo',
@@ -1455,7 +1466,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'cv',
       labelAr: 'السيرة الذاتية',
       labelEn: 'CV / résumé',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 1,
       requiredFor: ALL_SERVICES,
@@ -1467,7 +1478,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'qualification-certificate',
       labelAr: 'شهادة التأهيل العلمي',
       labelEn: 'Qualification certificate',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 1,
       requiredFor: ALL_SERVICES,
@@ -1480,7 +1491,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'professional-certificate',
       labelAr: 'الشهادة المهنية',
       labelEn: 'Professional certificate',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 1,
       requiredFor: ALL_SERVICES,
@@ -1498,7 +1509,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'client-referrals',
       labelAr: 'إحالات العملاء / شهادات المشاركين',
       labelEn: 'Client referrals / testimonials',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 20,
       requiredFor: [],

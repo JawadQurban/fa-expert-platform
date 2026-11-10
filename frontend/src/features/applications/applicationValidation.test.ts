@@ -6,6 +6,7 @@ import {
   entryFieldKey,
   isFieldRequired,
   isFieldVisible,
+  isAttachmentAccepted,
   isOtherTextField,
   liveFieldErrors,
   normalizeEntries,
@@ -15,6 +16,7 @@ import {
   validateCompleteness,
   validateFieldValue,
   visibleAttachmentRules,
+  wrongFormatAttachments,
   type ValidationMessages,
 } from './applicationValidation';
 import {
@@ -693,6 +695,39 @@ describe('applicationValidation (schema engine)', () => {
     expect(
       named({ universityName: OTHER_UNIVERSITY_VALUE, universityNameOther: 'جامعة المستقبل' })
     ).toBeNull();
+  });
+  it('BUG-066: the join request takes PDF only, and a stored Word file must be replaced', () => {
+    for (const rule of APPLICATION_FORM_SCHEMA.attachments.filter((r) => r.id !== 'photo')) {
+      expect(rule.acceptedFormats).toEqual(['pdf']);
+    }
+    const cv = APPLICATION_FORM_SCHEMA.attachments.find((r) => r.id === 'cv')!;
+    expect(validateAttachmentFile(cv, { name: 'cv.docx', size: 10 }, 0, messages)).toBe(
+      messages.fileFormat('pdf')
+    );
+
+    // A draft that kept the DOC/DOCX it was given before the change.
+    const attachments = [
+      { id: 'a-1', ruleId: 'cv', fileName: 'cv.docx', sizeBytes: 10 },
+      { id: 'a-2', ruleId: 'client-referrals', fileName: 'ref.doc', sizeBytes: 10 },
+      { id: 'a-3', ruleId: 'photo', fileName: 'me.png', sizeBytes: 10 },
+    ];
+    expect(isAttachmentAccepted(APPLICATION_FORM_SCHEMA, attachments[0])).toBe(false);
+    expect(isAttachmentAccepted(APPLICATION_FORM_SCHEMA, attachments[2])).toBe(true);
+    expect(Object.keys(wrongFormatAttachments(APPLICATION_FORM_SCHEMA, attachments, {}))).toEqual([
+      'cv',
+      'client-referrals',
+    ]);
+    const result = validateCompleteness(
+      APPLICATION_FORM_SCHEMA,
+      { services: ['trainer'], values: {}, attachments },
+      'ar',
+      messages
+    );
+    // The Word CV does not count as the CV, and the optional referrals slot
+    // holding a Word file blocks submission all the same.
+    expect(result.missingAttachmentRuleIds).toContain('cv');
+    expect(result.missingAttachmentRuleIds).toContain('client-referrals');
+    expect(result.valid).toBe(false);
   });
   it('BUG-006: a select answered «أخرى» reads as what the applicant wrote', () => {
     const select = fieldById('specializationDetail');

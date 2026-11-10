@@ -459,6 +459,44 @@ public static partial class ApplicationFormLogic
         return missing;
     }
 
+    /// <summary>
+    /// BUG-066 — whether a stored file's extension is one its rule accepts
+    /// now. The upload already refused anything else; this is for a file that
+    /// was accepted under an earlier rule (a DOC/DOCX before PDF-only).
+    /// </summary>
+    public static bool IsFormatAccepted(IReadOnlyCollection<string> acceptedFormats, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(acceptedFormats);
+        ArgumentNullException.ThrowIfNull(fileName);
+        var extension = Path.GetExtension(fileName).TrimStart('.');
+        return acceptedFormats.Any(format =>
+            string.Equals(format.TrimStart('.'), extension, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The upload slot a stored file sits in, keyed as
+    /// <see cref="MissingAttachmentRules"/> keys it: the rule code, or
+    /// <c>ruleCode::entryId</c> for a per-entry rule. A per-entry file with no
+    /// entry is historical and belongs to the first entry (`P-394`).
+    /// </summary>
+    public static string AttachmentSlotKey(
+        string ruleCode,
+        string? entryId,
+        string? perEntryOf,
+        IReadOnlyDictionary<string, IReadOnlyList<FormEntry>> normalizedEntries)
+    {
+        ArgumentNullException.ThrowIfNull(normalizedEntries);
+        if (perEntryOf is null)
+        {
+            return ruleCode;
+        }
+        var owner = entryId
+            ?? (normalizedEntries.GetValueOrDefault(perEntryOf) is { Count: > 0 } sectionEntries
+                ? sectionEntries[0].EntryId
+                : null);
+        return owner is null ? ruleCode : $"{ruleCode}{EntryKeySeparator}{owner}";
+    }
+
     private static bool IsEmpty(FieldDefinition field, JsonElement value) =>
         field.Type switch
         {

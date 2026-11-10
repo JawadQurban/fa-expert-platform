@@ -61,6 +61,11 @@ function fileInputFor(container: HTMLElement, key: string): HTMLInputElement {
   return input;
 }
 
+/** The upload slot itself — its uploader and the files listed under it. */
+function fileSlot(container: HTMLElement, key: string): HTMLElement {
+  return container.querySelector<HTMLElement>(`[id="eh-field-attachment-${key}"]`)!;
+}
+
 function pdf(name: string, sizeBytes = 1024): File {
   const file = new File(['x'], name, { type: 'application/pdf' });
   Object.defineProperty(file, 'size', { value: sizeBytes });
@@ -1144,6 +1149,32 @@ describe('EH-TP-05 — New Application', () => {
     ).not.toBeNull();
     expect(screen.getByLabelText(/اسم الجامعة \(أخرى\)/)).toBeInTheDocument();
   }, 30000);
+
+  it('BUG-066: a Word CV saved on a draft is to be replaced with a PDF before moving on', async () => {
+    injectProvider({
+      draftSeed: {
+        ...MOCK_DRAFT,
+        services: ['trainer'],
+        attachments: [{ id: 'att-old', ruleId: 'cv', fileName: 'old-cv.docx', sizeBytes: 1000 }],
+      },
+    });
+    const { user, container } = await renderPage();
+    await next(user);
+    await walkTo(user, container, 'الخبرة العملية');
+    const replace = content.validation.replaceAttachment('السيرة الذاتية', 'old-cv.docx', 'PDF');
+    // Said on the file itself…
+    expect(within(fileSlot(container, 'cv')).getByRole('alert')).toHaveTextContent(replace);
+    await fillExperience(user);
+    await next(user);
+    // …and the step does not let it through.
+    expect(await screen.findByRole('link', { name: replace })).toBeInTheDocument();
+    await stepHeading('الخبرة العملية');
+
+    await user.click(screen.getByRole('button', { name: 'إزالة old-cv.docx' }));
+    await uploadCv(user, container, 'cv.pdf');
+    await next(user);
+    await stepHeading('الخبرة التدريبية والمحتوى');
+  }, 40000);
 
   it('BUG-067: the long dropdowns can be searched by typing', async () => {
     const { user, container } = await renderFresh();

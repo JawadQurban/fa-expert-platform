@@ -371,6 +371,61 @@ export function entryAttachments(
 }
 
 /**
+ * BUG-066 — whether a **stored** file is in a format its rule accepts NOW.
+ * A draft keeps the files it was given, so a DOC/DOCX uploaded before the
+ * join request became PDF-only is still on it: it no longer counts as the
+ * rule's file, and the applicant is asked to replace it. A file whose rule
+ * the schema does not know is left alone.
+ */
+export function isAttachmentAccepted(
+  schema: ApplicationFormSchemaDto,
+  attachment: Pick<DraftAttachmentDto, 'ruleId' | 'fileName'>
+): boolean {
+  const rule = schema.attachments.find((candidate) => candidate.id === attachment.ruleId);
+  const extension = attachment.fileName.split('.').pop()?.toLowerCase() ?? '';
+  return rule == null || rule.acceptedFormats.includes(extension);
+}
+
+/** The stored files that still count — every one in a format its rule accepts. */
+export function acceptedAttachments(
+  schema: ApplicationFormSchemaDto,
+  attachments: readonly DraftAttachmentDto[]
+): readonly DraftAttachmentDto[] {
+  return attachments.filter((attachment) => isAttachmentAccepted(schema, attachment));
+}
+
+/**
+ * BUG-066 — every stored file in a format its rule no longer accepts, keyed
+ * by the slot it sits in: the rule id, or `ruleId::entryId` for a per-entry
+ * rule (the same keys as `missingAttachmentRuleIds`). Optional rules
+ * included: a DOC/DOCX is refused whether or not the slot is mandatory.
+ */
+export function wrongFormatAttachments(
+  schema: ApplicationFormSchemaDto,
+  attachments: readonly DraftAttachmentDto[],
+  entries: Readonly<Record<string, readonly ApplicationEntryDto[]>>
+): Readonly<Record<string, DraftAttachmentDto>> {
+  const byKey: Record<string, DraftAttachmentDto> = {};
+  for (const attachment of attachments) {
+    if (isAttachmentAccepted(schema, attachment)) {
+      continue;
+    }
+    const entryId = attachmentEntryId(schema, attachment, entries);
+    const key =
+      entryId == null ? attachment.ruleId : entryAttachmentKey(attachment.ruleId, entryId);
+    byKey[key] ??= attachment;
+  }
+  return byKey;
+}
+
+/** A rule's accepted formats as the applicant reads them: «PDF». */
+export function formatsLabel(rule: ApplicationAttachmentRule, locale: Locale): string {
+  return rule.acceptedFormats
+    .map((format) => format.toUpperCase())
+    .join(locale === 'ar' ? '، ' : ', ');
+}
+
+/**
  * Which entry a **stored** attachment belongs to — `undefined` for an
  * application-level file. A per-entry rule's row with no `entryId` is
  * historical and belongs to the first entry, matching `entryAttachments`, so
@@ -599,6 +654,8 @@ export function validateCompleteness(
   const fieldErrors: Record<string, string> = {};
   const entries = normalizeEntries(schema, draft);
   const missingAttachmentRuleIds: string[] = [];
+  // BUG-066 — a file in a format the rule no longer accepts is not the rule's file.
+  const stored = acceptedAttachments(schema, draft.attachments);
 
   for (const section of orderedSections(schema)) {
     // A repeatable section is validated entry by entry: each entry carries its
@@ -626,7 +683,7 @@ export function validateCompleteness(
         for (const rule of entryAttachmentRules(schema, section.id, draft.services)) {
           if (
             isRuleRequired(rule, draft.services) &&
-            entryAttachments(draft.attachments, rule.id, entry.entryId, index).length === 0
+            entryAttachments(stored, rule.id, entry.entryId, index).length === 0
           ) {
             missingAttachmentRuleIds.push(entryAttachmentKey(rule.id, entry.entryId));
           }
@@ -654,10 +711,17 @@ export function validateCompleteness(
       .filter(
         (rule) =>
           isRuleRequired(rule, draft.services) &&
-          !draft.attachments.some((attachment) => attachment.ruleId === rule.id)
+          !stored.some((attachment) => attachment.ruleId === rule.id)
       )
       .map((rule) => rule.id)
   );
+  // BUG-066 — a slot holding a file it no longer accepts must be replaced,
+  // optional or not.
+  for (const key of Object.keys(wrongFormatAttachments(schema, draft.attachments, entries))) {
+    if (!missingAttachmentRuleIds.includes(key)) {
+      missingAttachmentRuleIds.push(key);
+    }
+  }
 
   return {
     fieldErrors,

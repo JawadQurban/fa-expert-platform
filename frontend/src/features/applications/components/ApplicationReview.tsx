@@ -15,6 +15,7 @@ import {
   entryAttachments,
   entryTitle,
   fieldLabel,
+  formatsLabel,
   isOtherTextField,
   orderedSections,
   otherAnswerText,
@@ -23,6 +24,7 @@ import {
   splitEntryKey,
   visibleAttachmentRules,
   visibleSectionFields,
+  wrongFormatAttachments,
   type CompletenessResult,
 } from '../applicationValidation';
 import { answerText, entrySummaryParts } from '../applicationFormLayout';
@@ -115,6 +117,8 @@ export function ApplicationReview({
     </Button>
   );
 
+  const wrongFormat = wrongFormatAttachments(schema, attachments, entries);
+
   /*
    * Each missing item names the step that fixes it, so the list can take the
    * applicant there and the section's card can be marked (J-Review-Missing).
@@ -134,12 +138,20 @@ export function ApplicationReview({
     ...completeness.missingAttachmentRuleIds.map((key) => {
       const { entryId: head, fieldId: tail } = splitEntryKey(key);
       const rule = schema.attachments.find((candidate) => candidate.id === (head ?? tail));
+      // BUG-066 — a slot holding a file it no longer accepts says which file to replace.
+      const wrong = wrongFormat[key];
       return rule == null
         ? { label: key, step: null }
         : {
-            label: `${entryPrefix(head == null ? null : tail)}${content.validation.missingAttachment(
-              ruleLabel(rule, locale)
-            )}`,
+            label: `${entryPrefix(head == null ? null : tail)}${
+              wrong == null
+                ? content.validation.missingAttachment(ruleLabel(rule, locale))
+                : content.validation.replaceAttachment(
+                    ruleLabel(rule, locale),
+                    wrong.fileName,
+                    formatsLabel(rule, locale)
+                  )
+            }`,
             step: rule.perEntryOf == null ? `attachment:${rule.id}` : `section:${rule.perEntryOf}`,
           };
     }),

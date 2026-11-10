@@ -71,6 +71,12 @@ internal sealed record DraftAttachmentWire(
     string Id, string RuleId, string FileName, long SizeBytes, string? EntryId = null,
     string? Url = null);
 
+/// <summary>BUG-066 — a stored file in a format its slot no longer accepts:
+/// the slot (<c>ruleCode</c> / <c>ruleCode::entryId</c>), the file, and what to
+/// upload instead.</summary>
+internal sealed record WrongFormatAttachmentWire(
+    string RuleId, string FileName, IReadOnlyList<string> AcceptedFormats);
+
 internal sealed record ApplicationDraftWire(
     string Id, IReadOnlyList<string> Services,
     IReadOnlyDictionary<string, JsonElement> Values,
@@ -1129,18 +1135,35 @@ public static class ApplicationEndpoints
                 .ToListAsync(ct))
             .Select(f => ApplicationFormLogic.Parse(f.Definition))
             .ToList();
-        var rules = (await db.AttachmentRules
-                .Where(r => r.SchemaVersion == draft.SchemaVersion)
-                .ToListAsync(ct))
+        var ruleRows = await db.AttachmentRules
+            .Where(r => r.SchemaVersion == draft.SchemaVersion)
+            .ToListAsync(ct);
+        var rules = ruleRows
             .Select(r => new AttachmentRequirement(
                 r.RuleCode,
                 JsonSerializer.Deserialize<string[]>(r.RequiredFor) ?? [],
                 r.PerEntryOf))
             .ToList();
-        var present = await db.ApplicationAttachments
+        var storedFiles = await db.ApplicationAttachments
             .Where(a => a.ApplicationId == draft.ApplicationId)
-            .Select(a => new StoredAttachment(a.RuleCode, a.EntryId))
+            .Select(a => new { a.RuleCode, a.EntryId, a.FileName })
             .ToListAsync(ct);
+        // BUG-066 — a file stays on a draft through a schema change, so a
+        // DOC/DOCX uploaded before the join request became PDF-only is still
+        // here. It is not the rule's file any more: it does not count as
+        // present, and it is named so the applicant replaces it.
+        var acceptedByRule = ruleRows.ToDictionary(
+            r => r.RuleCode,
+            r => (IReadOnlyCollection<string>)(JsonSerializer.Deserialize<string[]>(r.AcceptedFormats) ?? []),
+            StringComparer.Ordinal);
+        var wrongFormat = storedFiles
+            .Where(a => acceptedByRule.TryGetValue(a.RuleCode, out var formats)
+                && !ApplicationFormLogic.IsFormatAccepted(formats, a.FileName))
+            .ToList();
+        var present = storedFiles
+            .Except(wrongFormat)
+            .Select(a => new StoredAttachment(a.RuleCode, a.EntryId))
+            .ToList();
 
         // The repeatable sections' answers travel in `entries`, never in
         // the flat values — so they are judged per entry, as the form does.
@@ -1162,7 +1185,18 @@ public static class ApplicationEndpoints
 
         var failedFields = ApplicationFormLogic.MissingOrInvalidFields(fields, services, values, entries);
         var missingRules = ApplicationFormLogic.MissingAttachmentRules(rules, services, present, entries);
-        if (services.Count == 0 || failedFields.Count > 0 || missingRules.Count > 0)
+        // Keyed like `missingAttachmentRuleIds` (`ruleCode` / `ruleCode::entryId`),
+        // optional slots included: a DOC/DOCX is refused either way.
+        var perEntryOf = ruleRows.ToDictionary(r => r.RuleCode, r => r.PerEntryOf, StringComparer.Ordinal);
+        var wrongFormatFiles = wrongFormat
+            .Select(a => new WrongFormatAttachmentWire(
+                ApplicationFormLogic.AttachmentSlotKey(
+                    a.RuleCode, a.EntryId, perEntryOf.GetValueOrDefault(a.RuleCode), entries),
+                a.FileName,
+                [.. acceptedByRule[a.RuleCode]]))
+            .ToList();
+        if (services.Count == 0 || failedFields.Count > 0 || missingRules.Count > 0
+            || wrongFormatFiles.Count > 0)
         {
             return Results.Problem(
                 statusCode: 400,
@@ -1171,6 +1205,7 @@ public static class ApplicationEndpoints
                 {
                     ["fieldErrors"] = failedFields,
                     ["missingAttachmentRuleIds"] = missingRules,
+                    ["wrongFormatAttachments"] = wrongFormatFiles,
                 });
         }
 
