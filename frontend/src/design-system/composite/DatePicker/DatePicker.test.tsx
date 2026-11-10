@@ -96,6 +96,29 @@ describe('DatePicker', () => {
     expect(document.activeElement).toHaveAccessibleName(/July 9, 2026/);
   });
 
+  describe('month navigation buttons', () => {
+    // The labelled direction is the behaviour, in both directions: «الشهر
+    // التالي» once went back a month under RTL, because the handler mirrored
+    // the step as well as the layout already mirrors the button's position.
+    for (const locale of ['en', 'ar'] as const) {
+      it(`"Next month" goes forward and "Previous month" goes back (${locale === 'ar' ? 'RTL' : 'LTR'})`, async () => {
+        const { user } = renderWithProviders(
+          <DatePicker label="تاريخ الميلاد" value={new Date(2026, 6, 8)} calendar="gregorian" />,
+          { locale }
+        );
+        await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
+        expect(screen.getByRole('grid')).toHaveAccessibleName('July 2026');
+
+        await user.click(screen.getByRole('button', { name: 'Next month' }));
+        expect(screen.getByRole('grid')).toHaveAccessibleName('August 2026');
+
+        await user.click(screen.getByRole('button', { name: 'Previous month' }));
+        await user.click(screen.getByRole('button', { name: 'Previous month' }));
+        expect(screen.getByRole('grid')).toHaveAccessibleName('June 2026');
+      });
+    }
+  });
+
   it('resyncs the visible month and focused day when value changes externally', async () => {
     const { user, rerender } = renderWithProviders(
       <DatePicker label="تاريخ الميلاد" value={new Date(2026, 6, 8)} />,

@@ -377,12 +377,15 @@ export function DatePicker({
 
     return (
       <div className={styles.calendar} key={panelIndex}>
+        {/* The flex row already mirrors the buttons' positions under RTL, and
+            the ‹ › glyphs are bidi-mirrored, so the step never flips: the
+            button labelled "next" always goes forward a month. */}
         <div className={styles.monthNav}>
           {panelIndex === 0 && (
             <button
               type="button"
               className={styles.navButton}
-              onClick={() => goToMonth(isRtl ? 1 : -1)}
+              onClick={() => goToMonth(-1)}
               aria-label={previousMonthLabel}
             >
               ‹
@@ -423,7 +426,7 @@ export function DatePicker({
             <button
               type="button"
               className={styles.navButton}
-              onClick={() => goToMonth(isRtl ? -1 : 1)}
+              onClick={() => goToMonth(1)}
               aria-label={nextMonthLabel}
             >
               ›
