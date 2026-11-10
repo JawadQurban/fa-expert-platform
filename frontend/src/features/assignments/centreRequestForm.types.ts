@@ -93,6 +93,16 @@ export function isPlanDriven(type: CentreRequestType): boolean {
   return type === 'general-program' || type === 'private-program';
 }
 
+/**
+ * UAT `BUG-079` — «برنامج تدريبي خاص» and «ورشة عمل» may describe the request
+ * in writing instead of uploading «النشرة التعريفية»: either one is enough.
+ * Every other type still needs the document itself. Mirrored by the API's
+ * `CentreRequestMatrix.AcceptsDescriptionForBrochure`.
+ */
+export function acceptsDescriptionForBrochure(type: CentreRequestType): boolean {
+  return type === 'private-program' || type === 'training-workshop';
+}
+
 /** «اسم العميل» — on forms 2–5 (absent on form 1). */
 export function hasClientField(type: CentreRequestType): boolean {
   return isProgramLike(type) && formFor(type) !== 'general-program';
@@ -249,6 +259,11 @@ export interface CreateCentreRequestInput {
   /** The uploaded file's name. Still sent (the matrix checks it), but the
    *  server overwrites it with the stored file's own name. */
   readonly attachmentName?: string | null;
+  /**
+   * «وصف الطلب» — UAT `BUG-079`: on the types `acceptsDescriptionForBrochure`
+   * names, a written description is enough in place of the brochure.
+   */
+  readonly requestDescription?: string;
   readonly notes?: string;
 }
 
@@ -313,6 +328,8 @@ export type CentreRequestValidationCode =
   | 'hours-invalid'
   | 'consultation-type-required'
   | 'attachment-required'
+  /** UAT `BUG-079` — forms 2–3: neither a brochure nor a description. */
+  | 'brochure-or-description-required'
   | 'fast-plan-required'
   | 'domain-required'
   | 'headcount-invalid'
@@ -414,7 +431,11 @@ export function validateCentreRequest(
   }
   // An uploaded document, not a chosen file name.
   if (missing(input.attachmentId) && options.brochureFromFast !== true) {
-    issues.push('attachment-required');
+    if (!acceptsDescriptionForBrochure(type)) {
+      issues.push('attachment-required');
+    } else if (missing(input.requestDescription)) {
+      issues.push('brochure-or-description-required');
+    }
   }
   if (
     options.fastPlanRequired === true &&

@@ -130,7 +130,11 @@ internal sealed record CreateRequestInputWire(
     // programme. Set, the plan's operational fields come from FAST
     // (`FastPlanSelection`), and the trainer is later assigned to it (B-07).
     string? FastPlanId = null,
-    string? FastProgramId = null);
+    string? FastProgramId = null,
+    // UAT `BUG-079` — «وصف الطلب»: on «برنامج تدريبي خاص» / «ورشة عمل» a
+    // written description is enough in place of the brochure. Stored with the
+    // rest of the form in `FORM_VALUES` (JSON), so no column is needed.
+    string? RequestDescription = null);
 
 internal sealed record SendPoolInputWire(IReadOnlyList<string>? TrainerIds);
 
@@ -273,7 +277,14 @@ public static class AssignmentEndpoints
                     ? null
                     : await FastPlanSelection.ProspectusAsync(
                         fast, input.FastProgramId, actor.UserId, db, documents, scanner, ct));
-            if (brochure is null)
+            // UAT `BUG-079` — on the types that allow it, a description with no
+            // document at all is enough. A document that was named but is not
+            // stored is still refused: that is a broken upload, not a choice.
+            var describedInstead = brochure is null
+                && CentreRequestMatrix.AcceptsDescriptionForBrochure(rule)
+                && string.IsNullOrWhiteSpace(input.AttachmentId)
+                && !string.IsNullOrWhiteSpace(input.RequestDescription);
+            if (brochure is null && !describedInstead)
             {
                 return Results.Problem(
                     statusCode: 400,
@@ -283,11 +294,14 @@ public static class AssignmentEndpoints
             // UAT `BUG-042` — the stored form names the document by ID even when
             // it is FAST's prospectus copied in here: the offer serves the file
             // from that id, and a form carrying only the name had nothing to show.
-            input = input with
+            if (brochure is not null)
             {
-                AttachmentId = brochure.AttachmentId.ToString(),
-                AttachmentName = brochure.FileName,
-            };
+                input = input with
+                {
+                    AttachmentId = brochure.AttachmentId.ToString(),
+                    AttachmentName = brochure.FileName,
+                };
+            }
             var headcount = input.RequiredHeadcount ?? 1;
             if (headcount < 1)
             {

@@ -102,6 +102,15 @@ internal static class CentreRequestMatrix
             ? DateOnly.FromDateTime(parsed)
             : null;
 
+    /// <summary>
+    /// UAT `BUG-079` — «برنامج تدريبي خاص» and «ورشة عمل» take EITHER the
+    /// prospectus OR a written request description (<c>requestDescription</c>);
+    /// either one is enough. Every other type still needs the document. The
+    /// frontend mirrors this as <c>acceptsDescriptionForBrochure</c>.
+    /// </summary>
+    internal static bool AcceptsDescriptionForBrochure(RequestTypeRule rule) =>
+        rule.Key is "private-program" or "training-workshop";
+
     internal static RequestTypeRule? RuleFor(string? requestType) =>
         RequestTypes.FirstOrDefault(r => r.Key == requestType);
 
@@ -198,8 +207,21 @@ internal static class CentreRequestMatrix
             rule.Form == RequestForm.Event ? [.. DeliveryModes, LiveStream] : DeliveryModes);
         Required("city", input.City);
         OneOf("language", input.Language, Languages);
-        // «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — both mandatory.
-        Required("attachmentName", input.AttachmentName);
+        // «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — both mandatory,
+        // except where a written description may stand in (UAT `BUG-079`).
+        if (AcceptsDescriptionForBrochure(rule))
+        {
+            if (string.IsNullOrWhiteSpace(input.AttachmentName)
+                && string.IsNullOrWhiteSpace(input.RequestDescription))
+            {
+                missing.Add("attachmentName");
+                missing.Add("requestDescription");
+            }
+        }
+        else
+        {
+            Required("attachmentName", input.AttachmentName);
+        }
         Required("specializationDomain", input.SpecializationDomain);
 
         return (missing, invalid);

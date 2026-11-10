@@ -406,6 +406,107 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
 
   /* ── «النشرة التعريفية» — uploaded first, then referenced by id ────────── */
 
+  /* ── UAT BUG-079 — «ورشة عمل» / «برنامج تدريبي خاص»: brochure OR description ── */
+
+  it('UAT BUG-079: the rule — a description stands in for the brochure on forms 2–3 only', () => {
+    const base = {
+      centreId: 'c',
+      responsibleEmployee: 'e',
+      programName: 'ورشة',
+      daysCount: 1,
+      dateFrom: '2026-12-01',
+      dateTo: '2026-12-01',
+      period: 'morning',
+      deliveryMechanism: 'onsite',
+      city: 'الرياض',
+      language: 'ar',
+      traineeLevel: 'beginner',
+      clientName: 'عميل',
+      specializationDomain: 'x',
+    } as const;
+    for (const requestType of ['training-workshop', 'private-program'] as const) {
+      // Neither: refused, with the either-or wording.
+      expect(validateCentreRequest({ ...base, requestType })).toContain(
+        'brochure-or-description-required'
+      );
+      // Either one is enough.
+      expect(
+        validateCentreRequest({ ...base, requestType, requestDescription: 'وصف الورشة' })
+      ).toEqual([]);
+      expect(validateCentreRequest({ ...base, requestType, attachmentId: 'att-1' })).toEqual([]);
+    }
+    // Every other form still needs the document itself.
+    expect(
+      validateCentreRequest({
+        ...base,
+        requestType: 'general-program',
+        requestDescription: 'وصف',
+      })
+    ).toContain('attachment-required');
+  });
+
+  it('UAT BUG-079: a workshop goes with a written description and no uploaded brochure', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    const sent: CreateCentreRequestInput[] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      createRequest: (input) => {
+        sent.push(input);
+        return provider.createRequest(input);
+      },
+    });
+    const { user } = await renderForm();
+    await fillMainOptions(user, form.requestTypes['training-workshop']);
+    await user.type(screen.getByLabelText(new RegExp(form.fields.eventName)), 'ورشة الحوكمة');
+    await pickOption(user, form.fields.daysCount, '1');
+    for (const trigger of [form.fields.dateFrom, form.fields.dateTo]) {
+      await user.click(screen.getByRole('button', { name: new RegExp(escapeRegex(trigger)) }));
+      await user.click(await screen.findByRole('button', { name: /^اليوم/ }));
+    }
+    await pickOption(user, form.fields.period, form.options.periods.morning);
+    await pickOption(user, form.fields.deliveryMechanism, form.options.deliveryModes.onsite);
+    await user.type(
+      screen.getByRole('textbox', { name: new RegExp(escapeRegex(form.fields.city)) }),
+      'الرياض'
+    );
+    await pickOption(user, form.fields.trainingLanguage, form.options.languages.ar);
+    await pickOption(user, form.fields.traineeLevel, form.options.traineeLevels.intermediate);
+    await pickOption(user, form.fields.specializationDomain, 'التحليل المالي والتمويل');
+
+    // The two ways are offered side by side, and the page says either is enough.
+    expect(screen.getByText(form.briefOrDescriptionHint)).toBeInTheDocument();
+
+    // Neither given: the either-or refusal, nothing sent.
+    await user.click(screen.getByRole('button', { name: form.submit }));
+    expect(
+      await screen.findByRole('link', { name: form.errors['brochure-or-description-required'] })
+    ).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+
+    await user.type(
+      screen.getByRole('textbox', {
+        name: new RegExp(escapeRegex(form.fields.requestDescription)),
+      }),
+      'ورشة تطبيقية عن حوكمة الشركات'
+    );
+    await user.click(screen.getByRole('button', { name: form.submit }));
+    expect(await screen.findByText(form.successTitle)).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].requestDescription).toBe('ورشة تطبيقية عن حوكمة الشركات');
+    expect(sent[0].attachmentId ?? null).toBeNull();
+  }, 30000);
+
+  it('UAT BUG-079: a general programme offers no description in place of its brochure', async () => {
+    const { user } = await renderForm();
+    await pickOption(user, form.requestTypeLabel, form.requestTypes['general-program']);
+    await screen.findByRole('heading', { name: form.detailsHeading });
+    expect(
+      screen.queryByRole('textbox', {
+        name: new RegExp(escapeRegex(form.fields.requestDescription)),
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it('J-16: the brochure is stored first, and the request carries the id the upload returned', async () => {
     const provider = createMockAssignmentProvider({ latencyMs: 0 });
     const uploaded: string[] = [];

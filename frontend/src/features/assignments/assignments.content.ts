@@ -123,6 +123,8 @@ export interface AssignmentsContent {
       readonly material: string;
       /** Form 6 «المرفقات». */
       readonly attachments: string;
+      /** UAT `BUG-079` — forms 2–3 «وصف الطلب», in place of the brochure. */
+      readonly requestDescription: string;
       readonly notes: string;
     };
     /** The matrix's option lists. */
@@ -154,6 +156,8 @@ export interface AssignmentsContent {
     readonly notesPlaceholder: string;
     /** «مجال التخصص» is searchable (UAT `BUG-078`); said when nothing matches. */
     readonly domainNoMatches: string;
+    /** UAT `BUG-079` — forms 2–3: the brochure OR a description, either is enough. */
+    readonly briefOrDescriptionHint: string;
     readonly optionalHint: string;
     /** RUN-030 / BUG-004 — picking the FAST programme and plan (forms 1–2). */
     readonly fast: {
@@ -383,6 +387,7 @@ const ar: AssignmentsContent = {
       briefBrochure: 'النشرة التعريفية',
       material: 'المادة',
       attachments: 'المرفقات',
+      requestDescription: 'وصف الطلب',
       notes: 'ملاحظات',
     },
     options: {
@@ -416,6 +421,7 @@ const ar: AssignmentsContent = {
       `بلغت العدد المطلوب (${fmtAr(headcount)}). ارفع العدد المطلوب من الخبراء لإضافة المزيد.`,
     notesPlaceholder: 'اكتب ملاحظاتك هنا',
     domainNoMatches: 'لا يوجد مجال مطابق.',
+    briefOrDescriptionHint: 'ارفع النشرة التعريفية أو اكتب وصفًا للطلب؛ يكفي أحدهما.',
     optionalHint: 'اختياري.',
     fast: {
       heading: 'البرنامج والخطة',
@@ -463,6 +469,7 @@ const ar: AssignmentsContent = {
       'hours-invalid': 'أدخل عدد ساعات صحيحًا (1 فأكثر).',
       'consultation-type-required': 'اختر نوع الاستشارة.',
       'attachment-required': 'أرفق الملف المطلوب.',
+      'brochure-or-description-required': 'ارفع النشرة التعريفية أو اكتب وصفًا للطلب.',
       'fast-plan-required': 'اختر البرنامج وخطته؛ الخطة إلزامية لهذا النوع من الطلبات.',
       'domain-required': 'اختر مجال التخصص.',
       'service-type-required': 'اختر الفئة المطلوبة.',
@@ -667,6 +674,7 @@ const en: AssignmentsContent = {
       briefBrochure: 'Brief / brochure',
       material: 'Material',
       attachments: 'Attachments',
+      requestDescription: 'Request description',
       notes: 'Notes',
     },
     // The Assignment Matrix gives these values in Arabic only. `languages` is confirmed by the
@@ -702,6 +710,7 @@ const en: AssignmentsContent = {
       `The required number (${headcount}) is reached. Raise the required number of experts to add more.`,
     notesPlaceholder: 'Write your notes here',
     domainNoMatches: 'No matching domain.',
+    briefOrDescriptionHint: 'Upload the prospectus or describe the request; either one is enough.',
     optionalHint: 'Optional.',
     fast: {
       heading: 'Programme and plan',
@@ -750,6 +759,7 @@ const en: AssignmentsContent = {
       'hours-invalid': 'Enter a valid number of hours (1 or more).',
       'consultation-type-required': 'Choose the consultation type.',
       'attachment-required': 'Attach the required file.',
+      'brochure-or-description-required': 'Upload the prospectus or describe the request.',
       'fast-plan-required': 'Choose the programme and its plan; this request type needs a plan.',
       'domain-required': 'Choose the specialization / domain.',
       'service-type-required': 'Choose the required category.',

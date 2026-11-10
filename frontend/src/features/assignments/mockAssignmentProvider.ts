@@ -2,6 +2,7 @@ import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import type { AssignmentService, FastPlanPrefillDto } from './assignmentService';
 import type { AssignmentRequestSummaryDto, PulledRequestDataDto } from './assignment.types';
 import {
+  acceptsDescriptionForBrochure,
   brochureFileIssue,
   isPlanDriven,
   isProgramLike,
@@ -806,7 +807,14 @@ export function createMockAssignmentProvider(
       }
       if (
         validateCentreRequest(input, { brochureFromFast: fromFast }).length > 0 ||
-        (!fromFast && !brochures.has(input.attachmentId ?? ''))
+        // UAT `BUG-079` — on forms 2–3 a description stands in for the brochure.
+        (!fromFast &&
+          !brochures.has(input.attachmentId ?? '') &&
+          !(
+            acceptsDescriptionForBrochure(input.requestType) &&
+            (input.attachmentId ?? '') === '' &&
+            (input.requestDescription ?? '').trim() !== ''
+          ))
       ) {
         return { ok: false, error: { status: 400, message: 'required-field-missing' } };
       }
