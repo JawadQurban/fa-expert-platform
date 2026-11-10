@@ -231,6 +231,17 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     expect(screen.getAllByRole('link', { name: copy.identityCardLink }).length).toBeGreaterThan(0);
   });
 
+  it('UAT BUG-073: the agreement line is labelled «تفاصيل الاتفاقية», not «السعر»', async () => {
+    const { user } = await renderMatching();
+    await user.click(screen.getByRole('button', { name: copy.runEngine }));
+    await screen.findByText(/نسخة مبدئية/);
+    expect(
+      screen.getAllByText(`تفاصيل الاتفاقية: ${copy.priceUnavailable}`).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/^السعر:/)).not.toBeInTheDocument();
+    expect(getAssignmentsContent('en').matching.priceLabel).toBe('Agreement details');
+  });
+
   /* ── F4 — the requesting party ─────────────────────────────────────────── */
 
   it('J-17/F4/AC-1: each candidate is decided individually — there is no group verdict', async () => {

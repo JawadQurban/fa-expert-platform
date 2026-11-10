@@ -196,7 +196,7 @@ const ar: ReRoutingContent = {
   poolSizeNote: (required) =>
     `المقعد الواحد يحتاج ${fmtAr(required)} مرشحين بالضبط — لا أقل ولا أكثر.`,
   sendPool: 'إرسال القائمة إلى الجهة الطالبة',
-  priceLabel: 'السعر',
+  priceLabel: 'تفاصيل الاتفاقية',
   priceUnavailable: 'لا يوجد سعر لهذا النمط في اتفاقيته.',
   priceSource: (reference) => `المصدر: الاتفاقية ${reference}`,
   identityCardLink: 'عرض البطاقة التعريفية',
@@ -324,7 +324,7 @@ const en: ReRoutingContent = {
   selectedCount: (selected, required) => `${selected} of ${required} selected`,
   poolSizeNote: (required) => `One slot needs exactly ${required} candidates — no fewer, no more.`,
   sendPool: 'Send the list to the requesting party',
-  priceLabel: 'Price',
+  priceLabel: 'Agreement details',
   priceUnavailable: 'No price for this delivery mode in their agreement.',
   priceSource: (reference) => `Source: agreement ${reference}`,
   identityCardLink: 'View the identity card',
