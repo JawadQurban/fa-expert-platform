@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ButtonClose, Select, Tag } from '@ds/primitives';
+import { ButtonClose, Select, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ApplicationFieldOption, ApplicationFieldSchema } from '../applicationForm.types';
 import { choiceLabel, choiceValue, encodeChoice } from '../fieldChoices';
@@ -129,9 +129,12 @@ export function MultiSelectDropdown({
             const shown = choiceLabel(field, stored, locale);
             return (
               <li key={stored} className={styles.item}>
-                <Tag variant="information" size="md" rounded>
+                {/* BUG-068 — wrapping text, not the DS `Tag`: a Tag is one
+                    line by design, and a sentence-long programme name ran out
+                    of the field and could not be read. */}
+                <Typography as="span" variant="text-sm" className={styles.itemText}>
                   <bdi>{shown}</bdi>
-                </Tag>
+                </Typography>
                 {/* Beside the Tag, not in its icon slot: the slot is
                     decorative (`aria-hidden`), and this is a control. */}
                 {field.readOnly !== true && (

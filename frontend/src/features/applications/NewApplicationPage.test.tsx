@@ -403,6 +403,29 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.queryByText(/city-\d|fast:/)).not.toBeInTheDocument();
   }, 40000);
 
+  it('BUG-068: a long programme name, once chosen, wraps inside the field instead of a one-line Tag', async () => {
+    const long =
+      'برنامج الشهادة المهنية المتقدمة في إدارة المخاطر المالية والامتثال التنظيمي للمؤسسات المالية';
+    setFormOptionsServiceForTesting({
+      listOptions: () =>
+        Promise.resolve({
+          ok: true,
+          value: { available: true, items: [{ value: 'fast:p-1', labelAr: long, labelEn: long }] },
+        }),
+    });
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, 'الخبرة التدريبية والمحتوى');
+    await pickOption(user, /أبرز البرامج التدريبية/, long);
+    const chosen = screen.getByRole('list', { name: /ما اخترته في/ });
+    const text = within(chosen).getByText(long);
+    // The DS Tag is one line by design (`white-space: nowrap`), so a sentence-long
+    // programme ran out of the field; the chosen value is wrapping text now.
+    expect(text.closest('[data-rounded]')).toBeNull();
+    expect(within(chosen).getByRole('button', { name: `إزالة ${long}` })).toBeInTheDocument();
+  }, 30000);
+
   it('BUG-004: with the programme list unavailable, «أخرى» and its text still work', async () => {
     setFormOptionsServiceForTesting({
       listOptions: () => Promise.resolve({ ok: true, value: { available: false, items: [] } }),
