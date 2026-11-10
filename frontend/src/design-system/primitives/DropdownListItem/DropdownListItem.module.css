@@ -47,12 +47,14 @@
   cursor: not-allowed;
 }
 
+/* BUG-068 — a long label wraps onto more lines. It used to be one line with
+   an ellipsis, which cut off the end of long FAST programme names — the part
+   that tells two of them apart. The spec (FIGMA_DROPDOWN_LIST_ITEM_SPECIFICATION)
+   does not mandate truncation. */
 .text {
   flex: 1 0 0;
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .check {
