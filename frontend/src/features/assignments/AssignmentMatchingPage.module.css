@@ -1,29 +1,115 @@
 /* J-17 matching workspace — layout-only, token-only (DC-04/DC-23). */
 
-/* The candidates lead; the selection and the manual path sit beside them
-   (Option B prototype `.g2`). */
-.workspace {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.help {
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+/* Request details: the preview chips in the closed card's header. */
+.preview {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+}
+
+/* AS-Match — the two ways to build a pool, side by side (`.v2-ampaths`). */
+.paths {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: var(--fads-sys-space-stack-md);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--fads-ref-space-5);
 }
 
 @media (max-width: 60rem) {
-  .workspace {
-    grid-template-columns: 1fr;
+  .paths {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.column {
+.path {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+/* The manual search tool — a path on its own, or the ranked card's head band. */
+.manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-3);
+}
+
+.manualHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+}
+
+.manualText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
   min-inline-size: 0;
 }
 
+.manualTitle {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+/* `BUG-039` — the manual results, under the search box that produced them. */
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-2);
+}
+
+/* The criteria legend and the tie-break note, above the ranked rows. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1) var(--fads-ref-space-4);
+  margin: 0;
+  padding-block: var(--fads-ref-space-3) 0;
+  padding-inline: var(--fads-ref-space-5);
+  list-style: none;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.tieBreak {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-5);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
 .candidates,
-.excluded {
+.excluded,
+.members {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -31,27 +117,167 @@
   list-style: none;
 }
 
-/* One candidate per ruled row (Option B `.rows`). */
+/* One ranked candidate per ruled row (`.v2-amrow`): pick + rank, who, the
+   criterion grid, the total, then price. Selected rows are tinted. */
 .candidate {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  display: grid;
+  grid-template-columns: auto minmax(12rem, 1.2fr) minmax(0, 2fr) auto minmax(10rem, 1fr);
+  align-items: center;
+  gap: var(--fads-ref-space-4);
   padding-block: var(--fads-ref-space-3);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
-.candidate:last-child {
-  border-block-end: 0;
-  padding-block-end: 0;
+.candidate[data-selected] {
+  background-color: var(--fads-ref-primary-25);
 }
 
-/* The weighted breakdown sits with the candidate it explains — F1/AC-3's
-   ranking is only trustworthy if its reasons are visible. */
-.candidateMeta {
+@media (max-width: 72rem) {
+  .candidate {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .candidate > .criteria,
+  .candidate > .total,
+  .candidate > .price {
+    grid-column: 2;
+  }
+}
+
+/* Manual results sit inside the toolbar band, so they carry no side padding. */
+.results .candidate {
+  padding-inline: 0;
+}
+
+.pick {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+/* The rank badge — the engine's order, or the chosen preference. */
+.rank {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  min-inline-size: 0;
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.whoName {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.whoSub {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+/* F1/AC-3 — the weighted breakdown as a 3×2 grid of value + bar. */
+.criteria {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--fads-ref-space-2) var(--fads-ref-space-4);
+  margin: 0;
+}
+
+.criterion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.criterion dt {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.criterion dd {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+}
+
+.criterionValue {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* Decorative meter (G6 interim, as the SLA meter): the figure beside it says it. */
+.track {
+  flex: 1;
+  block-size: var(--fads-ref-space-1);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-neutral-100);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-600);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+}
+
+.totalLabel {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.totalValue {
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-lg);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.priceValue {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+.priceSource {
+  color: var(--fads-sys-color-text-muted);
 }
 
 /* Exclusions are a separate list: an exclusion is not a low score, and the two
@@ -72,33 +298,133 @@
   padding-block-end: 0;
 }
 
-.actions {
+/* The sticky bar at the foot of the workspace (`.v2-ambarx`): progress, the
+   named selection and the one action. Elevation waits for G17. */
+.bar {
+  position: sticky;
+  inset-block-end: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-sm);
+  align-items: center;
+  gap: var(--fads-ref-space-3) var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+  box-shadow: var(--fads-sys-menu-shadow);
 }
 
-/* `BUG-039` — the manual results, under the search box that produced them. */
-.results {
+.barStatus {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  gap: var(--fads-ref-space-1);
+}
+
+.barCount {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.pips {
+  display: flex;
+  gap: var(--fads-ref-space-1);
+}
+
+.pip {
+  inline-size: var(--fads-ref-space-4);
+  block-size: var(--fads-ref-space-1);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-neutral-100);
+}
+
+.pip[data-on] {
+  background-color: var(--fads-ref-primary-600);
+}
+
+.barEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  margin-inline-start: auto;
 }
 
 /* The selection, named — a pick from an earlier search stays visible. */
 .selection {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .selectionRow {
+  display: inline-flex;
+}
+
+/* One avatar per selected person — the button around it removes them. */
+.avatarButton {
+  border-radius: var(--fads-sys-radius-pill);
+}
+
+/* F4 — one decision row per pool member (`AS-Pool`). */
+.member {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-3) var(--fads-ref-space-4);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.member[data-decision='approved'] {
+  background-color: var(--fads-ref-primary-25);
+}
+
+/* AS-Pool-Errors — a row still waiting for its decision is outlined. */
+.member[data-missing] {
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-error-border-light);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.memberEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--fads-ref-space-3);
+  margin-inline-start: auto;
+}
+
+/* Accept / reject as one segmented pair. */
+.segment {
+  display: inline-flex;
+  gap: var(--fads-ref-space-1);
+}
+
+.issueList {
+  margin: 0;
+  padding-inline-start: var(--fads-ref-space-5);
+}
+
+/* AS-Pool-Decided — the outcome as a grid of person tiles. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--fads-ref-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
 }

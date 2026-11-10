@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert, FileUploader, Modal } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
-import { Button, Select, Textarea, Typography } from '@ds/primitives';
+import { Button, Icon, Select, Textarea, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { localized } from '../../../shared/types/localizedText';
 import { expertHubPaths } from '../../../app/router/paths';
@@ -32,8 +32,9 @@ import styles from './ServiceRequestDecisionPanel.module.css';
  *   control is *stated*, not left as a gap. A missing step reads as a bug unless
  *   the page says why it is missing.
  * - **AC-4 — approval is not finalizable without the addendum.** The file is
- *   uploaded the moment it is chosen, the confirm button stays disabled until
- *   the server has STORED it, and the approval carries its id. The input type
+ *   uploaded the moment it is chosen; confirming before the server has STORED
+ *   it is refused at the dialog top (`addendum-missing`, P-395) and sends
+ *   nothing, and the approval carries the stored id. The input type
  *   makes an approval without one unconstructible in the first place. The dialog
  *   also says what `BR-0305` guarantees: no new agreement, no extra signature.
  * - **AC-3 — rejection always carries a reason**, from the served list, with
@@ -53,12 +54,15 @@ export function ServiceRequestDecisionPanel({
   content,
   busy,
   onDecide,
+  failure,
 }: {
   readonly viewer: ServiceRequestViewerDto;
   readonly reasons: readonly RejectionReasonOptionDto[];
   readonly content: ServiceRequestsContent;
   readonly busy: boolean;
   readonly onDecide: (input: ServiceRequestDecisionInput) => void;
+  /** The page's last decision attempt failed — said inside the card, above the retry. */
+  readonly failure?: string;
 }) {
   const { locale } = useLocale();
   const copy = content.decision;
@@ -72,6 +76,8 @@ export function ServiceRequestDecisionPanel({
   const [reasonId, setReasonId] = useState('');
   const [reasonText, setReasonText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  /** SRQ-Approve-Errors — said at the dialog top when confirm is pressed with no stored file. */
+  const [approveError, setApproveError] = useState<string | null>(null);
   const fileCounter = useRef(0);
 
   const selectedReason = reasons.find((reason) => reason.id === reasonId) ?? null;
@@ -109,6 +115,7 @@ export function ServiceRequestDecisionPanel({
         if (result.ok) {
           const { attachmentId, fileName, sizeBytes } = result.value;
           setAddendum({ attachmentId, fileName, sizeBytes });
+          setApproveError(null);
           setUploadFiles([{ id, name: fileName, status: 'success' }]);
           return;
         }
@@ -142,51 +149,95 @@ export function ServiceRequestDecisionPanel({
     onDecide(input);
   };
 
-  return (
-    <Panel shape="inline" title={copy.heading} titleId="eh-decision-heading" focusableTitle>
-      {/* AC-1 — the absence of screening/interview is explained, not left blank. */}
-      <Alert tone="info" surface="tinted" role="status">
-        {copy.directRouteNote}
-      </Alert>
+  const blockedOther =
+    !viewer.canDecide &&
+    viewer.blockedReason != null &&
+    viewer.blockedReason !== 'no-active-agreement'
+      ? viewer.blockedReason
+      : null;
 
-      {viewer.canDecide ? (
-        <div className={styles.actions}>
-          <Button variant="primary" size="md" disabled={busy} onClick={() => setApproveOpen(true)}>
-            {copy.approve}
-          </Button>
-          <Button variant="secondary" size="md" disabled={busy} onClick={() => setRejectOpen(true)}>
-            {copy.reject}
-          </Button>
-        </div>
-      ) : viewer.blockedReason === 'no-active-agreement' ? (
-        // RB-03 — nothing to decide: renew first (J-12); the rejection is automatic.
-        <Alert tone="warning" surface="tinted" role="status" title={copy.noAgreementTitle}>
-          <Typography as="p" variant="text-md">
-            {copy.blocked['no-active-agreement']}
-          </Typography>
+  return (
+    <Panel title={copy.heading} titleId="eh-decision-heading" icon="task-edit-01" focusableTitle>
+      <div className={styles.panel}>
+        {/* AC-1 — the absence of screening/interview is explained, not left
+            blank. Only where a decision can follow it (SRQ-NotAuthorized). */}
+        {blockedOther == null && <p className={styles.help}>{copy.directRouteNote}</p>}
+
+        {/* SRQ-ActionFailed — the failure sits where the retry is. */}
+        {failure != null && (
+          <Alert tone="error" surface="tinted" role="alert">
+            {failure}
+          </Alert>
+        )}
+
+        {viewer.canDecide ? (
           <div className={styles.actions}>
             <Button
               variant="primary"
               size="md"
+              fullWidth
+              iconStart={<Icon name="task-done-01" size="sm" tone="inherit" decorative />}
               disabled={busy}
-              onClick={() =>
-                onDecide({ kind: 'reject', reasonId: NO_ACTIVE_AGREEMENT_REASON, reasonText: '' })
-              }
+              onClick={() => {
+                setApproveError(null);
+                setApproveOpen(true);
+              }}
             >
-              {copy.recordAutoRejection}
+              {copy.approve}
             </Button>
-            <Button variant="secondary" size="md" href={expertHubPaths.internalAgreements}>
-              {copy.openAgreements}
+            {/* Danger outline waits for a DS variant (G3): secondary for now. */}
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
+              iconStart={<Icon name="cancel-01" size="sm" tone="inherit" decorative />}
+              disabled={busy}
+              onClick={() => setRejectOpen(true)}
+            >
+              {copy.reject}
             </Button>
           </div>
-        </Alert>
-      ) : (
-        viewer.blockedReason != null && (
-          <Typography as="p" variant="text-md" color="muted">
-            {copy.blocked[viewer.blockedReason]}
-          </Typography>
-        )
-      )}
+        ) : viewer.blockedReason === 'no-active-agreement' ? (
+          // RB-03 — nothing to decide: renew first (J-12); the rejection is automatic.
+          <>
+            <Alert tone="error" surface="tinted" role="status" title={copy.noAgreementTitle}>
+              <Typography as="p" variant="text-sm">
+                {copy.blocked['no-active-agreement']}
+              </Typography>
+            </Alert>
+            <div className={styles.actions}>
+              <Button
+                variant="primary"
+                destructive
+                size="md"
+                fullWidth
+                iconStart={<Icon name="cancel-circle" size="sm" tone="inherit" decorative />}
+                disabled={busy}
+                onClick={() =>
+                  onDecide({ kind: 'reject', reasonId: NO_ACTIVE_AGREEMENT_REASON, reasonText: '' })
+                }
+              >
+                {copy.recordAutoRejection}
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                iconStart={<Icon name="note-01" size="sm" tone="inherit" decorative />}
+                href={expertHubPaths.internalAgreements}
+              >
+                {copy.openAgreements}
+              </Button>
+            </div>
+          </>
+        ) : (
+          blockedOther != null && (
+            <Alert tone="neutral" surface="tinted" role="status">
+              {copy.blocked[blockedOther]}
+            </Alert>
+          )
+        )}
+      </div>
 
       {/* AC-4 — the addendum is what finalizes the approval. */}
       <Modal
@@ -196,14 +247,20 @@ export function ServiceRequestDecisionPanel({
         dismissLabel={copy.approveDialog.dismiss}
         footer={
           <div className={styles.dialogActions}>
+            {/* AC-4 (P-395) — confirm stays pressable; with no STORED addendum it
+                says so at the dialog top and sends nothing. */}
             <Button
               variant="primary"
               size="md"
-              disabled={addendum == null}
-              onClick={() =>
-                addendum != null &&
-                submit({ kind: 'approve', addendum, note }, () => setApproveOpen(false))
-              }
+              iconStart={<Icon name="task-done-01" size="sm" tone="inherit" decorative />}
+              disabled={busy}
+              onClick={() => {
+                if (addendum == null) {
+                  setApproveError(copy.errors['addendum-missing']);
+                  return;
+                }
+                submit({ kind: 'approve', addendum, note }, () => setApproveOpen(false));
+              }}
             >
               {copy.approveDialog.confirm}
             </Button>
@@ -216,6 +273,11 @@ export function ServiceRequestDecisionPanel({
         <Typography as="p" variant="text-md">
           {copy.approveDialog.body}
         </Typography>
+        {approveError != null && (
+          <Alert tone="error" surface="tinted" role="alert">
+            {approveError}
+          </Alert>
+        )}
         <div className={styles.dialogField}>
           <FileUploader
             label={copy.approveDialog.addendumLabel}
@@ -242,7 +304,7 @@ export function ServiceRequestDecisionPanel({
           />
         </div>
         {/* `BR-0305` — say what does NOT happen, since it is easy to assume. */}
-        <Alert tone="info" role="note">
+        <Alert tone="neutral" role="note">
           {copy.approveDialog.noSignatureNote}
         </Alert>
       </Modal>

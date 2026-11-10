@@ -45,6 +45,22 @@ function addendum(name = 'addendum.pdf', sizeBytes = 2048): File {
   return file;
 }
 
+/**
+ * AC-4 (P-395, SRQ-Approve-Errors) — confirm stays pressable, but with no
+ * STORED addendum it says so at the dialog top and nothing is sent.
+ */
+async function expectApprovalRefused(user: ReturnType<typeof userEvent.setup>) {
+  const confirm = screen.getByRole('button', { name: content.decision.approveDialog.confirm });
+  expect(confirm).toBeEnabled();
+  await user.click(confirm);
+  expect(await screen.findByText(content.decision.errors['addendum-missing'])).toBeInTheDocument();
+  expect(screen.queryByText(content.success.approved)).not.toBeInTheDocument();
+  // The dialog stays open.
+  expect(
+    screen.getByRole('button', { name: content.decision.approveDialog.confirm })
+  ).toBeVisible();
+}
+
 function fileInput(): HTMLInputElement {
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (input == null) {
@@ -95,8 +111,47 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     expect(screen.getByText(content.detail.context.evaluationLabel)).toBeInTheDocument();
     expect(screen.getByText(content.detail.context.agreementLabel)).toBeInTheDocument();
     // …with real values, not just labels.
-    expect(screen.getByText(content.classifications.expert)).toBeInTheDocument();
+    // The classification also heads the card beside the name, so it is read
+    // from its own row.
+    const classificationRow = screen
+      .getByText(content.detail.context.classificationLabel)
+      .closest('div') as HTMLElement;
+    expect(within(classificationRow).getByText(content.classifications.expert)).toBeInTheDocument();
     expect(screen.getByText('AGR-2026-00042')).toBeInTheDocument();
+  });
+
+  it('P-395: a stored submitted file downloads from the request; a name-only one has no link', async () => {
+    const provider = createMockServiceRequestProvider({ latencyMs: 0 });
+    setServiceRequestServiceForTesting({
+      ...provider,
+      getServiceRequest: async (id) => {
+        const result = await provider.getServiceRequest(id);
+        return result.ok
+          ? {
+              ...result,
+              value: {
+                ...result.value,
+                submittedAttachments: [
+                  ...result.value.submittedAttachments,
+                  { id: 'cv', label: { ar: 'السيرة الذاتية', en: 'CV' }, fileName: 'cv.pdf' },
+                ],
+              },
+            }
+          : result;
+      },
+    });
+    await renderRequest('asr-001');
+    const download = screen.getByRole('link', {
+      name: content.detail.downloadLabel('ttt-certificate.pdf'),
+    });
+    expect(download).toHaveAttribute(
+      'href',
+      expect.stringContaining('/v1/internal/service-requests/asr-001/attachments/')
+    );
+    expect(screen.getByText('cv.pdf')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: content.detail.downloadLabel('cv.pdf') })
+    ).not.toBeInTheDocument();
   });
 
   /* ── F3 — the decision ─────────────────────────────────────────────────── */
@@ -128,20 +183,19 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     const { user } = await renderRequest('asr-001');
     await user.click(screen.getByRole('button', { name: content.decision.approve }));
 
-    // The confirm action is unavailable with no addendum — AC-4's "cannot be
-    // finalized until they upload" made visible.
-    const confirm = await screen.findByRole('button', {
-      name: content.decision.approveDialog.confirm,
-    });
-    expect(confirm).toBeDisabled();
+    // Confirming with no addendum is refused at the dialog top — AC-4's
+    // "cannot be finalized until they upload" made visible (P-395).
+    await screen.findByRole('button', { name: content.decision.approveDialog.confirm });
+    await expectApprovalRefused(user);
     // `BR-0305` — the dialog says what does NOT happen.
     expect(screen.getByText(content.decision.approveDialog.noSignatureNote)).toBeInTheDocument();
 
     await user.upload(fileInput(), addendum());
+    // The stored file clears the refusal.
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: content.decision.approveDialog.confirm })
-      ).toBeEnabled()
+        screen.queryByText(content.decision.errors['addendum-missing'])
+      ).not.toBeInTheDocument()
     );
     await user.click(screen.getByRole('button', { name: content.decision.approveDialog.confirm }));
 
@@ -182,8 +236,9 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     const { user } = await renderRequest('asr-001');
     await user.click(screen.getByRole('button', { name: content.decision.approve }));
     await user.upload(fileInput(), addendum());
+    await screen.findByText('addendum.pdf');
     const confirm = screen.getByRole('button', { name: content.decision.approveDialog.confirm });
-    await waitFor(() => expect(confirm).toBeEnabled());
+    await waitFor(() => expect(stored).toHaveLength(1));
     await user.click(confirm);
     await screen.findByText(content.success.approved);
     expect(stored).toHaveLength(1);
@@ -212,9 +267,7 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     expect(
       await screen.findByText(content.decision.approveDialog.uploadRefused)
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: content.decision.approveDialog.confirm })
-    ).toBeDisabled();
+    await expectApprovalRefused(user);
   });
 
   it('J-03/F3/AC-4: rejects an addendum above J-01’s 1 MB document rule before uploading', async () => {
@@ -222,9 +275,7 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     await user.click(screen.getByRole('button', { name: content.decision.approve }));
     await user.upload(fileInput(), addendum('addendum.pdf', 2 * 1024 * 1024));
     expect(await screen.findByText(content.decision.approveDialog.sizeError)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: content.decision.approveDialog.confirm })
-    ).toBeDisabled();
+    await expectApprovalRefused(user);
   });
 
   it('J-03/F3/AC-4: rejects an addendum in a disallowed format', async () => {
@@ -233,9 +284,7 @@ describe('EH-INT-02b — Service Requests (J-03/F2 + F3)', () => {
     const permissive = userEvent.setup({ applyAccept: false });
     await permissive.upload(fileInput(), new File(['x'], 'addendum.exe'));
     expect(await screen.findByText(content.decision.approveDialog.formatError)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: content.decision.approveDialog.confirm })
-    ).toBeDisabled();
+    await expectApprovalRefused(user);
   });
 
   it('J-03/F3/AC-3: rejection requires a reason, and "other" requires free text', async () => {

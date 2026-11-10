@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Alert, Loading } from '@ds/composite';
-import { Button, Link, Tag, Typography } from '@ds/primitives';
+import { Button, Icon, Link, Tag } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -26,10 +26,11 @@ import { formatDate as formatLocaleDate } from '../../shared/formatting';
  * request *and* the trainer's full approved profile (F2/AC-1), then takes the
  * one administrative decision (F3).
  *
- * The layout puts the trainer's profile above the request's own data on purpose:
- * F2's whole point is that the request is judged in the context of who is asking,
- * not on its own. The decision sits in the narrow column beside both, as the
- * approved Option B record screen places it.
+ * The redesign (`SRQ-Detail-v2`) reads the request first — submitted data with
+ * its files in one card — and the trainer's approved profile directly under it,
+ * in the same column: F2's point is that the request is judged in the context
+ * of who is asking, so both stay in view. The decision sits in the narrow
+ * column beside both.
  *
  * Consumes **only** `serviceRequestService`. ⚠️ No entry in
  * `04_PAGE_SPECIFICATIONS` — built from the journey (P-20).
@@ -147,11 +148,30 @@ export default function ServiceRequestDetailPage() {
       <PageLoadError
         title={copy.title}
         body={copy.body}
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
         onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         size="prose"
+        // SRQ-NotFound — the way back is the list, so the trail names only it.
+        breadcrumbs={
+          phase === 'not-found' ? (
+            <Breadcrumbs
+              items={[
+                {
+                  label: content.detail.breadcrumbList,
+                  href: expertHubPaths.internalServiceRequests,
+                },
+              ]}
+              label={content.detail.breadcrumbLabel}
+            />
+          ) : undefined
+        }
         action={
-          <Button variant="secondary" size="md" href={expertHubPaths.internalServiceRequests}>
+          <Button
+            variant={phase === 'not-found' ? 'primary' : 'secondary'}
+            size="md"
+            href={expertHubPaths.internalServiceRequests}
+          >
             {content.errors.backToList}
           </Button>
         }
@@ -162,7 +182,9 @@ export default function ServiceRequestDetailPage() {
   const decision = detail.decision;
 
   return (
-    <WorkspacePage labelledBy="eh-request-title">
+    // The brand record hero is itself a region named by the `<h1>`; naming the
+    // page frame by the same heading would make two landmarks of one name.
+    <WorkspacePage>
       <Breadcrumbs
         items={[
           {
@@ -174,82 +196,94 @@ export default function ServiceRequestDetailPage() {
         label={content.detail.breadcrumbLabel}
       />
 
-      <RecordHead
-        titleId="eh-request-title"
-        title={content.detail.heading}
-        icon="add-circle"
-        meta={[
-          <bdi>{detail.reference}</bdi>,
-          `${content.detail.submittedAtLabel}: ${formatDate(detail.submittedAt, locale)}`,
-        ]}
-        tags={
-          <>
-            <Tag
-              variant={
-                detail.status === 'approved'
-                  ? 'success'
-                  : detail.status === 'rejected'
-                    ? 'error'
-                    : 'warning'
-              }
-              size="sm"
-            >
-              {content.statuses[detail.status]}
-            </Tag>
-            <span className="fads-visually-hidden">{content.detail.requestedServiceLabel}</span>
-            <Tag variant="neutral" size="sm">
-              {content.services[detail.requestedService]}
-            </Tag>
-          </>
-        }
-      />
-
+      {/* SRQ-Approved — the flash leads the page, above the record. */}
       {successMessage !== '' && (
         <Alert tone="success" surface="tinted" role="status">
           {successMessage}
         </Alert>
       )}
-      {actionFailed && (
-        <Alert tone="error" surface="tinted" role="alert">
-          {content.errors.actionFailed}
-        </Alert>
-      )}
+
+      <RecordHead
+        tone="brand"
+        titleId="eh-request-title"
+        title={content.detail.heading}
+        meta={[
+          <span className={styles.metaFact}>
+            <Icon name="note-01" size="sm" tone="inherit" decorative />
+            <bdi>{detail.reference}</bdi>
+          </span>,
+          <span className={styles.metaFact}>
+            <Icon name="co-present" size="sm" tone="inherit" decorative />
+            {detail.trainerName}
+          </span>,
+          <span className={styles.metaFact}>
+            <Icon name="presentation-01" size="sm" tone="inherit" decorative />
+            {`${content.detail.requestedServiceLabel}: ${content.services[detail.requestedService]}`}
+          </span>,
+          <span className={styles.metaFact}>
+            <Icon name="task-daily-01" size="sm" tone="inherit" decorative />
+            {`${content.detail.submittedAtLabel}: ${formatDate(detail.submittedAt, locale)}`}
+          </span>,
+        ]}
+        tags={
+          <Tag
+            variant={
+              detail.status === 'approved'
+                ? 'success'
+                : detail.status === 'rejected'
+                  ? 'error'
+                  : 'warning'
+            }
+            size="sm"
+          >
+            {content.statuses[detail.status]}
+          </Tag>
+        }
+      />
 
       <div className={styles.grid}>
         <div className={styles.mainColumn}>
-          {/* F2/AC-1 — the profile leads, because the request is judged in context. */}
-          <TrainerContextCard trainer={detail.trainerContext} content={content} locale={locale} />
-
-          <Panel title={content.detail.submittedHeading} titleId="eh-request-submitted">
+          {/* What the trainer submitted, with its files as a sub-section of
+              the same card (SRQ-Detail-v2). */}
+          <Panel
+            title={content.detail.submittedHeading}
+            titleId="eh-request-submitted"
+            icon="note-edit"
+          >
             {detail.submittedFields.length === 0 ? (
-              <Typography as="p" variant="text-sm" color="muted">
+              <p className={styles.emptyLine}>
+                <Icon name="information-circle" size="sm" tone="inherit" decorative />
                 {content.detail.submittedEmpty}
-              </Typography>
+              </p>
             ) : (
-              <dl className={styles.submitted}>
+              <div className={styles.submitted}>
+                {/* Each tile is its own one-term list: the icon sits beside
+                    the pair, and a `dl` may hold only its groups. */}
                 {detail.submittedFields.map((field) => (
                   <div key={localized(field.label, locale)} className={styles.submittedItem}>
-                    <dt className={styles.metaTerm}>{localized(field.label, locale)}</dt>
-                    <dd className={styles.metaValue}>
-                      <bdi>{field.value}</bdi>
-                    </dd>
+                    <IconTile icon="task-01" />
+                    <dl className={styles.submittedText}>
+                      <dt className={styles.metaTerm}>{localized(field.label, locale)}</dt>
+                      <dd className={styles.metaValue}>
+                        <bdi>{field.value}</bdi>
+                      </dd>
+                    </dl>
                   </div>
                 ))}
-              </dl>
+              </div>
             )}
-          </Panel>
 
-          <Panel
-            title={content.detail.attachmentsHeading}
-            titleId="eh-request-attachments"
-            flush={detail.submittedAttachments.length > 0}
-          >
+            <h3 id="eh-request-attachments" className={styles.subHeading}>
+              <Icon name="note-01" size="sm" tone="inherit" decorative />
+              {content.detail.attachmentsHeading}
+            </h3>
             {detail.submittedAttachments.length === 0 ? (
-              <Typography as="p" variant="text-sm" color="muted">
+              <p className={styles.emptyLine}>
+                <Icon name="information-circle" size="sm" tone="inherit" decorative />
                 {content.detail.attachmentsEmpty}
-              </Typography>
+              </p>
             ) : (
-              <ul className={styles.attachments}>
+              <ul className={styles.attachments} aria-labelledby="eh-request-attachments">
                 {detail.submittedAttachments.map((attachment) => (
                   <li key={attachment.id} className={styles.attachmentRow}>
                     <IconTile icon="note-01" />
@@ -259,11 +293,27 @@ export default function ServiceRequestDetailPage() {
                       </span>
                       <bdi className={styles.fileName}>{attachment.fileName}</bdi>
                     </span>
+                    {/* P-395 — only a file the request stored has a route. */}
+                    {attachment.downloadUrl != null && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className={styles.attachmentAction}
+                        href={apiUrl(attachment.downloadUrl)}
+                        aria-label={content.detail.downloadLabel(attachment.fileName)}
+                        iconStart={<Icon name="download-01" size="sm" tone="inherit" decorative />}
+                      >
+                        {content.detail.download}
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
+
+          {/* F2/AC-1 — the request is judged in the context of who is asking. */}
+          <TrainerContextCard trainer={detail.trainerContext} content={content} locale={locale} />
         </div>
 
         <div className={styles.sideColumn}>
@@ -274,69 +324,102 @@ export default function ServiceRequestDetailPage() {
               content={content}
               busy={busy}
               onDecide={decide}
+              failure={actionFailed ? content.errors.actionFailed : undefined}
             />
           ) : (
             /* The recorded outcome. The rejection reason shows here because
                F3/AC-3 requires it on the internal record — and F3/AC-7 keeps
                it off whatever the trainer is told. */
             <Panel
-              shape="inline"
-              title={
-                decision.kind === 'approve'
-                  ? content.decision.outcome.approvedTitle
-                  : content.decision.outcome.rejectedTitle
-              }
+              title={content.decision.heading}
               titleId="eh-decision-heading"
+              icon="task-edit-01"
               focusableTitle
             >
-              <Typography as="p" variant="text-xs" color="muted">
-                {content.decision.outcome.decidedBy(
-                  decision.decidedByName,
-                  formatDate(decision.decidedAt, locale)
-                )}
-              </Typography>
-
               {decision.kind === 'approve' ? (
-                <>
-                  <Typography as="p" variant="text-sm">
-                    {content.decision.outcome.approvedBody(
-                      content.services[detail.requestedService]
-                    )}
-                  </Typography>
-                  {decision.addendumFileName != null && (
-                    <div className={styles.addendumRow}>
-                      <IconTile icon="note-01" />
-                      <span>{content.decision.outcome.addendumLabel}</span>
-                      {/* The stored document opens; a decision recorded before
-                          the upload existed has a name and nothing to open. */}
-                      {decision.addendumUrl == null ? (
-                        <bdi className={styles.fileName}>{decision.addendumFileName}</bdi>
-                      ) : (
-                        <Link href={apiUrl(decision.addendumUrl)} target="_blank" rel="noreferrer">
-                          <bdi>{decision.addendumFileName}</bdi>
-                        </Link>
-                      )}
-                    </div>
-                  )}
-                </>
+                <Alert
+                  tone="success"
+                  surface="tinted"
+                  title={content.decision.outcome.approvedTitle}
+                >
+                  {content.decision.outcome.approvedBody(content.services[detail.requestedService])}
+                </Alert>
               ) : (
-                <>
-                  <Typography as="p" variant="text-sm" weight="bold">
-                    {content.decision.outcome.reasonLabel}
-                  </Typography>
-                  <Typography as="p" variant="text-sm">
-                    {reasonLabel(detail, locale)}
-                  </Typography>
-                  {decision.reasonText != null && (
-                    <Typography as="p" variant="text-sm">
-                      <bdi>{decision.reasonText}</bdi>
-                    </Typography>
-                  )}
-                  <Alert tone="info" surface="tinted" role="note">
-                    {content.decision.rejectDialog.reasonPrivacyNote}
-                  </Alert>
-                </>
+                <Alert
+                  tone="error"
+                  surface="tinted"
+                  title={content.decision.outcome.rejectedTitle}
+                />
               )}
+
+              <dl className={styles.outcome}>
+                <div className={styles.outcomeRow}>
+                  <dt className={styles.metaTerm}>{content.decision.outcome.decidedByLabel}</dt>
+                  <dd className={styles.metaValue}>
+                    {content.decision.outcome.decidedBy(
+                      decision.decidedByName,
+                      formatDate(decision.decidedAt, locale)
+                    )}
+                  </dd>
+                </div>
+
+                {decision.kind === 'approve' && decision.addendumFileName != null && (
+                  <div className={styles.outcomeRow}>
+                    <dt className={styles.metaTerm}>{content.decision.outcome.addendumLabel}</dt>
+                    <dd className={styles.metaValue}>
+                      <span className={styles.addendumRow}>
+                        <Icon name="note-01" size="sm" tone="primary" decorative />
+                        {/* The stored document opens; a decision recorded before
+                            the upload existed has a name and nothing to open. */}
+                        {decision.addendumUrl == null ? (
+                          <bdi>{decision.addendumFileName}</bdi>
+                        ) : (
+                          <Link
+                            href={apiUrl(decision.addendumUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <bdi>{decision.addendumFileName}</bdi>
+                          </Link>
+                        )}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+
+                {decision.kind === 'approve' && decision.note != null && decision.note !== '' && (
+                  <div className={styles.outcomeRow}>
+                    <dt className={styles.metaTerm}>{content.decision.outcome.noteLabel}</dt>
+                    <dd className={styles.metaValue}>
+                      <bdi>{decision.note}</bdi>
+                    </dd>
+                  </div>
+                )}
+
+                {decision.kind === 'reject' && (
+                  <div className={styles.outcomeRow}>
+                    <dt className={styles.metaTerm}>{content.decision.outcome.reasonLabel}</dt>
+                    <dd className={styles.metaValue}>
+                      {reasonLabel(detail, locale)}
+                      {decision.reasonText != null && (
+                        <span className={styles.reasonText}>
+                          <bdi>{decision.reasonText}</bdi>
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+
+              {/* F3/AC-7 — the trainer is told the outcome, never the reason. */}
+              {decision.kind === 'reject' && (
+                <p className={styles.footNote}>{content.decision.rejectDialog.reasonPrivacyNote}</p>
+              )}
+
+              <p className={styles.footNote}>
+                <Icon name="task-done-01" size="sm" tone="inherit" decorative />
+                {content.decision.blocked['already-decided']}
+              </p>
             </Panel>
           )}
         </div>

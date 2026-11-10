@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { EmptyState, ErrorState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
 import { Button, Icon, Link, Tag } from '@ds/primitives';
@@ -19,6 +20,7 @@ import { describeLoadFailure } from '../../shared/errors/loadFailure';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import styles from './AssignmentRequestsPage.module.css';
 import { formatDate as formatLocaleDate } from '../../shared/formatting';
 
@@ -36,7 +38,7 @@ import { formatDate as formatLocaleDate } from '../../shared/formatting';
  */
 
 const STATUS_VARIANT: Readonly<Record<AssignmentRequestStatus, TagVariant>> = {
-  matching: 'warning',
+  matching: 'information',
   nominated: 'success',
   closed: 'neutral',
 };
@@ -87,42 +89,66 @@ export default function AssignmentRequestsPage() {
 
   const rows = [...(requests ?? [])];
 
+  /* A closed request is history: its row reads muted (no row hook on the DS
+     Table yet — G13 — so each cell's text carries it). */
+  const cell = (row: AssignmentRequestSummaryDto, children: ReactNode) => (
+    <span className={styles.cell} data-closed={row.status === 'closed' || undefined}>
+      {children}
+    </span>
+  );
+
   const columns: Array<TableColumn<AssignmentRequestSummaryDto>> = [
     {
       key: 'reference',
       header: content.columns.reference,
       // The reference is the discernible link into J-17's matching workspace.
       render: (row) => (
-        <Link href={expertHubPaths.internalAssignmentMatching(row.requestId)}>
-          <bdi>{row.reference}</bdi>
-        </Link>
+        <span className={styles.ref}>
+          <IconTile icon="note-01" />
+          <Link href={expertHubPaths.internalAssignmentMatching(row.requestId)}>
+            <bdi>{row.reference}</bdi>
+          </Link>
+        </span>
       ),
     },
     {
       key: 'service',
       header: content.columns.service,
-      render: (row) => content.form.services[row.serviceType],
+      render: (row) => (
+        <Tag variant="neutral" size="sm">
+          {content.form.services[row.serviceType]}
+        </Tag>
+      ),
     },
     {
       key: 'program',
       header: content.columns.program,
-      render: (row) => (row.programName == null ? '—' : localized(row.programName, locale)),
+      render: (row) =>
+        cell(
+          row,
+          <span className={styles.wrap}>
+            {row.programName == null ? '—' : localized(row.programName, locale)}
+          </span>
+        ),
     },
     {
       key: 'headcount',
       header: content.columns.headcount,
       // F4/AC-2 — a multi-person request is marked, because J-17 treats it
       // differently: several nominations may be made against one request.
-      render: (row) => (
-        <span className={styles.headcount}>
-          {content.headcountValue(row.requiredHeadcount)}
-          {isMultiHeadcount(row) && (
-            <Tag variant="information" size="xs">
-              {content.multiHeadcountNote}
-            </Tag>
-          )}
-        </span>
-      ),
+      render: (row) =>
+        cell(
+          row,
+          <span className={styles.headcount}>
+            <span className={styles.count}>{content.headcountValue(row.requiredHeadcount)}</span>
+            {isMultiHeadcount(row) && (
+              <span className={styles.multiNote}>
+                <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                {content.multiHeadcountNote}
+              </span>
+            )}
+          </span>
+        ),
     },
     {
       key: 'status',
@@ -136,7 +162,14 @@ export default function AssignmentRequestsPage() {
     {
       key: 'created',
       header: content.columns.created,
-      render: (row) => formatDate(row.createdAt, locale),
+      render: (row) =>
+        cell(
+          row,
+          <span className={styles.date}>
+            <Icon name="task-daily-01" size="sm" tone="inherit" decorative />
+            {formatDate(row.createdAt, locale)}
+          </span>
+        ),
     },
   ];
 
@@ -149,26 +182,34 @@ export default function AssignmentRequestsPage() {
   });
 
   const hasRows = error == null && requests != null && rows.length > 0;
+  // AS-Empty — a loaded, empty list hands its one action to the empty state.
+  const isEmpty = error == null && requests != null && rows.length === 0;
+
+  const createIcon = <Icon name="add-01" size="sm" tone="inherit" decorative />;
 
   return (
     <WorkspacePage labelledBy="eh-assignments-title">
       <PageHead
+        tone="brand"
         titleId="eh-assignments-title"
         title={content.listTitle}
         lead={content.listDescription}
         actions={
-          <Button
-            variant="primary"
-            size="md"
-            href={expertHubPaths.internalAssignmentNew}
-            iconStart={<Icon name="add-circle" size="sm" decorative />}
-          >
-            {content.create}
-          </Button>
+          isEmpty ? undefined : (
+            <Button
+              variant="primary"
+              size="md"
+              onColor
+              href={expertHubPaths.internalAssignmentNew}
+              iconStart={createIcon}
+            >
+              {content.create}
+            </Button>
+          )
         }
       />
 
-      <Panel flush={hasRows}>
+      <Panel flush={hasRows} label={content.resultsLabel}>
         {error != null ? (
           <ErrorState
             title={failure.title}
@@ -184,7 +225,12 @@ export default function AssignmentRequestsPage() {
             title={content.empty.title}
             description={content.empty.body}
             action={
-              <Button variant="primary" size="md" href={expertHubPaths.internalAssignmentNew}>
+              <Button
+                variant="primary"
+                size="md"
+                href={expertHubPaths.internalAssignmentNew}
+                iconStart={createIcon}
+              >
                 {content.create}
               </Button>
             }

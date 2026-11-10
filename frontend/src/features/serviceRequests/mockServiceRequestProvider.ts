@@ -228,6 +228,7 @@ export function createMockServiceRequestProvider(
                 id: `${request.id}-att-1`,
                 label: { ar: 'شهادة تدريب المدربين', en: 'Train-the-trainer certificate' },
                 fileName: 'ttt-certificate.pdf',
+                downloadUrl: `/v1/internal/service-requests/${request.id}/attachments/att-ttt-${request.id}`,
               },
             ]
           : [],

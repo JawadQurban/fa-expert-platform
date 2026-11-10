@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { EmptyState, ErrorState, Loading, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
-import { Button, Icon, Link, Select, TextInput, Tag } from '@ds/primitives';
+import { Avatar, Button, Icon, Link, Select, TextInput, Tag } from '@ds/primitives';
 import type { TagVariant } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -26,6 +26,7 @@ import { describeLoadFailure } from '../../shared/errors/loadFailure';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 import styles from './ServiceRequestsPage.module.css';
 import { formatDate as formatLocaleDate } from '../../shared/formatting';
 
@@ -94,7 +95,6 @@ export default function ServiceRequestsPage() {
   }, [filters, reloadKey]);
 
   const rows = [...(result?.items ?? [])];
-  const hasRows = error == null && result != null && rows.length > 0;
 
   /*
     What the queue is currently narrowed BY, derived from the same `filters`
@@ -130,16 +130,32 @@ export default function ServiceRequestsPage() {
       header: content.columns.reference,
       // The reference is the discernible link to the request (`05` §18).
       render: (row) => (
-        <Link href={expertHubPaths.internalServiceRequest(row.id)}>
-          <bdi>{row.reference}</bdi>
-        </Link>
+        <span className={styles.ref}>
+          <IconTile icon="note-01" />
+          <Link href={expertHubPaths.internalServiceRequest(row.id)}>
+            <bdi>{row.reference}</bdi>
+          </Link>
+        </span>
       ),
     },
-    { key: 'trainer', header: content.columns.trainer, render: (row) => row.trainerName },
+    {
+      key: 'trainer',
+      header: content.columns.trainer,
+      render: (row) => (
+        <span className={styles.who}>
+          <Avatar name={row.trainerName} size="sm" decorative />
+          <span className={styles.whoName}>{row.trainerName}</span>
+        </span>
+      ),
+    },
     {
       key: 'service',
       header: content.columns.service,
-      render: (row) => content.services[row.requestedService],
+      render: (row) => (
+        <Tag variant="neutral" size="sm">
+          {content.services[row.requestedService]}
+        </Tag>
+      ),
     },
     {
       key: 'status',
@@ -153,9 +169,30 @@ export default function ServiceRequestsPage() {
     {
       key: 'submitted',
       header: content.columns.submitted,
-      render: (row) => formatDate(row.submittedAt, locale),
+      render: (row) => (
+        <span className={styles.date}>
+          <Icon name="task-daily-01" size="sm" tone="inherit" decorative />
+          {formatDate(row.submittedAt, locale)}
+        </span>
+      ),
+    },
+    {
+      key: 'open',
+      header: <span className="fads-visually-hidden">{content.columns.open}</span>,
+      // A pending request is the queue's work, so its row leads with the primary.
+      render: (row) => (
+        <Button
+          href={expertHubPaths.internalServiceRequest(row.id)}
+          variant={row.status === 'pending' ? 'primary' : 'secondary'}
+          size="sm"
+        >
+          {content.columns.open}
+        </Button>
+      ),
     },
   ];
+
+  const clearFilters = () => setFilters(DEFAULT_SERVICE_REQUEST_FILTERS);
 
   // A denial is not a load failure: `P-190`'s gate answers 403 with the
   // feature it wanted, and telling someone their system broke sends them
@@ -165,110 +202,131 @@ export default function ServiceRequestsPage() {
     body: content.errors.loadBody,
   });
 
+  const chipRow = (
+    /* What the queue is narrowed BY — each piece removable on its own, and
+       «مسح التصفية» at the end of the same band (SRQ-Filtered). */
+    <ActiveFilterChips
+      layout="band"
+      chips={activeChips}
+      heading={content.filters.activeHeading}
+      removeLabel={(chip) => content.filters.removeFilter(chip.label, chip.value)}
+      onRemove={(id) =>
+        setFilters(
+          id === 'search'
+            ? { ...filters, search: '' }
+            : id === 'service'
+              ? { ...filters, service: 'all' }
+              : { ...filters, status: 'all' }
+        )
+      }
+      clearLabel={content.filters.clear}
+      onClearAll={clearFilters}
+    />
+  );
+
   return (
     <WorkspacePage labelledBy="eh-requests-title">
       <PageHead
+        tone="brand"
         titleId="eh-requests-title"
         title={content.listTitle}
         lead={content.listDescription}
-        summary={result != null ? content.pendingCount(result.pendingCount) : undefined}
       />
 
       <Panel
-        flush={hasRows}
+        label={content.resultsLabel}
+        flush
         toolbar={
-          /* P-11 Filter Bar — exactly F2/AC-2's three dimensions. */
-          <div className={styles.filters} role="search" aria-label={content.filters.regionLabel}>
-            <TextInput
-              label={content.filters.searchLabel}
-              placeholder={content.filters.searchPlaceholder}
-              type="search"
-              value={filters.search}
-              onChange={(event) => setFilters({ ...filters, search: event.target.value })}
-            />
-            <Select
-              label={content.filters.serviceLabel}
-              value={filters.service}
-              onValueChange={(value) =>
-                setFilters({ ...filters, service: value as ServiceRequestFilters['service'] })
-              }
-              options={[
-                { value: 'all', label: content.filters.allOption },
-                ...APPLICATION_SERVICES.map((service) => ({
-                  value: service,
-                  label: content.services[service],
-                })),
-              ]}
-            />
-            <Select
-              label={content.filters.statusLabel}
-              value={filters.status}
-              onValueChange={(value) =>
-                setFilters({ ...filters, status: value as ServiceRequestFilters['status'] })
-              }
-              options={[
-                { value: 'all', label: content.filters.allOption },
-                { value: 'pending', label: content.statuses.pending },
-                { value: 'approved', label: content.statuses.approved },
-                { value: 'rejected', label: content.statuses.rejected },
-              ]}
-            />
-            {hasActiveServiceRequestFilters(filters) && (
-              <Button
-                variant="tertiary"
-                size="md"
-                onClick={() => setFilters(DEFAULT_SERVICE_REQUEST_FILTERS)}
-              >
-                {content.filters.clear}
-              </Button>
-            )}
-
-            {/* What the queue is narrowed BY — each piece removable on its own. */}
-            <div className={styles.activeChips}>
-              <ActiveFilterChips
-                chips={activeChips}
-                heading={content.filters.activeHeading}
-                removeLabel={(chip) => content.filters.removeFilter(chip.label, chip.value)}
-                onRemove={(id) =>
-                  setFilters(
-                    id === 'search'
-                      ? { ...filters, search: '' }
-                      : id === 'service'
-                        ? { ...filters, service: 'all' }
-                        : { ...filters, status: 'all' }
-                  )
+          <>
+            {/* P-11 Filter Bar — exactly F2/AC-2's three dimensions. */}
+            <div className={styles.filters} role="search" aria-label={content.filters.regionLabel}>
+              <TextInput
+                label={content.filters.searchLabel}
+                placeholder={content.filters.searchPlaceholder}
+                type="search"
+                iconStart={<Icon name="search-01" size="sm" tone="inherit" decorative />}
+                fieldClassName={styles.search}
+                value={filters.search}
+                onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+              />
+              <Select
+                label={content.filters.serviceLabel}
+                value={filters.service}
+                onValueChange={(value) =>
+                  setFilters({ ...filters, service: value as ServiceRequestFilters['service'] })
                 }
+                options={[
+                  { value: 'all', label: content.filters.allOption },
+                  ...APPLICATION_SERVICES.map((service) => ({
+                    value: service,
+                    label: content.services[service],
+                  })),
+                ]}
+              />
+              <Select
+                label={content.filters.statusLabel}
+                value={filters.status}
+                onValueChange={(value) =>
+                  setFilters({ ...filters, status: value as ServiceRequestFilters['status'] })
+                }
+                options={[
+                  { value: 'all', label: content.filters.allOption },
+                  { value: 'pending', label: content.statuses.pending },
+                  { value: 'approved', label: content.statuses.approved },
+                  { value: 'rejected', label: content.statuses.rejected },
+                ]}
               />
             </div>
-          </div>
+            {/* The pending count, end-aligned. Announced politely: it changes as
+                the filters change. */}
+            <div className={styles.count} role="status">
+              {result != null && (
+                <Tag
+                  variant="warning"
+                  size="sm"
+                  iconStart={<Icon name="alert-circle" size="sm" tone="inherit" decorative />}
+                >
+                  {content.pendingCount(result.pendingCount)}
+                </Tag>
+              )}
+            </div>
+          </>
         }
       >
+        {chipRow}
         {error != null ? (
-          <ErrorState
-            title={failure.title}
-            description={failure.body}
-            onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-            retryLabel={content.errors.retry}
-          />
+          <div className={styles.state}>
+            <ErrorState
+              title={failure.title}
+              description={failure.body}
+              onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+              retryLabel={content.errors.retry}
+            />
+          </div>
         ) : result == null ? (
-          <Loading variant="skeleton" lines={5} label={content.resultsLabel} />
+          <div className={styles.state}>
+            <Loading variant="skeleton" lines={5} label={content.resultsLabel} />
+          </div>
         ) : rows.length === 0 ? (
-          <EmptyState
-            icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
-            title={content.empty.title}
-            description={content.empty.body}
-            action={
-              hasActiveServiceRequestFilters(filters) ? (
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setFilters(DEFAULT_SERVICE_REQUEST_FILTERS)}
-                >
-                  {content.filters.clear}
-                </Button>
-              ) : undefined
-            }
-          />
+          <div className={styles.state}>
+            <EmptyState
+              icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
+              title={content.empty.title}
+              description={content.empty.body}
+              action={
+                hasActiveServiceRequestFilters(filters) ? (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    iconStart={<Icon name="cancel-01" size="sm" tone="inherit" decorative />}
+                    onClick={clearFilters}
+                  >
+                    {content.filters.clear}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : (
           <Table
             columns={columns}

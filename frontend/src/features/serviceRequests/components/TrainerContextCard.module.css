@@ -1,22 +1,66 @@
 /* J-03/F2/AC-1 trainer context — layout-only, token-only (DC-04/DC-23). */
 
-/* Label over value, two to a row (Option B prototype `.fg` / `.ff`). */
+/* The card's purpose as a help line, led by an info glyph (`.v2-help-i`). */
+.help {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+/* Mini header: initials, name, classification (`.v2-mini`). */
+.mini {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
+.miniText {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.miniName {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.miniSub {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+/* Ruled label/value rows (`.v2-srowlist`). */
 .facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
+  display: flex;
+  flex-direction: column;
   margin: 0;
 }
 
 .fact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
+  display: grid;
+  grid-template-columns: minmax(8rem, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--fads-sys-space-inline-md);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+@media (max-width: 30rem) {
+  .fact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fads-ref-space-1);
+  }
 }
 
 .term {
   color: var(--fads-sys-color-text-muted);
-  font-size: var(--fads-sys-typography-text-xs);
+  font-size: var(--fads-sys-typography-text-sm);
 }
 
 .value {
@@ -25,8 +69,10 @@
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
   margin: 0;
+  color: var(--fads-sys-color-text-default);
   font-size: var(--fads-sys-typography-text-sm);
   font-weight: var(--fads-ref-font-weight-semibold);
+  overflow-wrap: anywhere;
 }
 
 .tags {
@@ -38,10 +84,14 @@
   list-style: none;
 }
 
-.rating,
-.agreement {
-  display: flex;
-  flex-wrap: wrap;
+/* Star + figure (`.v2-rate`). */
+.rating {
+  display: inline-flex;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-1);
+  color: var(--fads-sys-color-text-default);
+}
+
+.rating > :first-child {
+  color: var(--fads-sys-rating-star-filled);
 }

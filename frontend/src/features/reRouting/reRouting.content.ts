@@ -7,7 +7,9 @@ import {
   type SlotCycleStatus,
 } from './reRouting.types';
 import { arNumber } from '../../shared/formatting';
+import { getTrainerClassificationLabels } from '../directory/directory.content';
 import type { MatchExclusionReason, WeightedCriterionId } from '../assignments/matching.types';
+import type { RankOrderLabels } from '../assignments/rankOrder';
 
 /**
  * J-19 copy — Arabic authoritative, English best-effort.
@@ -73,13 +75,26 @@ export interface ReRoutingContent {
   readonly priceLabel: string;
   readonly priceUnavailable: string;
   readonly returningCandidate: string;
+  /** F3/AC-2 — where the price comes from, and the identity card. */
+  readonly priceSource: (reference: string) => string;
+  readonly identityCardLink: string;
+  /** Introduces the rating in «classification · التقييم 4.5». */
+  readonly evaluationShort: string;
+  readonly classifications: ReturnType<typeof getTrainerClassificationLabels>;
+  /** The decision card's size, e.g. «3 مرشحين». */
+  readonly candidateCount: (count: number) => string;
+  /** The decision bar's progress, e.g. «قررت 1 من 3». */
+  readonly decidedCount: (decided: number, total: number) => string;
+  /** A history row's second line, under the name. */
+  readonly historySentOn: (sentOn: string) => string;
 
   /** F3 — the fresh approval cycle. */
   readonly decisionHeading: string;
   readonly decisionNote: string;
   readonly approve: string;
   readonly reject: string;
-  readonly rankLabel: (name: string) => string;
+  /** Drag-to-rank's buttons and announcement (P-395). */
+  readonly rankOrder: RankOrderLabels;
   readonly rankHint: string;
   readonly submitDecision: string;
   readonly decidedTitle: string;
@@ -183,13 +198,27 @@ const ar: ReRoutingContent = {
   sendPool: 'إرسال القائمة إلى الجهة الطالبة',
   priceLabel: 'السعر',
   priceUnavailable: 'لا يوجد سعر لهذا النمط في اتفاقيته.',
+  priceSource: (reference) => `المصدر: الاتفاقية ${reference}`,
+  identityCardLink: 'عرض البطاقة التعريفية',
+  evaluationShort: 'التقييم',
+  classifications: getTrainerClassificationLabels('ar'),
+  candidateCount: (count) => `${fmtAr(count)} مرشحين`,
+  decidedCount: (decided, total) => `قررت ${fmtAr(decided)} من ${fmtAr(total)}`,
+  historySentOn: (sentOn) => `أُرسل العرض في ${sentOn}`,
   returningCandidate: 'سبق ترشيحه لهذا المقعد',
 
   decisionHeading: 'قرار الجهة الطالبة',
   decisionNote: 'راجع كل مرشح على حدة: اقبله أو ارفضه، ثم رتّب المقبولين حسب الأفضلية.',
   approve: 'قبول',
   reject: 'رفض',
-  rankLabel: (name) => `ترتيب ${name}`,
+  rankOrder: {
+    moveUp: 'أعلى',
+    moveDown: 'أسفل',
+    moveUpLabel: (name) => `نقل ${name} إلى أعلى`,
+    moveDownLabel: (name) => `نقل ${name} إلى أسفل`,
+    movedTo: (name, position, total) =>
+      `${name} الآن في الموضع ${fmtAr(position)} من ${fmtAr(total)}`,
+  },
   rankHint: 'رتّب المرشحين المقبولين من الأفضل إلى ما دونه.',
   submitDecision: 'اعتماد القرار',
   decidedTitle: 'اعتُمد المرشحون',
@@ -297,6 +326,13 @@ const en: ReRoutingContent = {
   sendPool: 'Send the list to the requesting party',
   priceLabel: 'Price',
   priceUnavailable: 'No price for this delivery mode in their agreement.',
+  priceSource: (reference) => `Source: agreement ${reference}`,
+  identityCardLink: 'View the identity card',
+  evaluationShort: 'Rating',
+  classifications: getTrainerClassificationLabels('en'),
+  candidateCount: (count) => `${count} candidates`,
+  decidedCount: (decided, total) => `Decided ${decided} of ${total}`,
+  historySentOn: (sentOn) => `Offered on ${sentOn}`,
   returningCandidate: 'Previously nominated for this slot',
 
   decisionHeading: 'Requesting party decision',
@@ -304,7 +340,13 @@ const en: ReRoutingContent = {
     'Review each candidate individually — approve or reject — then rank the approved by preference.',
   approve: 'Approve',
   reject: 'Reject',
-  rankLabel: (name) => `Rank ${name}`,
+  rankOrder: {
+    moveUp: 'Up',
+    moveDown: 'Down',
+    moveUpLabel: (name) => `Move ${name} up`,
+    moveDownLabel: (name) => `Move ${name} down`,
+    movedTo: (name, position, total) => `${name} is now at position ${position} of ${total}`,
+  },
   rankHint: 'Rank the approved candidates from most to least preferred.',
   submitDecision: 'Confirm the decision',
   decidedTitle: 'Candidates approved',

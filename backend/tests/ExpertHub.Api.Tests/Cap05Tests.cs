@@ -1089,6 +1089,13 @@ public sealed partial class Cap05Tests
         var cycle = await GetAsync(staff, $"/api/v1/internal/assignment-requests/{requestId}/slots/1/cycle");
         Assert.Equal(1, cycle.GetProperty("cycleNumber").GetInt32());
         Assert.Equal("exhausted", cycle.GetProperty("status").GetString());
+        // P-395 — the request's matching read names the slot «إعادة المطابقة»
+        // opens: the server's slot number, never one the page guesses.
+        var matching = await GetAsync(staff, $"/api/v1/internal/assignment-requests/{requestId}/matching");
+        Assert.Equal([1], matching.GetProperty("pool").GetProperty("reRoutingSlots")
+            .EnumerateArray().Select(n => n.GetInt32()).ToArray());
+        // …and the slot-scoped read, already on its slot, names none.
+        Assert.Equal(JsonValueKind.Null, cycle.GetProperty("pool").GetProperty("reRoutingSlots").ValueKind);
         await using var db = _database.CreateContext();
         Assert.Contains(await db.NotificationOccurrences.Select(n => n.EventCode).ToListAsync(), c => c == "EV-0504");
     }

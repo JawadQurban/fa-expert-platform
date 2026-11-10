@@ -211,6 +211,12 @@ export interface CandidatePoolDto {
    * pool is due. Absent on payloads from before the field existed.
    */
   readonly returnedToMatching?: boolean;
+  /**
+   * On the request's decided pool: the open slots that ran out and wait for
+   * J-19's slot-scoped matching — where «إعادة المطابقة» goes (P-395). Served
+   * by the API, never derived here; absent/null/empty when there is none.
+   */
+  readonly reRoutingSlots?: readonly number[] | null;
 }
 
 /**

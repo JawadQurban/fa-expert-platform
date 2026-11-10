@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Card, DatePicker, FileUploader } from '@ds/composite';
+import { Alert, DatePicker, FileUploader } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
-import { Button, NumberInput, Select, TextInput, Textarea, Typography } from '@ds/primitives';
+import {
+  Button,
+  Icon,
+  NumberInput,
+  Select,
+  Tag,
+  TextInput,
+  Textarea,
+  Typography,
+} from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../app/router/paths';
@@ -43,6 +52,12 @@ import { getAssignmentsContent } from './assignments.content';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
+import { SystemMessage } from '../../shared/components/SystemMessage';
+import {
+  ApplicationErrorSummary,
+  type ErrorSummaryItem,
+} from '../applications/components/ApplicationErrorSummary';
 import styles from './NewAssignmentRequestPage.module.css';
 import { numberFormatter } from '../../shared/formatting';
 
@@ -104,6 +119,21 @@ function valuesFromFast(fields: FastPulledFieldsDto): Record<string, string> {
   );
 }
 
+/**
+ * The wrapper id the error summary links to for a validation code. Codes that
+ * share a control land on it: both date rules on the first date, both
+ * named-expert rules on the expert block.
+ */
+function fieldId(code: CentreRequestValidationCode): string {
+  const target =
+    code === 'dates-order'
+      ? 'dates-required'
+      : code === 'duplicate-nominee'
+        ? 'nominees-exceed-headcount'
+        : code;
+  return `eh-field-assignment-${target}`;
+}
+
 function parseIsoDate(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   return match == null ? null : new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
@@ -122,7 +152,7 @@ export default function NewAssignmentRequestPage() {
 
   const [centreId, setCentreId] = useState('');
   const [requestType, setRequestType] = useState<CentreRequestType | ''>('');
-  /** «الفئة المطلوبة» — only asked for a type routed to several categories. */
+  /** «الفئة المطلوبة» — chosen only for a type routed to several categories; else implied. */
   const [serviceType, setServiceType] = useState('');
   const [responsible, setResponsible] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
@@ -251,6 +281,8 @@ export default function NewAssignmentRequestPage() {
   const atNomineeLimit = nomineeRows.length >= requiredHeadcount;
 
   const setNominee = (index: number, value: string) => {
+    // The picked row turns into its read-only line; focus stays on that row.
+    nomineeFocus.current = index;
     setNomineeRows((rows) => rows.map((id, position) => (position === index ? value : id)));
     setNomineeRefusal(null);
   };
@@ -450,20 +482,23 @@ export default function NewAssignmentRequestPage() {
     issues.includes(code) ? copy.errors[code] : undefined;
 
   const dateField = (key: 'dateFrom' | 'dateTo', label: string) => (
-    <DatePicker
-      label={label}
-      value={values[key] == null || values[key] === '' ? null : parseIsoDate(values[key])}
-      onChange={(date) => set(key, toIsoDate(date))}
-      disabled={locked(key)}
-      locale={locale}
-      requiredField
-      errorText={errorFor('dates-required')}
-      placeholder={locale === 'en' ? 'Select a date' : 'اختر تاريخًا'}
-      todayLabel={locale === 'en' ? 'Today' : 'اليوم'}
-      previousMonthLabel={locale === 'en' ? 'Previous month' : 'الشهر السابق'}
-      nextMonthLabel={locale === 'en' ? 'Next month' : 'الشهر التالي'}
-      yearDropdownLabel={locale === 'en' ? 'Select year' : 'اختر السنة'}
-    />
+    // Both date codes land on the first date; the second has no target of its own.
+    <div id={key === 'dateFrom' ? fieldId('dates-required') : undefined}>
+      <DatePicker
+        label={label}
+        value={values[key] == null || values[key] === '' ? null : parseIsoDate(values[key])}
+        onChange={(date) => set(key, toIsoDate(date))}
+        disabled={locked(key)}
+        locale={locale}
+        requiredField
+        errorText={errorFor('dates-required')}
+        placeholder={locale === 'en' ? 'Select a date' : 'اختر تاريخًا'}
+        todayLabel={locale === 'en' ? 'Today' : 'اليوم'}
+        previousMonthLabel={locale === 'en' ? 'Previous month' : 'الشهر السابق'}
+        nextMonthLabel={locale === 'en' ? 'Next month' : 'الشهر التالي'}
+        yearDropdownLabel={locale === 'en' ? 'Select year' : 'اختر السنة'}
+      />
+    </div>
   );
 
   const selectField = (
@@ -472,15 +507,17 @@ export default function NewAssignmentRequestPage() {
     options: readonly { readonly value: string; readonly label: string }[],
     code: CentreRequestValidationCode
   ) => (
-    <Select
-      label={label}
-      options={[...options]}
-      value={values[key] == null || values[key] === '' ? undefined : values[key]}
-      onValueChange={(next) => set(key, next)}
-      readOnly={locked(key)}
-      requiredField
-      errorText={errorFor(code)}
-    />
+    <div id={fieldId(code)}>
+      <Select
+        label={label}
+        options={[...options]}
+        value={values[key] == null || values[key] === '' ? undefined : values[key]}
+        onValueChange={(next) => set(key, next)}
+        readOnly={locked(key)}
+        requiredField
+        errorText={errorFor(code)}
+      />
+    </div>
   );
 
   const optionsOf = <T extends string>(
@@ -498,36 +535,37 @@ export default function NewAssignmentRequestPage() {
     'language-required'
   );
   const locationField = (
-    <TextInput
-      label={copy.fields.city}
-      helperText={copy.cityHint}
-      value={values.city ?? ''}
-      onChange={(event) => set('city', event.target.value)}
-      readOnly={locked('city')}
-      requiredField
-      errorText={errorFor('city-required')}
-    />
+    <div id={fieldId('city-required')}>
+      <TextInput
+        label={copy.fields.city}
+        helperText={copy.cityHint}
+        value={values.city ?? ''}
+        onChange={(event) => set('city', event.target.value)}
+        readOnly={locked('city')}
+        requiredField
+        errorText={errorFor('city-required')}
+      />
+    </div>
   );
 
   /* ── submitted ─────────────────────────────────────────────────────────── */
   if (phase === 'submitted' && created != null) {
+    // AS-New-Success — one centred result card in place of the form.
     return (
-      <WorkspacePage labelledBy="eh-new-assignment-title">
-        <PageHead titleId="eh-new-assignment-title" title={copy.successTitle} />
-        <Panel>
-          <Alert tone="success" surface="tinted" role="status">
-            {copy.successBody(created.reference)}
-          </Alert>
-          <Typography as="p" variant="text-md">
-            {copy.successNext}
-          </Typography>
-          <div className={styles.actions}>
-            <Button variant="primary" size="md" href={expertHubPaths.internalAssignments}>
+      <SystemMessage
+        titleId="eh-new-assignment-title"
+        tone="success"
+        title={copy.successTitle}
+        body={copy.successBody(created.reference)}
+        actions={
+          <>
+            <Button variant="secondary" size="lg" href={expertHubPaths.internalAssignments}>
               {copy.backToList}
             </Button>
             <Button
-              variant="secondary"
-              size="md"
+              variant="primary"
+              size="lg"
+              iconStart={<Icon name="add-01" size="sm" tone="inherit" decorative />}
               onClick={() => {
                 setPhase('form');
                 setCentreId('');
@@ -546,11 +584,21 @@ export default function NewAssignmentRequestPage() {
             >
               {copy.createAnother}
             </Button>
-          </div>
-        </Panel>
-      </WorkspacePage>
+          </>
+        }
+      >
+        <Typography as="p" variant="text-md" color="muted">
+          {copy.successNext}
+        </Typography>
+      </SystemMessage>
     );
   }
+
+  /* AS-New-Errors — every refused field, linked; each link focuses its field. */
+  const summaryItems: ErrorSummaryItem[] = issues.map((code) => ({
+    targetId: fieldId(code),
+    message: copy.errors[code],
+  }));
 
   return (
     <WorkspacePage labelledBy="eh-new-assignment-title">
@@ -562,96 +610,165 @@ export default function NewAssignmentRequestPage() {
         label={copy.breadcrumbLabel}
       />
 
-      <PageHead titleId="eh-new-assignment-title" title={copy.title} lead={copy.intro} />
+      <PageHead
+        tone="brand"
+        titleId="eh-new-assignment-title"
+        title={copy.title}
+        lead={copy.intro}
+      />
 
-      {/* — الخيارات الرئيسية — */}
-      <Panel shape="inline" title={copy.mainHeading} titleId="eh-new-assignment-main">
-        <div className={styles.fieldGrid}>
-          <Select
-            label={copy.centreLabel}
-            options={centres.map((option) => ({ value: option.value, label: lookupLabel(option) }))}
-            value={effectiveCentre === '' ? undefined : effectiveCentre}
-            onValueChange={setCentreId}
-            readOnly={lockedCentre !== null}
-            requiredField
-            errorText={errorFor('centre-required')}
-          />
-          <Select
-            label={copy.requestTypeLabel}
-            options={CENTRE_REQUEST_TYPES.map((type) => ({
-              value: type,
-              label: copy.requestTypes[type],
-            }))}
-            value={requestType === '' ? undefined : requestType}
-            onValueChange={(next) => {
-              setRequestType(next as CentreRequestType);
-              setServiceType('');
-              setIssues([]);
-              linkFastPlan(null);
-            }}
-            requiredField
-            errorText={errorFor('request-type-required')}
-          />
-          {serviceChoices.length > 1 && (
-            <Select
-              label={copy.serviceTypeLabel}
-              helperText={copy.serviceTypeHint}
-              options={serviceChoices.map((choice) => ({
-                value: choice,
-                label: copy.services[choice],
-              }))}
-              value={serviceType === '' ? undefined : serviceType}
-              onValueChange={setServiceType}
-              requiredField
-              errorText={errorFor('service-type-required')}
-            />
-          )}
-          <Select
-            label={copy.responsibleLabel}
-            helperText={copy.responsibleHint}
-            options={employees.map((option) => ({
-              value: option.value,
-              label: lookupLabel(option),
-            }))}
-            value={effectiveResponsible === '' ? undefined : effectiveResponsible}
-            onValueChange={setResponsible}
-            readOnly={lockedRequester !== null}
-            requiredField
-            errorText={errorFor('responsible-required')}
-          />
+      {/* One form card with its field groups; the footer carries the way back
+          and the submit from the start (P-395) — a submit before a type is
+          chosen names what is missing in the error summary. */}
+      <Panel
+        footer={
+          <div className={styles.footer}>
+            <Button variant="secondary" size="md" href={expertHubPaths.internalAssignments}>
+              {copy.breadcrumbList}
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              disabled={busy || brochureFile?.status === 'uploading'}
+              onClick={submit}
+            >
+              {copy.submit}
+            </Button>
+          </div>
+        }
+      >
+        {/* — الخيارات الرئيسية — */}
+        <div className={styles.group} role="group" aria-labelledby="eh-new-assignment-main">
+          <div className={styles.groupHead}>
+            <IconTile icon="dashboard-square-01" />
+            <h2 id="eh-new-assignment-main" className={styles.groupTitle}>
+              {copy.mainHeading}
+            </h2>
+          </div>
+          <div className={styles.groupBody}>
+            <div className={styles.grid4}>
+              <div id={fieldId('centre-required')}>
+                <Select
+                  label={copy.centreLabel}
+                  options={centres.map((option) => ({
+                    value: option.value,
+                    label: lookupLabel(option),
+                  }))}
+                  value={effectiveCentre === '' ? undefined : effectiveCentre}
+                  onValueChange={setCentreId}
+                  readOnly={lockedCentre !== null}
+                  requiredField
+                  errorText={errorFor('centre-required')}
+                />
+              </div>
+              <div id={fieldId('request-type-required')}>
+                <Select
+                  label={copy.requestTypeLabel}
+                  options={CENTRE_REQUEST_TYPES.map((type) => ({
+                    value: type,
+                    label: copy.requestTypes[type],
+                  }))}
+                  value={requestType === '' ? undefined : requestType}
+                  onValueChange={(next) => {
+                    setRequestType(next as CentreRequestType);
+                    setServiceType('');
+                    setIssues([]);
+                    linkFastPlan(null);
+                  }}
+                  requiredField
+                  errorText={errorFor('request-type-required')}
+                />
+              </div>
+              {/* «الفئة المطلوبة» (P-395) — always on the form: waiting for a
+                  type, read-only where the type implies it, a choice where the
+                  type is routed to several. */}
+              <div id={fieldId('service-type-required')}>
+                <Select
+                  label={copy.serviceTypeLabel}
+                  helperText={copy.serviceTypeHint}
+                  options={serviceChoices.map((choice) => ({
+                    value: choice,
+                    label: copy.services[choice],
+                  }))}
+                  value={
+                    serviceChoices.length === 1
+                      ? serviceChoices[0]
+                      : serviceType === ''
+                        ? undefined
+                        : serviceType
+                  }
+                  onValueChange={setServiceType}
+                  disabled={requestType === ''}
+                  readOnly={serviceChoices.length === 1}
+                  requiredField
+                  errorText={errorFor('service-type-required')}
+                />
+              </div>
+              <div id={fieldId('responsible-required')}>
+                <Select
+                  label={copy.responsibleLabel}
+                  helperText={copy.responsibleHint}
+                  options={employees.map((option) => ({
+                    value: option.value,
+                    label: lookupLabel(option),
+                  }))}
+                  value={effectiveResponsible === '' ? undefined : effectiveResponsible}
+                  onValueChange={setResponsible}
+                  readOnly={lockedRequester !== null}
+                  requiredField
+                  errorText={errorFor('responsible-required')}
+                />
+              </div>
+            </div>
+          </div>
         </div>
-      </Panel>
 
-      {requestType !== '' && (
-        <>
-          {/* — بيانات البرنامج التدريبي — the type's own field set. */}
-          <Panel shape="inline" title={copy.detailsHeading} titleId="eh-new-assignment-details">
-            {/* RUN-030 / BUG-004 — forms 1–2 link a FAST plan (mandatory once
-                FAST is configured, P-362); form 4 may link a programme (P-363). */}
-            {(isPlanDriven(requestType) || form === 'content-development') && (
-              <FastPlanPicker
-                key={requestType}
-                copy={copy.fast}
-                locale={locale}
-                mode={isPlanDriven(requestType) ? 'plan' : 'programme'}
-                onLinked={linkFastPlan}
-                onConfigured={setFastConfigured}
-                errorText={errorFor('fast-plan-required')}
-              />
-            )}
-
-            {/* The form's fields, in the matrix's order, up to the attachment. */}
-            <div className={styles.fieldGrid}>
-              {programLike && (
-                <>
-                  <TextInput
-                    label={nameLabel}
-                    value={values.programName ?? ''}
-                    onChange={(event) => set('programName', event.target.value)}
-                    readOnly={locked('programName')}
-                    requiredField
-                    errorText={errorFor('program-name-required')}
+        {requestType !== '' && (
+          /* — بيانات البرنامج التدريبي — the type's own field set. */
+          <div className={styles.group} role="group" aria-labelledby="eh-new-assignment-details">
+            <div className={styles.groupHead}>
+              <IconTile icon="presentation-01" />
+              <h2 id="eh-new-assignment-details" className={styles.groupTitle}>
+                {copy.detailsHeading}
+              </h2>
+            </div>
+            <div className={styles.groupBody}>
+              {/* RUN-030 / BUG-004 — forms 1–2 link a FAST plan (mandatory once
+                  FAST is configured, P-362); form 4 may link a programme (P-363). */}
+              {(isPlanDriven(requestType) || form === 'content-development') && (
+                <div id={fieldId('fast-plan-required')}>
+                  <FastPlanPicker
+                    key={requestType}
+                    copy={copy.fast}
+                    locale={locale}
+                    mode={isPlanDriven(requestType) ? 'plan' : 'programme'}
+                    onLinked={linkFastPlan}
+                    onConfigured={setFastConfigured}
+                    errorText={errorFor('fast-plan-required')}
                   />
+                </div>
+              )}
+              {/* AS-New-FastClosed — the server's refusal of the linked plan sits
+                  right under the FAST box it is about. */}
+              {fastRefusal != null && (
+                <Alert tone="error" surface="tinted" role="alert">
+                  {fastRefusal === 'fast-plan-closed' ? copy.fast.closed : copy.fast.failed}
+                </Alert>
+              )}
+
+              {/* The form's fields, in the matrix's order, up to the attachment. */}
+              {programLike && (
+                <div className={styles.grid3}>
+                  <div id={fieldId('program-name-required')}>
+                    <TextInput
+                      label={nameLabel}
+                      value={values.programName ?? ''}
+                      onChange={(event) => set('programName', event.target.value)}
+                      readOnly={locked('programName')}
+                      requiredField
+                      errorText={errorFor('program-name-required')}
+                    />
+                  </div>
                   {selectField(
                     'daysCount',
                     copy.fields.daysCount,
@@ -687,240 +804,285 @@ export default function NewAssignmentRequestPage() {
                     'trainee-level-required'
                   )}
                   {withClient && (
-                    <TextInput
-                      label={contentForm ? copy.fields.clientNameShort : copy.fields.clientName}
-                      helperText={clientRequired(requestType) ? undefined : copy.optionalHint}
-                      value={values.clientName ?? ''}
-                      onChange={(event) => set('clientName', event.target.value)}
-                      readOnly={locked('clientName')}
-                      requiredField={clientRequired(requestType)}
-                      errorText={errorFor('client-required')}
-                    />
+                    <div id={fieldId('client-required')}>
+                      <TextInput
+                        label={contentForm ? copy.fields.clientNameShort : copy.fields.clientName}
+                        helperText={clientRequired(requestType) ? undefined : copy.optionalHint}
+                        value={values.clientName ?? ''}
+                        onChange={(event) => set('clientName', event.target.value)}
+                        readOnly={locked('clientName')}
+                        requiredField={clientRequired(requestType)}
+                        errorText={errorFor('client-required')}
+                      />
+                    </div>
                   )}
-                </>
+                </div>
               )}
 
               {consultation && (
                 <>
-                  <TextInput
-                    label={copy.fields.consultationTopic}
-                    value={values.consultationTopic ?? ''}
-                    onChange={(event) => set('consultationTopic', event.target.value)}
-                    requiredField
-                    errorText={errorFor('topic-required')}
-                  />
-                  <NumberInput
-                    label={copy.fields.expectedHours}
-                    helperText={`${copy.optionalHint} ${copy.hoursHint}`}
-                    value={
-                      values.expectedHours === '' || values.expectedHours == null
-                        ? undefined
-                        : Number(values.expectedHours)
-                    }
-                    onValueChange={(next) => set('expectedHours', next == null ? '' : String(next))}
-                    min={1}
-                    errorText={errorFor('hours-invalid')}
-                  />
-                  {dateField('dateFrom', dateFromLabel)}
-                  {dateField('dateTo', dateToLabel)}
-                  {selectField(
-                    'deliveryMechanism',
-                    copy.fields.deliveryMechanism,
-                    deliveryModeOptions,
-                    'mechanism-required'
-                  )}
-                  {locationField}
-                  {languageField}
-                  {selectField(
-                    'consultationType',
-                    copy.fields.consultationType,
-                    optionsOf(CONSULTATION_TYPES, copy.options.consultationTypes),
-                    'consultation-type-required'
-                  )}
-                  <TextInput
-                    label={copy.fields.beneficiary}
-                    helperText={copy.optionalHint}
-                    value={values.beneficiary ?? ''}
-                    onChange={(event) => set('beneficiary', event.target.value)}
-                  />
+                  {/* AS-New-Consultation — topic and hours on their own row. */}
+                  <div className={styles.grid2}>
+                    <div id={fieldId('topic-required')}>
+                      <TextInput
+                        label={copy.fields.consultationTopic}
+                        value={values.consultationTopic ?? ''}
+                        onChange={(event) => set('consultationTopic', event.target.value)}
+                        requiredField
+                        errorText={errorFor('topic-required')}
+                      />
+                    </div>
+                    <div id={fieldId('hours-invalid')}>
+                      <NumberInput
+                        label={copy.fields.expectedHours}
+                        helperText={`${copy.optionalHint} ${copy.hoursHint}`}
+                        value={
+                          values.expectedHours === '' || values.expectedHours == null
+                            ? undefined
+                            : Number(values.expectedHours)
+                        }
+                        onValueChange={(next) =>
+                          set('expectedHours', next == null ? '' : String(next))
+                        }
+                        min={1}
+                        errorText={errorFor('hours-invalid')}
+                      />
+                    </div>
+                  </div>
+                  <div className={styles.grid3}>
+                    {dateField('dateFrom', dateFromLabel)}
+                    {dateField('dateTo', dateToLabel)}
+                    {selectField(
+                      'deliveryMechanism',
+                      copy.fields.deliveryMechanism,
+                      deliveryModeOptions,
+                      'mechanism-required'
+                    )}
+                    {locationField}
+                    {languageField}
+                    {selectField(
+                      'consultationType',
+                      copy.fields.consultationType,
+                      optionsOf(CONSULTATION_TYPES, copy.options.consultationTypes),
+                      'consultation-type-required'
+                    )}
+                    <TextInput
+                      label={copy.fields.beneficiary}
+                      helperText={copy.optionalHint}
+                      value={values.beneficiary ?? ''}
+                      onChange={(event) => set('beneficiary', event.target.value)}
+                    />
+                  </div>
                 </>
               )}
-            </div>
 
-            {/* «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — mandatory. */}
-            <FileUploader
-              label={attachmentLabel}
-              hint={copy.upload.hint}
-              accept={BROCHURE_FORMATS.map((format) => `.${format}`).join(',')}
-              requiredField={fastPlan?.hasProspectus !== true}
-              files={brochureFile == null ? [] : [brochureFile]}
-              onFilesSelected={selectBrochure}
-              onRemove={removeBrochure}
-              browseLabel={copy.upload.browseLabel}
-              removeLabel={copy.upload.removeLabel}
-            />
-            {errorFor('attachment-required') != null && (
-              <Alert tone="error" surface="tinted" role="alert">
-                {errorFor('attachment-required')}
-              </Alert>
-            )}
+              {/* «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — mandatory. */}
+              <div id={fieldId('attachment-required')} className={styles.stack}>
+                <FileUploader
+                  label={attachmentLabel}
+                  hint={copy.upload.hint}
+                  accept={BROCHURE_FORMATS.map((format) => `.${format}`).join(',')}
+                  requiredField={fastPlan?.hasProspectus !== true}
+                  files={brochureFile == null ? [] : [brochureFile]}
+                  onFilesSelected={selectBrochure}
+                  onRemove={removeBrochure}
+                  browseLabel={copy.upload.browseLabel}
+                  removeLabel={copy.upload.removeLabel}
+                />
+                {errorFor('attachment-required') != null && (
+                  <Alert tone="error" surface="tinted" role="alert">
+                    {errorFor('attachment-required')}
+                  </Alert>
+                )}
+              </div>
 
-            <div className={styles.fieldGrid}>
-              {/* «مجال التخصص» — the existing 147-value list (Notion's
+              <div className={styles.grid2}>
+                {/* «مجال التخصص» — the existing 147-value list (Notion's
                     Sector → Job Family cascade waits on an approved
                     mapping to FAST's sectors and job families). */}
-              <Select
-                label={copy.fields.specializationDomain}
-                options={SPECIALIZATION_DOMAIN_OPTIONS.map((option) => ({
-                  value: option.value,
-                  label: locale === 'en' ? option.labelEn : option.labelAr,
-                }))}
-                value={
-                  values.specializationDomain == null || values.specializationDomain === ''
-                    ? undefined
-                    : values.specializationDomain
-                }
-                onValueChange={(next) => set('specializationDomain', next)}
-                requiredField
-                errorText={errorFor('domain-required')}
-              />
+                <div id={fieldId('domain-required')}>
+                  <Select
+                    label={copy.fields.specializationDomain}
+                    options={SPECIALIZATION_DOMAIN_OPTIONS.map((option) => ({
+                      value: option.value,
+                      label: locale === 'en' ? option.labelEn : option.labelAr,
+                    }))}
+                    value={
+                      values.specializationDomain == null || values.specializationDomain === ''
+                        ? undefined
+                        : values.specializationDomain
+                    }
+                    onValueChange={(next) => set('specializationDomain', next)}
+                    requiredField
+                    errorText={errorFor('domain-required')}
+                  />
+                </div>
 
-              {/* J-16/F4 — the request's real headcount. No approved maximum. */}
-              <NumberInput
-                label={copy.fields.requiredHeadcount}
-                helperText={copy.headcountHint}
-                value={headcount}
-                onValueChange={setHeadcount}
-                min={1}
-                requiredField
-                errorText={errorFor('headcount-invalid')}
-                incrementLabel={locale === 'en' ? 'Increase' : 'زيادة'}
-                decrementLabel={locale === 'en' ? 'Decrease' : 'إنقاص'}
+                {/* J-16/F4 — the request's real headcount. No approved maximum. */}
+                <div id={fieldId('headcount-invalid')}>
+                  <NumberInput
+                    label={copy.fields.requiredHeadcount}
+                    helperText={copy.headcountHint}
+                    value={headcount}
+                    onValueChange={setHeadcount}
+                    min={1}
+                    requiredField
+                    errorText={errorFor('headcount-invalid')}
+                    incrementLabel={locale === 'en' ? 'Increase' : 'زيادة'}
+                    decrementLabel={locale === 'en' ? 'Decrease' : 'إنقاص'}
+                  />
+                </div>
+              </div>
+
+              {/* «إضافة خبراء محددين» — optional, up to the headcount. Each named
+                  expert takes one slot; the rest go to J-17 matching. */}
+              <section
+                id={fieldId('nominees-exceed-headcount')}
+                className={styles.nominees}
+                aria-labelledby="eh-new-assignment-nominees"
+              >
+                <div className={styles.nomineesHead}>
+                  <IconTile icon="co-present" />
+                  <div className={styles.nomineesText}>
+                    <Typography
+                      as="h3"
+                      id="eh-new-assignment-nominees"
+                      variant="text-md"
+                      weight="bold"
+                    >
+                      {nomineeLabel}
+                    </Typography>
+                    <Typography as="p" variant="text-xs" color="muted">
+                      {`${copy.optionalHint} ${copy.nomineeHint}`}
+                    </Typography>
+                  </div>
+                  <span className={styles.nomineeCount}>
+                    <Tag variant={atNomineeLimit ? 'success' : 'neutral'} size="sm" rounded>
+                      {/* Polite: the count changes as experts are named. */}
+                      <span role="status">
+                        {copy.nomineeCount(namedNominees.length, requiredHeadcount)}
+                      </span>
+                    </Tag>
+                  </span>
+                </div>
+
+                {nomineeRows.length > 0 && (
+                  <ol className={styles.nomineeList}>
+                    {nomineeRows.map((id, index) => {
+                      const chosen = nominees.find((option) => option.value === id);
+                      return (
+                        <li key={index}>
+                          <div
+                            role="group"
+                            aria-label={copy.nomineeSlot(index + 1)}
+                            className={styles.nomineeRow}
+                          >
+                            <span className={styles.slotNumber} aria-hidden="true">
+                              {digits.format(index + 1)}
+                            </span>
+                            <div className={styles.nomineeBody}>
+                              {/* AS-New-Nominees (P-395) — a named expert reads as
+                                  a numbered line; changing one is remove + add. */}
+                              {chosen != null ? (
+                                <div className={styles.nomineeWho}>
+                                  <h4 className={styles.nomineeName}>{lookupLabel(chosen)}</h4>
+                                  <span className={styles.nomineeRef}>
+                                    {copy.nomineeReference(chosen.value)}
+                                  </span>
+                                </div>
+                              ) : (
+                                <Select
+                                  label={copy.nomineeSlot(index + 1)}
+                                  /* Duplicate prevention: a name taken by another
+                                   row is not offered again here. */
+                                  options={nominees
+                                    .filter(
+                                      (option) =>
+                                        option.value === id || !nomineeRows.includes(option.value)
+                                    )
+                                    .map((option) => ({
+                                      value: option.value,
+                                      label: lookupLabel(option),
+                                    }))}
+                                  value={id === '' ? undefined : id}
+                                  onValueChange={(next) => setNominee(index, next)}
+                                  ref={(node) => {
+                                    nomineeRefs.current[index] = node;
+                                  }}
+                                />
+                              )}
+                            </div>
+                            {/* Danger-ghost waits for a DS variant (G3). */}
+                            <Button
+                              variant="tertiary"
+                              size="sm"
+                              iconStart={
+                                <Icon name="delete-02" size="sm" tone="inherit" decorative />
+                              }
+                              onClick={() => removeNominee(index)}
+                              ref={(node) => {
+                                if (chosen != null) {
+                                  nomineeRefs.current[index] = node;
+                                }
+                              }}
+                            >
+                              {copy.nomineeRemove(index + 1)}
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+
+                {(errorFor('nominees-exceed-headcount') != null ||
+                  errorFor('duplicate-nominee') != null ||
+                  nomineeRefusal != null) && (
+                  <Alert tone="error" surface="tinted" role="alert">
+                    {nomineeRefusal != null
+                      ? nomineeRefusalFor(nomineeRefusal)
+                      : (errorFor('duplicate-nominee') ?? errorFor('nominees-exceed-headcount'))}
+                  </Alert>
+                )}
+
+                <div className={styles.actions}>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    ref={addNomineeRef}
+                    disabled={atNomineeLimit}
+                    iconStart={<Icon name="add-01" size="sm" tone="inherit" decorative />}
+                    onClick={addNominee}
+                  >
+                    {copy.addNominee}
+                  </Button>
+                </div>
+                {atNomineeLimit && (
+                  <p className={styles.limitNote}>
+                    <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                    {copy.nomineeLimit(requiredHeadcount)}
+                  </p>
+                )}
+              </section>
+
+              {/* «ملاحظات» */}
+              <Textarea
+                label={copy.fields.notes}
+                placeholder={copy.notesPlaceholder}
+                value={values.notes ?? ''}
+                onChange={(event) => set('notes', event.target.value)}
               />
             </div>
-
-            {/* «إضافة خبراء محددين» — optional, up to the headcount. Each named
-                  expert takes one slot; the rest go to J-17 matching. */}
-            <section className={styles.nominees} aria-labelledby="eh-new-assignment-nominees">
-              <Typography as="h3" id="eh-new-assignment-nominees" variant="text-md" weight="bold">
-                {nomineeLabel}
-              </Typography>
-              <Typography as="p" variant="text-xs" color="muted">
-                {`${copy.optionalHint} ${copy.nomineeHint}`}
-              </Typography>
-              <Typography as="p" role="status" variant="text-xs" color="muted">
-                {copy.nomineeCount(namedNominees.length, requiredHeadcount)}
-              </Typography>
-
-              {nomineeRows.length > 0 && (
-                <ul className={styles.nomineeList}>
-                  {nomineeRows.map((id, index) => {
-                    const chosen = nominees.find((option) => option.value === id);
-                    return (
-                      <li key={index}>
-                        <Card
-                          as="div"
-                          effect="stroke"
-                          role="group"
-                          aria-label={copy.nomineeSlot(index + 1)}
-                          className={styles.nomineeCard}
-                          title={chosen == null ? undefined : lookupLabel(chosen)}
-                          description={
-                            chosen == null ? undefined : copy.nomineeReference(chosen.value)
-                          }
-                        >
-                          <Select
-                            label={copy.nomineeSlot(index + 1)}
-                            /* Duplicate prevention: a name taken by another
-                                 row is not offered again here. */
-                            options={nominees
-                              .filter(
-                                (option) =>
-                                  option.value === id || !nomineeRows.includes(option.value)
-                              )
-                              .map((option) => ({
-                                value: option.value,
-                                label: lookupLabel(option),
-                              }))}
-                            value={id === '' ? undefined : id}
-                            onValueChange={(next) => setNominee(index, next)}
-                            ref={(node) => {
-                              nomineeRefs.current[index] = node;
-                            }}
-                          />
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => removeNominee(index)}
-                          >
-                            {copy.nomineeRemove(index + 1)}
-                          </Button>
-                        </Card>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-
-              <div className={styles.actions}>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  ref={addNomineeRef}
-                  disabled={atNomineeLimit}
-                  onClick={addNominee}
-                >
-                  {copy.addNominee}
-                </Button>
-              </div>
-              {atNomineeLimit && (
-                <Typography as="p" variant="text-xs" color="muted">
-                  {copy.nomineeLimit(requiredHeadcount)}
-                </Typography>
-              )}
-              {(errorFor('nominees-exceed-headcount') != null ||
-                errorFor('duplicate-nominee') != null ||
-                nomineeRefusal != null) && (
-                <Alert tone="error" surface="tinted" role="alert">
-                  {nomineeRefusal != null
-                    ? nomineeRefusalFor(nomineeRefusal)
-                    : (errorFor('duplicate-nominee') ?? errorFor('nominees-exceed-headcount'))}
-                </Alert>
-              )}
-            </section>
-
-            {/* «ملاحظات» */}
-            <Textarea
-              label={copy.fields.notes}
-              placeholder={copy.notesPlaceholder}
-              value={values.notes ?? ''}
-              onChange={(event) => set('notes', event.target.value)}
-            />
-          </Panel>
-
-          {submitFailed && (
-            <Alert tone="error" surface="tinted" role="alert">
-              {content.errors.submitFailed}
-            </Alert>
-          )}
-          {fastRefusal != null && (
-            <Alert tone="error" surface="tinted" role="alert">
-              {fastRefusal === 'fast-plan-closed' ? copy.fast.closed : copy.fast.failed}
-            </Alert>
-          )}
-
-          <div className={styles.actions}>
-            <Button
-              variant="primary"
-              size="md"
-              disabled={busy || brochureFile?.status === 'uploading'}
-              onClick={submit}
-            >
-              {copy.submit}
-            </Button>
           </div>
-        </>
-      )}
+        )}
+
+        {requestType !== '' && submitFailed && (
+          <Alert tone="error" surface="tinted" role="alert">
+            {content.errors.submitFailed}
+          </Alert>
+        )}
+        <ApplicationErrorSummary title={copy.errors.summaryTitle} items={summaryItems} />
+      </Panel>
     </WorkspacePage>
   );
 }

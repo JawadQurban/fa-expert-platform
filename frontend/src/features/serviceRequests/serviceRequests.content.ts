@@ -63,6 +63,9 @@ export interface ServiceRequestsContent {
     readonly submittedEmpty: string;
     readonly attachmentsHeading: string;
     readonly attachmentsEmpty: string;
+    /** «تنزيل» per submitted file; the name says which file (several share the label). */
+    readonly download: string;
+    readonly downloadLabel: (fileName: string) => string;
     /** F2/AC-1 — the trainer's full approved profile, beside the request. */
     readonly context: {
       readonly heading: string;
@@ -134,6 +137,10 @@ export interface ServiceRequestsContent {
       readonly approvedBody: (service: string) => string;
       readonly rejectedTitle: string;
       readonly decidedBy: (name: string, date: string) => string;
+      /** Labels the decided-by line in the outcome card. */
+      readonly decidedByLabel: string;
+      /** Labels the internal note recorded with an approval. */
+      readonly noteLabel: string;
       readonly addendumLabel: string;
       readonly reasonLabel: string;
     };
@@ -205,6 +212,8 @@ const ar: ServiceRequestsContent = {
     submittedEmpty: 'لم تُطلب بيانات إضافية لهذه الخدمة؛ ملف المدرب يغطيها بالكامل.',
     attachmentsHeading: 'المرفقات',
     attachmentsEmpty: 'لا توجد مرفقات مطلوبة لهذه الخدمة.',
+    download: 'تنزيل',
+    downloadLabel: (fileName) => `تنزيل ${fileName}`,
     context: {
       heading: 'ملف المدرب المعتمد',
       description: 'يُتخذ القرار على ضوء ملف المدرب الكامل، لا على الطلب منفردًا.',
@@ -276,6 +285,8 @@ const ar: ServiceRequestsContent = {
       approvedBody: (service) => `أُضيفت خدمة «${service}» إلى نطاق المدرب المعتمد.`,
       rejectedTitle: 'رُفض الطلب',
       decidedBy: (name, date) => `${name} — ${date}`,
+      decidedByLabel: 'صاحب القرار',
+      noteLabel: 'ملاحظة داخلية',
       addendumLabel: 'الملحق المرفق',
       reasonLabel: 'سبب الرفض (داخلي)',
     },
@@ -350,6 +361,8 @@ const en: ServiceRequestsContent = {
     submittedEmpty: 'No extra data was requested for this service; the profile already covers it.',
     attachmentsHeading: 'Attachments',
     attachmentsEmpty: 'No attachments are required for this service.',
+    download: 'Download',
+    downloadLabel: (fileName) => `Download ${fileName}`,
     context: {
       heading: "The trainer's approved profile",
       description: 'The decision is made against the full profile, not the request in isolation.',
@@ -422,6 +435,8 @@ const en: ServiceRequestsContent = {
       approvedBody: (service) => `“${service}” was added to the trainer’s approved scope.`,
       rejectedTitle: 'Request rejected',
       decidedBy: (name, date) => `${name} — ${date}`,
+      decidedByLabel: 'Decided by',
+      noteLabel: 'Internal note',
       addendumLabel: 'Attached addendum',
       reasonLabel: 'Rejection reason (internal)',
     },

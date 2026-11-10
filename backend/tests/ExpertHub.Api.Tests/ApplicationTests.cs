@@ -1073,6 +1073,76 @@ public sealed class ApplicationTests
     }
 
     [Fact]
+    public async Task A_file_stored_with_a_service_request_downloads_under_the_requests_gate_only()
+    {
+        // P-395 — SRQ-Detail «تنزيل»: the reviewer opens what the trainer
+        // submitted, through the request's own gate; nobody else's file rides
+        // along, and a name-only entry has no link.
+        await SignInApplicantAsync();
+        var applicationId = await SeedApprovedApplicationAsync("trainer");
+        using var staff = TestOidc.CreateClient(_configured!);
+        await TestOidc.SignInAsync(staff, _tokenEndpoint, "fa-staff");
+        await GrantAsync(TestOidc.Subject, RoleCode.Staff);
+
+        var bytes = "%PDF-1.4 ttt certificate"u8.ToArray();
+        var stored = Guid.Parse((await TestDocuments.UploadInternalAsync(
+            staff, "service-addendum", "ttt-certificate.pdf", bytes)).GetProperty("attachmentId").GetString()!);
+        var foreign = await TestDocuments.SeedAsync(_database);
+        await using (var db = _database.CreateContext())
+        {
+            // The trainer's own stored file.
+            var trainerUserId = (await db.Applications.SingleAsync(a => a.ApplicationId == applicationId))
+                .ApplicantUserId;
+            var attachment = await db.Attachments.SingleAsync(a => a.AttachmentId == stored);
+            attachment.UploadedBy = trainerUserId;
+            await db.SaveChangesAsync();
+        }
+
+        // Someone else's file is refused at submission.
+        var smuggled = await _client.PostAsJsonAsync($"/api/v1/me/applications/{applicationId}/services", new
+        {
+            service = "consultant",
+            values = new Dictionary<string, object>(),
+            attachments = new[] { new { ruleId = "ttt-certificate", fileName = "x.pdf", sizeBytes = 1, attachmentId = foreign } },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, smuggled.StatusCode);
+
+        var created = await PostJsonAsync($"/api/v1/me/applications/{applicationId}/services", new
+        {
+            service = "consultant",
+            values = new Dictionary<string, object>(),
+            attachments = new object[]
+            {
+                new { ruleId = "ttt-certificate", fileName = "ttt-certificate.pdf", sizeBytes = bytes.Length, attachmentId = stored.ToString() },
+                new { ruleId = "cv", fileName = "cv.pdf", sizeBytes = 10 },
+            },
+        });
+        var requestId = created.GetProperty("requestId").GetString()!;
+
+        var detail = await (await staff.GetAsync($"/api/v1/internal/service-requests/{requestId}"))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var files = detail.GetProperty("submittedAttachments").EnumerateArray().ToList();
+        var url = files.Single(f => f.GetProperty("fileName").GetString() == "ttt-certificate.pdf")
+            .GetProperty("downloadUrl").GetString();
+        Assert.Equal($"/v1/internal/service-requests/{requestId}/attachments/{stored:D}", url);
+        Assert.Equal(JsonValueKind.Null,
+            files.Single(f => f.GetProperty("fileName").GetString() == "cv.pdf")
+                .GetProperty("downloadUrl").ValueKind);
+
+        // Allowed: the reviewer downloads it, as a download.
+        var download = await staff.GetAsync($"/api{url}");
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal(bytes, await download.Content.ReadAsByteArrayAsync());
+        Assert.Equal("attachment", download.Content.Headers.ContentDisposition?.DispositionType);
+
+        // Refused: the trainer is not on the internal surface…
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync($"/api{url}")).StatusCode);
+        // …and a file the request does not carry is not served through it.
+        Assert.Equal(HttpStatusCode.NotFound, (await staff.GetAsync(
+            $"/api/v1/internal/service-requests/{requestId}/attachments/{foreign}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Staff_nominate_an_existing_user_by_id_and_the_application_is_the_nominees()
     {
         // J-02 — owner ruling 2026-10-13: «build it back and the internal

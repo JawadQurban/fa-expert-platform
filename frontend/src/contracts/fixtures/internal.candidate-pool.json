@@ -43,5 +43,6 @@
   ],
   "sentAt": "2026-10-19T10:59:15Z",
   "requiredHeadcount": 1,
-  "returnedToMatching": false
+  "returnedToMatching": false,
+  "reRoutingSlots": []
 }

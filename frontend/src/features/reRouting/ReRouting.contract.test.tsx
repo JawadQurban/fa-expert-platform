@@ -189,10 +189,15 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
     await renderPage();
 
     expect(cycleReads(calls)).toHaveLength(1);
-    expect(
-      screen.getByText(`${cycleFixture.reference} — ${content.slotLabel(SLOT)}`)
-    ).toBeInTheDocument();
-    expect(screen.getByText(content.cycleLabel(1))).toBeInTheDocument();
+    // The record hero names the request, the slot and the cycle, each in its
+    // own cell (AS-Slot-v2). The hero is not a landmark of its own (it would
+    // duplicate the page's), so it is found as the block holding the <h1>.
+    const hero = screen
+      .getByRole('heading', { level: 1, name: content.heading })
+      .closest('section > div') as HTMLElement;
+    expect(within(hero).getByText(cycleFixture.reference)).toBeInTheDocument();
+    expect(within(hero).getByText(content.slotLabel(SLOT))).toBeInTheDocument();
+    expect(within(hero).getByText(content.cycleLabel(1))).toBeInTheDocument();
     expect(screen.getAllByText(content.statuses.awaiting_approval).length).toBeGreaterThan(0);
 
     // Cycle history.
@@ -205,11 +210,12 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
 
     // Previously offered, with their outcomes.
     const history = screen.getByRole('region', { name: content.historyHeading });
+    // Each row: the name, then when the offer went out on its own line.
     for (const offer of cycleFixture.previouslyOffered) {
+      const name = within(history).getByText(offer.trainerName);
+      const row = name.closest('li') as HTMLElement;
       expect(
-        within(history).getByText(
-          content.historyRow(offer.trainerName, formatDate(offer.sentAt, 'ar'))
-        )
+        within(row).getByText(content.historySentOn(formatDate(offer.sentAt, 'ar')))
       ).toBeInTheDocument();
     }
     expect(within(history).getAllByText(content.historyOutcomes.rejected)).toHaveLength(2);
@@ -288,10 +294,14 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
     const approve = screen.getAllByRole('button', { name: content.approve });
     const reject = screen.getAllByRole('button', { name: content.reject });
     await user.click(approve[0]);
-    await user.click(reject[1]);
+    await user.click(approve[1]);
     await user.click(reject[2]);
-    await user.click(screen.getByRole('combobox', { name: content.rankLabel(first.name) }));
-    await user.click(await screen.findByRole('option', { name: '1' }));
+    // Drag-to-rank's button path (P-395, WCAG 2.5.7): the second goes first,
+    // and where it landed is said.
+    await user.click(
+      screen.getByRole('button', { name: content.rankOrder.moveUpLabel(second.name) })
+    );
+    expect(screen.getByText(content.rankOrder.movedTo(second.name, 1, 3))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: content.submitDecision }));
 
     expect(await screen.findByText(content.decidedTitle)).toBeInTheDocument();
@@ -302,10 +312,10 @@ describe('J-19 contract — the page against the real slot-cycle API', () => {
       body: {
         decisions: [
           { trainerId: first.trainerId, decision: 'approved' },
-          { trainerId: second.trainerId, decision: 'rejected' },
+          { trainerId: second.trainerId, decision: 'approved' },
           { trainerId: third.trainerId, decision: 'rejected' },
         ],
-        preferenceOrder: [first.trainerId],
+        preferenceOrder: [second.trainerId, first.trainerId],
       },
     });
     expect(calls.at(-1)).toEqual({ method: 'GET', path: `${BASE}/cycle` });

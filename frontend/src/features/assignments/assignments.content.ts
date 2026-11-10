@@ -2,6 +2,7 @@ import type { Locale } from '@/types';
 import { getMyApplicationsContent } from '../applications/myApplications.content';
 import type { AssignmentRequestStatus, AssignmentServiceType } from './assignment.types';
 import type { MatchExclusionReason, WeightedCriterionId } from './matching.types';
+import type { RankOrderLabels } from './rankOrder';
 import type {
   CentreRequestType,
   CentreRequestValidationCode,
@@ -12,6 +13,7 @@ import type {
   TRAINEE_LEVELS,
 } from './centreRequestForm.types';
 import { arNumber } from '../../shared/formatting';
+import { getTrainerClassificationLabels } from '../directory/directory.content';
 
 /**
  * EH-INT-09 (Assignment Requests) copy — Arabic authoritative, English
@@ -183,7 +185,10 @@ export interface AssignmentsContent {
       readonly forbidden: string;
       readonly failed: string;
     };
-    readonly errors: Readonly<Record<CentreRequestValidationCode, string>>;
+    readonly errors: Readonly<Record<CentreRequestValidationCode, string>> & {
+      /** Heads the error summary above the form footer (AS-New-Errors). */
+      readonly summaryTitle: string;
+    };
     readonly successTitle: string;
     readonly successBody: (reference: string) => string;
     readonly successNext: string;
@@ -243,19 +248,34 @@ export interface AssignmentsContent {
     readonly reject: string;
     readonly rankHeading: string;
     readonly rankHint: string;
-    readonly rankLabel: (name: string) => string;
+    /** Drag-to-rank's buttons and announcement (P-395). */
+    readonly rankOrder: RankOrderLabels;
     readonly submitDecision: string;
     readonly decidedHeading: string;
     readonly goingForward: string;
     readonly backups: string;
     readonly fullRejectionTitle: string;
     readonly fullRejectionBody: string;
+    /** AS-Pool-Rejected «إعادة المطابقة» — to the slot's re-routing (P-395). */
+    readonly reMatch: string;
+    readonly reMatchSlot: (slot: number) => string;
     readonly errors: Readonly<
       Record<'pool-size-wrong' | 'decisions-incomplete' | 'ranking-mismatch', string>
     >;
     readonly notAuthorized: string;
     readonly poolSentTitle: string;
     readonly poolSentBody: string;
+    /** The pool card's size, e.g. «6 مرشحين». */
+    readonly candidateCount: (count: number) => string;
+    /** The decision bar's progress, e.g. «قررت 2 من 6». */
+    readonly decidedCount: (decided: number, total: number) => string;
+    /** Introduces the rating in «classification · التقييم 4.5». */
+    readonly evaluationShort: string;
+    /** The trainer classification, read from the directory's one approved list. */
+    readonly classifications: ReturnType<typeof getTrainerClassificationLabels>;
+    /** The request-details card's disclosure control. */
+    readonly requestDetailsShow: string;
+    readonly requestDetailsHide: string;
   };
 
   readonly errors: {
@@ -384,7 +404,7 @@ const ar: AssignmentsContent = {
       'كل خبير تسمّيه هنا يشغل مقعدًا واحدًا من العدد المطلوب ويُرسل العرض إليه مباشرة بعد التحقق من أهليته، وتمر المقاعد غير المسمّاة بالمطابقة.',
     nomineeNotEligible:
       'الشخص المحدد غير مؤهل لهذا الطلب حاليًا (ملفه غير مفعّل، أو غير معتمد لهذه الخدمة، أو لديه ارتباط مؤكَّد يتعارض مع المواعيد).',
-    addNominee: '+ إضافة خبير',
+    addNominee: 'إضافة خبير',
     nomineeSlot: (position) => `الخبير المحدد ${fmtAr(position)}`,
     nomineeRemove: (position) => `إزالة الخبير المحدد ${fmtAr(position)}`,
     nomineeReference: (id) => `المعرّف: ${id}`,
@@ -422,6 +442,7 @@ const ar: AssignmentsContent = {
       failed: 'تعذّر رفع الملف. يُرجى المحاولة مرة أخرى.',
     },
     errors: {
+      summaryTitle: 'أكمل الحقول المطلوبة',
       'centre-required': 'اختر اسم المركز.',
       'request-type-required': 'اختر نوع الطلب.',
       'responsible-required': 'اختر اسم المسؤول.',
@@ -508,7 +529,14 @@ const ar: AssignmentsContent = {
     reject: 'رفض',
     rankHeading: 'ترتيب الأفضلية',
     rankHint: 'رتّب المرشحين المقبولين من الأفضل إلى ما دونه.',
-    rankLabel: (name) => `ترتيب ${name}`,
+    rankOrder: {
+      moveUp: 'أعلى',
+      moveDown: 'أسفل',
+      moveUpLabel: (name) => `نقل ${name} إلى أعلى`,
+      moveDownLabel: (name) => `نقل ${name} إلى أسفل`,
+      movedTo: (name, position, total) =>
+        `${name} الآن في الموضع ${fmtAr(position)} من ${fmtAr(total)}`,
+    },
     submitDecision: 'اعتماد القرار',
     decidedHeading: 'نتيجة المراجعة',
     goingForward: 'ينتقل إلى عرض الإسناد',
@@ -516,6 +544,8 @@ const ar: AssignmentsContent = {
     fullRejectionTitle: 'رُفضت القائمة بالكامل',
     fullRejectionBody:
       'فُتحت دورة إعادة توجيه للفتحة (J-19): شغّل المطابقة من جديد لبناء قائمة مرشحين جديدة.',
+    reMatch: 'إعادة المطابقة',
+    reMatchSlot: (slot) => `إعادة المطابقة للمقعد ${fmtAr(slot)}`,
     errors: {
       'pool-size-wrong': 'عدد المرشحين يجب أن يكون ثلاثة لكل احتياج بالضبط — لا أقل ولا أكثر.',
       'decisions-incomplete': 'يجب اتخاذ قرار لكل مرشح في القائمة.',
@@ -524,6 +554,12 @@ const ar: AssignmentsContent = {
     notAuthorized: 'ليست لديك صلاحية هذا الإجراء على هذا الطلب.',
     poolSentTitle: 'أُرسلت قائمة المرشحين',
     poolSentBody: 'وصلت القائمة إلى الجهة الطالبة لمراجعتها.',
+    candidateCount: (count) => `${fmtAr(count)} مرشحين`,
+    decidedCount: (decided, total) => `قررت ${fmtAr(decided)} من ${fmtAr(total)}`,
+    evaluationShort: 'التقييم',
+    classifications: getTrainerClassificationLabels('ar'),
+    requestDetailsShow: 'عرض التفاصيل',
+    requestDetailsHide: 'إخفاء التفاصيل',
   },
 
   errors: {
@@ -654,7 +690,7 @@ const en: AssignmentsContent = {
       'Each expert named here takes one of the required slots and receives the offer directly once their eligibility is checked; the slots left unnamed go through matching.',
     nomineeNotEligible:
       'The named person is not currently eligible for this request (their file is not active, they are not accredited for this service, or a confirmed engagement conflicts with the dates).',
-    addNominee: '+ Add expert',
+    addNominee: 'Add expert',
     nomineeSlot: (position) => `Named expert ${position}`,
     nomineeRemove: (position) => `Remove named expert ${position}`,
     nomineeReference: (id) => `Reference: ${id}`,
@@ -692,6 +728,7 @@ const en: AssignmentsContent = {
       failed: 'The file could not be uploaded. Please try again.',
     },
     errors: {
+      summaryTitle: 'Complete the required fields',
       'centre-required': 'Choose the centre.',
       'request-type-required': 'Choose the request type.',
       'responsible-required': 'Choose the responsible employee.',
@@ -780,7 +817,13 @@ const en: AssignmentsContent = {
     reject: 'Reject',
     rankHeading: 'Preference order',
     rankHint: 'Rank the approved candidates from most to least preferred.',
-    rankLabel: (name) => `Rank ${name}`,
+    rankOrder: {
+      moveUp: 'Up',
+      moveDown: 'Down',
+      moveUpLabel: (name) => `Move ${name} up`,
+      moveDownLabel: (name) => `Move ${name} down`,
+      movedTo: (name, position, total) => `${name} is now at position ${position} of ${total}`,
+    },
     submitDecision: 'Confirm the decision',
     decidedHeading: 'Review outcome',
     goingForward: 'Moves to the assignment offer',
@@ -788,6 +831,8 @@ const en: AssignmentsContent = {
     fullRejectionTitle: 'The whole list was rejected',
     fullRejectionBody:
       'A re-routing cycle is open for the slot (J-19): run matching again to build a new candidate list.',
+    reMatch: 'Re-run matching',
+    reMatchSlot: (slot) => `Re-run matching for slot ${slot}`,
     errors: {
       'pool-size-wrong':
         'The list must hold exactly three candidates per person needed — no fewer, no more.',
@@ -797,6 +842,12 @@ const en: AssignmentsContent = {
     notAuthorized: 'You do not have permission for this action on this request.',
     poolSentTitle: 'Candidate list sent',
     poolSentBody: 'The list has reached the requesting party for review.',
+    candidateCount: (count) => `${count} candidates`,
+    decidedCount: (decided, total) => `Decided ${decided} of ${total}`,
+    evaluationShort: 'Rating',
+    classifications: getTrainerClassificationLabels('en'),
+    requestDetailsShow: 'Show details',
+    requestDetailsHide: 'Hide details',
   },
 
   errors: {

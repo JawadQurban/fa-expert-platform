@@ -3,14 +3,23 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  gap: var(--fads-ref-space-3);
 }
 
-/* Approve and reject stand side by side: J-03/F3/AC-2 gives them equal footing,
-   and the addendum gate — not visual weight — is what makes approval deliberate. */
+/* AC-1's direct-route note, as a plain help line (`.v2-shelp`). */
+.help {
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+/* Approve over reject, each the card's full width (`.v2-aact .is-block`):
+   J-03/F3/AC-2 gives them equal footing, and the addendum gate — not visual
+   weight — is what makes approval deliberate. */
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--fads-sys-space-inline-sm);
 }
 

@@ -6,33 +6,212 @@
   gap: var(--fads-sys-space-inline-sm);
 }
 
-/* The workbook's field rows — a responsive two-column grid of DS fields. */
-.fieldGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: var(--fads-sys-space-stack-md) var(--fads-sys-space-inline-md);
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-3);
 }
 
-/* J-16/F4 — the named experts, one card per slot. */
+/* The card footer: the way back, then the submit, at the end (`.v2-sform-f`). */
+.footer {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+/* A titled field group inside the one form card (`.v2-fgroup`). */
+.group {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  background-color: var(--fads-sys-color-background-subtle);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-start-start-radius: var(--fads-sys-radius-lg);
+  border-start-end-radius: var(--fads-sys-radius-lg);
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-lg);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-lg);
+}
+
+.groupBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+  padding: var(--fads-ref-space-4);
+}
+
+/* Field grids (`.v2-asg` / `.is-4` / `.is-2`), stepping down as the card narrows. */
+.grid4,
+.grid3,
+.grid2 {
+  display: grid;
+  align-items: start;
+  gap: var(--fads-ref-space-5) var(--fads-ref-space-6);
+}
+
+.grid4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 64rem) {
+  .grid4,
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .grid4,
+  .grid3,
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* RUN-030 — the FAST link as a tinted box (`.v2-asplan`). */
+.fastBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-25);
+}
+
+.fastHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.fastTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+}
+
+/* J-16/F4 — the named experts, in a bordered block (`.v2-asnom`). */
 .nominees {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
 }
 
+.nomineesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+}
+
+.nomineesText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.nomineeCount {
+  flex: none;
+}
+
+/* Numbered slot rows (`.v2-asnom` rows). */
 .nomineeList {
-  display: grid;
-  /* `min()` keeps a card from forcing a horizontal scroll under 16rem. */
-  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-  gap: var(--fads-sys-space-stack-sm) var(--fads-sys-space-inline-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.nomineeCard {
+.nomineeRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.slotNumber {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.nomineeBody {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  block-size: 100%;
+  gap: var(--fads-ref-space-2);
+  min-inline-size: min(16rem, 100%);
+}
+
+.nomineeWho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.nomineeName {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.nomineeRef {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.limitNote {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
 }

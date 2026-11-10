@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Button, Tag } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { SPECIALIZATION_DOMAIN_OPTIONS } from '../../shared/content/specializationDomains';
 import { dateFormatter, numberFormatter } from '../../shared/formatting';
@@ -6,12 +8,18 @@ import { Panel } from '../../shared/workspace/Panel';
 import { DetailRows } from '../engagements/components/PlanDetailsList';
 import type { AssignmentRequestDetailDto } from './assignment.types';
 import type { AssignmentsContent } from './assignments.content';
+import styles from './AssignmentMatchingPage.module.css';
 
 /**
  * UAT `BUG-040` — the assignment request in full, on the page where its
  * candidates are matched and decided. The people deciding see what the
  * candidates are for, not only a reference. Labels are the request form's own,
  * so a field reads the same where it was entered and where it is reviewed.
+ *
+ * Redesign (`AS-Match-v2`): a collapsible card — open on arrival, so the
+ * request is still shown in full (BUG-040) — whose header previews the centre,
+ * type, start date, mode and city while it is closed, and whose rows read as a
+ * three-column grid.
  */
 export function RequestDetailsPanel({
   request,
@@ -34,6 +42,16 @@ export function RequestDetailsPanel({
   const domain = SPECIALIZATION_DOMAIN_OPTIONS.find(
     (candidate) => candidate.value === form.specializationDomain
   );
+
+  const [open, setOpen] = useState(true);
+
+  const preview = [
+    request.centreName == null ? null : localized(request.centreName, locale),
+    option(copy.requestTypes, form.requestType),
+    date(form.dateFrom),
+    option(copy.options.deliveryModes, form.deliveryMechanism),
+    form.city ?? null,
+  ].filter((value): value is string => value != null && value !== '');
 
   const rows: ReadonlyArray<{ readonly term: string; readonly value: string | null }> = [
     { term: content.matching.requestFields.reference, value: request.reference },
@@ -93,8 +111,38 @@ export function RequestDetailsPanel({
   ];
 
   return (
-    <Panel title={content.matching.requestDetailsHeading} titleId="eh-matching-request">
-      <DetailRows rows={rows} />
+    <Panel
+      title={content.matching.requestDetailsHeading}
+      titleId="eh-matching-request"
+      icon="note-01"
+      meta={
+        !open && preview.length > 0 ? (
+          <span className={styles.preview}>
+            {preview.map((value) => (
+              <Tag key={value} variant="neutral" size="xs" rounded>
+                <bdi>{value}</bdi>
+              </Tag>
+            ))}
+          </span>
+        ) : undefined
+      }
+      actions={
+        <Button
+          variant="tertiary"
+          size="sm"
+          aria-expanded={open}
+          aria-controls="eh-matching-request-body"
+          onClick={() => setOpen((current) => !current)}
+        >
+          {open ? content.matching.requestDetailsHide : content.matching.requestDetailsShow}
+        </Button>
+      }
+    >
+      {open ? (
+        <div id="eh-matching-request-body">
+          <DetailRows rows={rows} columns={3} />
+        </div>
+      ) : undefined}
     </Panel>
   );
 }

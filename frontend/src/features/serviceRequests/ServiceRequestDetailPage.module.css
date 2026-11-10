@@ -1,6 +1,6 @@
 /* EH-INT-02b request detail — layout-only, token-only (DC-04/DC-23). */
 
-/* The trainer context and the request read as one column; the decision sits
+/* The request and the trainer context read as one column; the decision sits
    beside them in a narrow column, so it is taken with both in view (F2/AC-1). */
 .grid {
   display: grid;
@@ -23,6 +23,13 @@
   min-inline-size: 0;
 }
 
+/* One hero fact, led by its glyph (`.v2-sphero-m`). */
+.metaFact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+}
+
 .metaTerm {
   color: var(--fads-sys-color-text-muted);
   font-size: var(--fads-sys-typography-text-xs);
@@ -35,21 +42,60 @@
   overflow-wrap: anywhere;
 }
 
+/* Submitted fields as icon tiles (`.v2-tiles2`). */
 .submitted {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
+  gap: var(--fads-ref-space-3);
   margin: 0;
 }
 
 .submittedItem {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-3);
+  border-radius: var(--fads-sys-radius-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
-/* Attachment rows meet the card edges, ruled between (Option B `.rows`). */
+.submittedText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+/* «المرفقات» as a sub-section of the submitted card (`.v2-subh`). */
+.subHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+  padding-block-start: var(--fads-ref-space-4);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+/* An empty part of the card, said in one muted line (`.v2-empty-s`). */
+.emptyLine {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+/* File rows, inset in the card (`.v2-sfiles.is-inset`). */
 .attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -59,19 +105,20 @@
   display: flex;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
-  padding-block: var(--fads-ref-space-3);
-  padding-inline: var(--fads-sys-space-inset-md);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-}
-
-.attachmentRow:last-child {
-  border-block-end: 0;
+  padding: var(--fads-ref-space-3);
+  border-radius: var(--fads-sys-radius-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
 .attachmentText {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-inline-size: 0;
+}
+
+.attachmentAction {
+  flex-shrink: 0;
 }
 
 .attachmentName {
@@ -85,9 +132,38 @@
   overflow-wrap: anywhere;
 }
 
-.addendumRow {
+/* The recorded outcome's facts (`.v2-dmeta`). */
+.outcome {
   display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-3);
+  margin: 0;
+}
+
+.outcomeRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+}
+
+.reasonText {
+  display: block;
+  font-weight: var(--fads-ref-font-weight-regular);
+}
+
+.addendumRow {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--fads-ref-space-1);
+}
+
+/* Small muted notes at the foot of the outcome card (`.v2-snote`). */
+.footNote {
+  display: flex;
+  align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
 }

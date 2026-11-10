@@ -1,9 +1,50 @@
 /* EH-INT-09 assignment requests list — layout-only, token-only (DC-04/DC-23). */
 
-/* The count and its multi-person marker read as one cell. */
+/* Reference cell: an icon tile, then the link (`.v2-ref`). */
+.ref {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* A closed request's cells read muted (`tr.is-closed`). */
+.cell[data-closed] {
+  color: var(--fads-sys-color-text-muted);
+}
+
+/* The programme name wraps rather than widening the table (`td.is-wrap`). */
+.wrap {
+  display: inline-block;
+  max-inline-size: 16rem;
+  white-space: normal;
+}
+
+/* The count and its multi-person note read as one cell (`.v2-ascount`). */
 .headcount {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--fads-ref-space-1);
+}
+
+.count {
+  font-weight: var(--fads-ref-font-weight-bold);
+}
+
+.multiNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  white-space: normal;
+}
+
+/* Date cell, led by a calendar glyph (`.v2-dt`). */
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  white-space: nowrap;
 }

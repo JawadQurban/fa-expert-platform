@@ -12,6 +12,7 @@ import { setAssignmentServiceForTesting } from './assignmentService';
 import { createMockAssignmentProvider } from './mockAssignmentProvider';
 import type { MockAssignmentProviderOptions } from './mockAssignmentProvider';
 import { getAssignmentsContent } from './assignments.content';
+import { moveItem } from './rankOrder';
 import {
   CANDIDATES_PER_SLOT,
   candidatesGoingForward,
@@ -345,16 +346,79 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     for (let index = 2; index < rejectButtons.length; index += 1) {
       await user.click(rejectButtons[index]);
     }
-    // Rank the two approved.
-    const rankSelects = screen.getAllByRole('combobox');
-    await user.click(rankSelects[0]);
-    await user.click(await screen.findByRole('option', { name: '1' }));
-    await user.click(screen.getAllByRole('combobox')[1]);
-    await user.click(await screen.findByRole('option', { name: '2' }));
+    // The rows' order is the preference: the two approved rank 1 and 2.
 
     await user.click(screen.getByRole('button', { name: copy.submitDecision }));
     expect(await screen.findByText(copy.decidedHeading)).toBeInTheDocument();
     expect(screen.getAllByText(copy.goingForward).length).toBe(2);
+  });
+
+  it('P-395 drag-to-rank: a drop moves the row to the one it is over, in either direction', () => {
+    expect(moveItem(['a', 'b', 'c', 'd'], 'a', 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(moveItem(['a', 'b', 'c', 'd'], 'd', 0)).toEqual(['d', 'a', 'b', 'c']);
+    // Out of range is clamped; an unknown id changes nothing.
+    expect(moveItem(['a', 'b'], 'a', 9)).toEqual(['b', 'a']);
+    expect(moveItem(['a', 'b'], 'z', 0)).toEqual(['a', 'b']);
+  });
+
+  it('P-395 drag-to-rank: reordering the rows sets the preference order, by button as well as by drag', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    const sent: { preferenceOrder: readonly string[] }[] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      decidePool: (id, input) => {
+        sent.push(input);
+        return provider.decidePool(id, input);
+      },
+    });
+    const { user } = await renderMatching();
+    await runAndSelect(user, 6);
+    await user.click(screen.getByRole('button', { name: copy.sendPool }));
+    await screen.findByText(copy.decisionHeading);
+
+    const rows = () => Array.from(document.querySelectorAll<HTMLElement>('[data-rank-id]'));
+    const [first, second] = rows().map((row) => row.getAttribute('data-rank-id')!);
+    const approveButtons = screen.getAllByRole('button', { name: copy.approve });
+    const rejectButtons = screen.getAllByRole('button', { name: copy.reject });
+    await user.click(approveButtons[0]);
+    await user.click(approveButtons[1]);
+    for (let index = 2; index < rejectButtons.length; index += 1) {
+      await user.click(rejectButtons[index]);
+    }
+    const moveUp = (row: HTMLElement) => within(row).getByRole('button', { name: /إلى أعلى$/ });
+    // The first row cannot go further up; the second moves above it.
+    expect(moveUp(rows()[0])).toBeDisabled();
+    await user.click(moveUp(rows()[1]));
+    expect(rows()[0]).toHaveAttribute('data-rank-id', second);
+    // Said in the live region, not only shown.
+    const announcer = document.querySelector('p[role="status"][aria-live="polite"]');
+    expect(announcer?.textContent).toContain(copy.rankOrder.movedTo('', 1, 6).trim());
+    await expectNoA11yViolations(document.body);
+
+    await user.click(screen.getByRole('button', { name: copy.submitDecision }));
+    await screen.findByText(copy.decidedHeading);
+    expect(sent[0].preferenceOrder).toEqual([second, first]);
+  });
+
+  it('AS-Pool-Rejected (P-395): a whole list rejected links each slot the API names to its re-routing', async () => {
+    const { user } = await renderMatching();
+    await runAndSelect(user, 6);
+    await user.click(screen.getByRole('button', { name: copy.sendPool }));
+    await screen.findByText(copy.decisionHeading);
+    for (const reject of screen.getAllByRole('button', { name: copy.reject })) {
+      await user.click(reject);
+    }
+    await user.click(screen.getByRole('button', { name: copy.submitDecision }));
+    expect(await screen.findByText(copy.fullRejectionTitle)).toBeInTheDocument();
+    // The seeded request needs two people: two slots, one way in each.
+    expect(screen.getByRole('link', { name: copy.reMatchSlot(1) })).toHaveAttribute(
+      'href',
+      expertHubPaths.internalSlotReRouting(REQUEST, 1)
+    );
+    expect(screen.getByRole('link', { name: copy.reMatchSlot(2) })).toHaveAttribute(
+      'href',
+      expertHubPaths.internalSlotReRouting(REQUEST, 2)
+    );
   });
 
   it('sends focus to the outcome after deciding, not back up to the page title', async () => {
@@ -369,9 +433,6 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     for (let index = 1; index < rejectButtons.length; index += 1) {
       await user.click(rejectButtons[index]);
     }
-    const rankSelect = screen.getAllByRole('combobox')[0];
-    await user.click(rankSelect);
-    await user.click(await screen.findByRole('option', { name: '1' }));
 
     await user.click(screen.getByRole('button', { name: copy.submitDecision }));
     const outcome = await screen.findByRole('heading', { name: copy.decidedHeading });

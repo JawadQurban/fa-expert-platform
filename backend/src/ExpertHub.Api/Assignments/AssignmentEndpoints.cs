@@ -91,10 +91,15 @@ internal sealed record PoolMemberWire(
 
 /// <remarks><c>ReturnedToMatching</c> — the request's earlier pool is decided,
 /// but a slot came back to matching (a named nominee declined, or the Academy
-/// de-linked the trainer), so a new pool is due for the open slots.</remarks>
+/// de-linked the trainer), so a new pool is due for the open slots.
+/// <c>ReRoutingSlots</c> — on the request-scoped read of a decided pool, the
+/// numbers of the open slots that ran out and wait for J-19's slot-scoped
+/// matching (a whole list rejected, AS-Pool-Rejected «إعادة المطابقة», P-395).
+/// Re-routing is per slot (`P-95`), so the page links each one; empty
+/// otherwise.</remarks>
 internal sealed record CandidatePoolWire(
     string Status, IReadOnlyList<PoolMemberWire> Members, string? SentAt, int RequiredHeadcount,
-    bool ReturnedToMatching = false);
+    bool ReturnedToMatching = false, IReadOnlyList<int>? ReRoutingSlots = null);
 
 internal sealed record MatchingViewerWire(bool CanMatch, bool CanApprove);
 
@@ -1424,6 +1429,15 @@ public static class AssignmentEndpoints
             : status == "not-built" ? Math.Max(1, await OpenSlotCountAsync(db, request.RequestId, ct))
             : pool.Path == "named" ? members.Count
             : Math.Max(1, members.Count / Matching.CandidatesPerSlot);
+        // P-395 — where «إعادة المطابقة» goes: the request's slots that ran out.
+        IReadOnlyList<int> reRoutingSlots = slotId is null && status == "decided"
+            ? await db.AssignmentSlots
+                .Where(s => s.RequestId == request.RequestId
+                    && s.Exhausted && s.ConfirmedEngagementId == null)
+                .OrderBy(s => s.SlotNumber)
+                .Select(s => s.SlotNumber)
+                .ToListAsync(ct)
+            : [];
         return new CandidatePoolWire(
             status,
             [.. members.Select(m => new PoolMemberWire(
@@ -1436,7 +1450,8 @@ public static class AssignmentEndpoints
                     ? []
                     : JsonSerializer.Deserialize<string[]>(m.OverrideReasons, WireJson) ?? []))],
             pool.SentAt is { } sentAt ? ApplicationEndpoints.Iso(sentAt) : null,
-            headcount);
+            headcount,
+            ReRoutingSlots: reRoutingSlots);
     }
 
     /// <summary>
