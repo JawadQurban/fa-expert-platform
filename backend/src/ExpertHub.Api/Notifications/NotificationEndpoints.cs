@@ -66,8 +66,12 @@ internal sealed record OccurrenceWire(
     string OccurrenceId, string EventCode, string RoutingStatus, int RecipientCount,
     string? SourceEntityId, string RaisedAt);
 
+/// <summary>One log entry. `EventNameAr`/`EventNameEn` come from the event
+/// catalogue (`NOTIFICATION_EVENT`), so the log can name the event beside its
+/// code; they are null only for a code the catalogue no longer carries.</summary>
 internal sealed record LogWire(
-    string LogId, string EventCode, string RecipientName, string Channel,
+    string LogId, string EventCode, string? EventNameAr, string? EventNameEn,
+    string RecipientName, string Channel,
     string Language, string TemplateCode, int TemplateVersion, string SentAt,
     string SendStatus,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FailureReason);
@@ -275,7 +279,15 @@ public static class NotificationEndpoints
             var query =
                 from entry in db.NotificationLog
                 join user in db.Users on entry.RecipientUserId equals user.UserId
-                select new { entry, user.FullNameAr };
+                join catalogued in db.NotificationEvents on entry.EventCode equals catalogued.EventCode into named
+                from ev in named.DefaultIfEmpty()
+                select new
+                {
+                    entry,
+                    user.FullNameAr,
+                    EventNameAr = ev == null ? null : ev.NameAr,
+                    EventNameEn = ev == null ? null : ev.NameEn,
+                };
             if (!string.IsNullOrWhiteSpace(status))
             {
                 query = query.Where(x => x.entry.SendStatus == status);
@@ -311,6 +323,8 @@ public static class NotificationEndpoints
             return Results.Ok(entries.Select(x => new LogWire(
                 x.entry.LogId.ToString(),
                 x.entry.EventCode,
+                x.EventNameAr,
+                x.EventNameEn,
                 x.FullNameAr,
                 x.entry.Channel,
                 x.entry.Language,

@@ -18,10 +18,7 @@ import { arNumber } from '../../shared/formatting';
  *   together; an administrator looking for a per-channel toggle is told it is
  *   the rule rather than a missing control.
  * - **Why a draft template cannot be routed.** `BR-0701` allows only approved
- *   bilingual templates, so the reason the option is absent is stated.
- * - **Why the log has no resend.** `US-0705` wants failures handled, and §8.7
- *   never defines what a resend does — so the screen says so instead of
- *   pretending the need does not exist.
+ *   bilingual templates; a draft is listed with its status and refused on save.
  */
 
 export interface NotificationsContent {
@@ -44,7 +41,8 @@ export interface NotificationsContent {
     readonly noTemplatesTitle: string;
     readonly noTemplatesBody: string;
     readonly capabilityLabel: string;
-    readonly capabilityOption: (code: string, count: number) => string;
+    /** «CAP-xx — name (n events)»: the code beside the name (P-395 reverses P-205). */
+    readonly capabilityOption: (code: string, capability: string, count: number) => string;
     readonly eventLabel: string;
     readonly evidenceLabel: string;
     readonly routingLabel: string;
@@ -55,6 +53,12 @@ export interface NotificationsContent {
     readonly activeLabel: (event: string) => string;
     readonly save: string;
     readonly routedCount: (routed: number, total: number) => string;
+    /** Names the list of explanatory notes above the matrix. */
+    readonly notesLabel: string;
+    /** The visible word over each event's audience checkboxes. */
+    readonly audienceHeading: string;
+    /** A template option, with its status: a draft is listed and refused on save (`BR-0701`). */
+    readonly templateOption: (code: string, status: string) => string;
   };
 
   readonly templates: {
@@ -79,6 +83,14 @@ export interface NotificationsContent {
     readonly cancel: string;
     readonly versionLine: (version: number, name: string, date: string) => string;
     readonly statuses: Readonly<Record<'draft' | 'approved', string>>;
+    readonly notesLabel: string;
+    /** The tile beside each template: one template, two languages. */
+    readonly bilingualMark: string;
+    /** Visible row actions; the accessible name stays `edit(code)` / `approve(code)`. */
+    readonly editShort: string;
+    readonly approveShort: string;
+    readonly arabicGroup: string;
+    readonly englishGroup: string;
   };
 
   readonly sla: {
@@ -105,13 +117,21 @@ export interface NotificationsContent {
     readonly save: string;
     readonly cancel: string;
     readonly units: Readonly<Record<SlaUnit, string>>;
+    readonly notesLabel: string;
+    /** The visible edit action; the accessible name stays `edit(name)`. */
+    readonly editShort: string;
+    readonly columns: {
+      readonly deadline: string;
+      readonly reminders: string;
+      readonly action: string;
+    };
   };
 
   readonly log: {
     readonly documentTitle: string;
     readonly title: string;
     readonly intro: string;
-    readonly noResendNote: string;
+    readonly notesLabel: string;
     readonly bothChannelsNote: string;
     readonly languageNote: string;
     readonly searchLabel: string;
@@ -123,6 +143,14 @@ export interface NotificationsContent {
     /** RUN-023 — the date range, both ends inclusive. */
     readonly fromLabel: string;
     readonly toLabel: string;
+    /** The DS DatePicker's own words (P-395 — it replaces the native input). */
+    readonly datePicker: {
+      readonly placeholder: string;
+      readonly today: string;
+      readonly previousMonth: string;
+      readonly nextMonth: string;
+      readonly selectYear: string;
+    };
     /** Introduces the row of currently-applied filters. */
     readonly activeHeading: string;
     /** Accessible name for a chip's remove control. */
@@ -203,7 +231,8 @@ const ar: NotificationsContent = {
     noTemplatesBody:
       'لا يمكن توجيه أي حدث قبل اعتماد قالب ثنائي اللغة له. ابدأ من شاشة «قوالب الرسائل».',
     capabilityLabel: 'القدرة',
-    capabilityOption: (code, count) => `${code} — ${arNumber(count)} حدث`,
+    capabilityOption: (code, capability, count) =>
+      `${code} — ${capability} (${arNumber(count)} حدث)`,
     eventLabel: 'الحدث',
     evidenceLabel: 'ما نصّت عليه الرحلة',
     routingLabel: 'التوجيه',
@@ -214,6 +243,9 @@ const ar: NotificationsContent = {
     activeLabel: (event) => `تفعيل توجيه الحدث ${event}`,
     save: 'حفظ التوجيه',
     routedCount: (routed, total) => `وُجِّه ${arNumber(routed)} من ${arNumber(total)} حدث`,
+    notesLabel: 'ملاحظات عن المصفوفة',
+    audienceHeading: 'الجمهور المستهدف',
+    templateOption: (code, status) => `${code} — ${status}`,
   },
 
   templates: {
@@ -239,6 +271,12 @@ const ar: NotificationsContent = {
     cancel: 'إلغاء',
     versionLine: (version, name, date) => `الإصدار ${arNumber(version)} — ${name} في ${date}`,
     statuses: { draft: 'مسوّدة', approved: 'معتمد' },
+    notesLabel: 'ملاحظات عن القوالب',
+    bilingualMark: 'AR·EN',
+    editShort: 'تعديل',
+    approveShort: 'اعتماد',
+    arabicGroup: 'العربية',
+    englishGroup: 'English',
   },
 
   sla: {
@@ -248,7 +286,7 @@ const ar: NotificationsContent = {
     centralNote:
       'كل مهلة زمنية وتذكيرها، مهما كانت القدرة المصدر، تُدار من هذه الشاشة وحدها ولا تُعدَّل من داخل القدرة.',
     coverageNote: (defined, total) =>
-      `⚠️ ${arNumber(defined)} من ${arNumber(total)} مهلة لها مدة محددة؛ الباقي وردت في الرحلات دون رقم، ولم يُفترض لها أي قيمة.`,
+      `${arNumber(defined)} من ${arNumber(total)} مهلة لها مدة محددة؛ الباقي وردت في الرحلات دون رقم، ولم يُفترض لها أي قيمة.`,
     capabilityLabel: 'القدرة',
     noCapability: 'لم تُسنَد لقدرة في وثيقة المتطلبات',
     sourceLabel: 'المصدر',
@@ -267,14 +305,16 @@ const ar: NotificationsContent = {
     save: 'حفظ المهلة',
     cancel: 'إلغاء',
     units: { days: 'يوم', 'business-days': 'يوم عمل' },
+    notesLabel: 'ملاحظات عن المهل',
+    editShort: 'تعديل',
+    columns: { deadline: 'المهلة', reminders: 'التذكيرات', action: 'الإجراء' },
   },
 
   log: {
     documentTitle: 'سجل الإشعارات — منصة الخبراء',
     title: 'سجل الإشعارات',
     intro: 'كل إشعار أُرسل وحالته، لمتابعة المتعثّر منها.',
-    noResendNote:
-      'لا تتوفر إعادة الإرسال في هذا الإصدار: وثيقة المتطلبات لا تحدد ما الذي تعنيه إعادة الإرسال — أي إصدار من القالب يُستخدم، وهل يُنشأ سجل جديد، وبأي لغة. السجل يعرض سبب كل إخفاق لمعالجته خارج المنصة.',
+    notesLabel: 'ملاحظات عن السجل',
     bothChannelsNote:
       'الحدث الواحد ينتج سجلّين: البريد وإشعار المنصة، لأنهما يُرسلان معًا. قد ينجح أحدهما ويخفق الآخر.',
     languageNote:
@@ -287,6 +327,13 @@ const ar: NotificationsContent = {
     allChannels: 'كل القنوات',
     fromLabel: 'من تاريخ',
     toLabel: 'إلى تاريخ',
+    datePicker: {
+      placeholder: 'اختر تاريخًا',
+      today: 'اليوم',
+      previousMonth: 'الشهر السابق',
+      nextMonth: 'الشهر التالي',
+      selectYear: 'اختر السنة',
+    },
     activeHeading: 'التصفية النشطة:',
     removeFilter: (label, value) => `أزل تصفية ${label}: ${value}`,
     resultsLabel: 'سجل الإشعارات',
@@ -376,7 +423,7 @@ const en: NotificationsContent = {
     noTemplatesBody:
       'No event can be routed before a bilingual template is approved for it. Start from the Message templates screen.',
     capabilityLabel: 'Capability',
-    capabilityOption: (code, count) => `${code} — ${count} events`,
+    capabilityOption: (code, capability, count) => `${code} — ${capability} (${count} events)`,
     eventLabel: 'Event',
     evidenceLabel: 'What the journey states',
     routingLabel: 'Routing',
@@ -387,6 +434,9 @@ const en: NotificationsContent = {
     activeLabel: (event) => `Activate routing for ${event}`,
     save: 'Save routing',
     routedCount: (routed, total) => `${routed} of ${total} events routed`,
+    notesLabel: 'Notes on the matrix',
+    audienceHeading: 'Target audience',
+    templateOption: (code, status) => `${code} — ${status.toLowerCase()}`,
   },
 
   templates: {
@@ -412,6 +462,12 @@ const en: NotificationsContent = {
     cancel: 'Cancel',
     versionLine: (version, name, date) => `Version ${version} — ${name} on ${date}`,
     statuses: { draft: 'Draft', approved: 'Approved' },
+    notesLabel: 'Notes on templates',
+    bilingualMark: 'AR·EN',
+    editShort: 'Edit',
+    approveShort: 'Approve',
+    arabicGroup: 'Arabic',
+    englishGroup: 'English',
   },
 
   sla: {
@@ -421,7 +477,7 @@ const en: NotificationsContent = {
     centralNote:
       'Every deadline and its reminder, whatever capability raises the event, is managed from this screen alone and never from inside that capability.',
     coverageNote: (defined, total) =>
-      `⚠️ ${defined} of ${total} deadlines have a duration; the rest are named by a journey that gives no number, and none has been assumed.`,
+      `${defined} of ${total} deadlines have a duration; the rest are named by a journey that gives no number, and none has been assumed.`,
     capabilityLabel: 'Capability',
     noCapability: 'No capability assigned in the requirements document',
     sourceLabel: 'Source',
@@ -441,14 +497,16 @@ const en: NotificationsContent = {
     save: 'Save deadline',
     cancel: 'Cancel',
     units: { days: 'days', 'business-days': 'business days' },
+    notesLabel: 'Notes on deadlines',
+    editShort: 'Edit',
+    columns: { deadline: 'Deadline', reminders: 'Reminders', action: 'Action' },
   },
 
   log: {
     documentTitle: 'Notification log — Expert Hub',
     title: 'Notification log',
     intro: 'Every notification sent and its status, so the failed ones can be followed up.',
-    noResendNote:
-      'Resending is not available in this release: the requirements document does not define what a resend means — which template version it uses, whether it writes a new log entry, and in which language. The log shows every failure’s reason so it can be handled outside the platform.',
+    notesLabel: 'Notes on the log',
     bothChannelsNote:
       'One event produces two entries — email and in-platform — because they are sent together. One can succeed while the other fails.',
     languageNote:
@@ -461,6 +519,13 @@ const en: NotificationsContent = {
     allChannels: 'All channels',
     fromLabel: 'From date',
     toLabel: 'To date',
+    datePicker: {
+      placeholder: 'Select a date',
+      today: 'Today',
+      previousMonth: 'Previous month',
+      nextMonth: 'Next month',
+      selectYear: 'Select year',
+    },
     activeHeading: 'Active filters:',
     removeFilter: (label, value) => `Remove ${label} filter: ${value}`,
     resultsLabel: 'Notification log',

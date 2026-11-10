@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearExpertHubSession,
   expectNoA11yViolations,
-  fireEvent,
   renderExpertHubAt,
   screen,
   within,
@@ -21,6 +20,7 @@ import { listSlaMatrix, resetSlaMatrixForTesting } from '../../shared/sla/mockSl
 import type { MockNotificationProviderOptions } from './mockNotificationProvider';
 import { getNotificationsContent } from './notifications.content';
 import {
+  DEFAULT_LOG_QUERY,
   validateSla,
   validateTemplate,
   validateRouting,
@@ -57,6 +57,11 @@ const APPROVED_TEMPLATE: NotificationTemplateDto = {
   status: 'approved',
 };
 
+/** The Riyadh calendar day of a UTC instant (UTC+3, no daylight saving). */
+function riyadhDay(iso: string): string {
+  return new Date(new Date(iso).getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 const DRAFT_TEMPLATE: NotificationTemplateDto = { ...APPROVED_TEMPLATE, status: 'draft' };
 
 function injectProvider(options: MockNotificationProviderOptions = {}) {
@@ -91,10 +96,7 @@ async function renderLog() {
   return result;
 }
 
-/**
- * One event's row on the matrix, found by the event's NAME — the screen no
- * longer prints the requirements document's code, so neither does the test.
- */
+/** One event's card on the matrix, found by the event's name. */
 function eventRow(eventCode: string): HTMLElement {
   const event = MOCK_EVENTS.find((candidate) => candidate.eventCode === eventCode);
   if (event == null) {
@@ -180,6 +182,12 @@ describe('CAP-07 — communication & notifications', () => {
     expect(within(row).getByText(MOCK_EVENTS[0]?.journeyAudienceAr ?? 'x')).toBeInTheDocument();
   });
 
+  it('P-395 (reverses P-205): each event carries its catalogue code beside its name', async () => {
+    await renderMatrix();
+    expect(within(eventRow('EV-0101')).getByText('EV-0101')).toBeInTheDocument();
+    expect(content.matrix.capabilityOption('CAP-01', 'الطلبات', 4)).toMatch(/^CAP-01 — الطلبات/);
+  });
+
   /* ── DM-GAP-08 — the routing is missing, and the screen says so ────────── */
 
   it('DM-GAP-08: every event ships unrouted and the matrix is marked unapproved', async () => {
@@ -248,6 +256,26 @@ describe('CAP-07 — communication & notifications', () => {
     ).toContain('unknown-placeholder');
   });
 
+  it('BR-0701 (P-395): a draft template is listed with its status and refused on save', async () => {
+    injectProvider({ templates: [DRAFT_TEMPLATE] });
+    const { user } = await renderMatrix();
+    const row = eventRow('EV-0101');
+
+    await user.click(
+      within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
+    );
+    await user.click(
+      await screen.findByRole('option', {
+        name: content.matrix.templateOption('TPL-TEST', content.templates.statuses.draft),
+      })
+    );
+    await user.click(within(row).getByRole('checkbox', { name: content.audiences.record_subject }));
+    await user.click(within(row).getByRole('button', { name: content.matrix.save }));
+
+    expect(await within(row).findByText(content.errors.templateNotApproved)).toBeInTheDocument();
+    expect(within(eventRow('EV-0101')).getByText(content.matrix.unrouted)).toBeInTheDocument();
+  });
+
   /* ── F-0702 — routing an event ─────────────────────────────────────────── */
 
   it('F-0702: an event routed with a template and an audience becomes routed and pausable', async () => {
@@ -258,7 +286,11 @@ describe('CAP-07 — communication & notifications', () => {
     await user.click(
       within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
     );
-    await user.click(await screen.findByRole('option', { name: 'TPL-TEST' }));
+    await user.click(
+      await screen.findByRole('option', {
+        name: content.matrix.templateOption('TPL-TEST', content.templates.statuses.approved),
+      })
+    );
     await user.click(within(row).getByRole('checkbox', { name: content.audiences.record_subject }));
     await user.click(within(row).getByRole('button', { name: content.matrix.save }));
 
@@ -279,7 +311,11 @@ describe('CAP-07 — communication & notifications', () => {
     await user.click(
       within(row).getByRole('combobox', { name: content.matrix.templateLabel('EV-0101') })
     );
-    await user.click(await screen.findByRole('option', { name: 'TPL-TEST' }));
+    await user.click(
+      await screen.findByRole('option', {
+        name: content.matrix.templateOption('TPL-TEST', content.templates.statuses.approved),
+      })
+    );
     await user.click(within(row).getByRole('button', { name: content.matrix.save }));
 
     expect(await within(row).findByText(content.errors.audienceRequired)).toBeInTheDocument();
@@ -295,6 +331,17 @@ describe('CAP-07 — communication & notifications', () => {
 
     await user.click(screen.getByRole('button', { name: content.templates.approve('TPL-TEST') }));
     expect(await screen.findByText(content.templates.statuses.approved)).toBeInTheDocument();
+  });
+
+  it('P-395: the template list shows the Arabic subject only; the editor holds the English one', async () => {
+    injectProvider({ templates: [APPROVED_TEMPLATE] });
+    const { user } = await renderTemplates();
+    expect(screen.getByText(APPROVED_TEMPLATE.subjectAr)).toBeInTheDocument();
+    expect(screen.queryByText(APPROVED_TEMPLATE.subjectEn)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: content.templates.edit('TPL-TEST') }));
+    expect(screen.getByLabelText(content.templates.subjectEnLabel)).toHaveValue(
+      APPROVED_TEMPLATE.subjectEn
+    );
   });
 
   it('F-0703: the editor asks for both languages side by side', async () => {
@@ -344,18 +391,44 @@ describe('CAP-07 — communication & notifications', () => {
     expect(screen.getAllByText(content.sla.undefinedDuration)).toHaveLength(3);
   });
 
+  it('P-395 (reverses BR-0705 every-row editing): a deadline with no duration offers no edit', async () => {
+    await renderSla();
+    for (const row of listSlaMatrix()) {
+      const button = screen.queryByRole('button', { name: content.sla.edit(row.nameAr) });
+      if (row.status === 'undefined-duration') {
+        expect(button).not.toBeInTheDocument();
+      } else {
+        expect(button).toBeInTheDocument();
+      }
+    }
+  });
+
+  it('P-395 (reverses P-205): the capability column shows the capability code', async () => {
+    await renderSla();
+    const table = screen.getByRole('table', { name: content.nav.sla });
+    for (const row of listSlaMatrix()) {
+      if (row.capabilityCode != null) {
+        expect(within(table).getAllByText(row.capabilityCode).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('a record-derived deadline configures reminders only — there is no duration to invent', async () => {
     const { user } = await renderSla();
-    const row = screen.getByText('قرب انتهاء الاتفاقية').closest('li') as HTMLElement;
+    const row = screen.getByText('قرب انتهاء الاتفاقية').closest('tr') as HTMLElement;
     expect(within(row).getByText(content.sla.recordDerived)).toBeInTheDocument();
 
     await user.click(
       within(row).getByRole('button', { name: content.sla.edit('قرب انتهاء الاتفاقية') })
     );
+    // The editor opens beside the table (ADM-SLA-Reminders), named for the row.
+    const editor = screen.getByRole('region', {
+      name: content.sla.editorHeading('قرب انتهاء الاتفاقية'),
+    });
     expect(
-      within(row).queryByRole('spinbutton', { name: content.sla.durationLabel })
+      within(editor).queryByRole('spinbutton', { name: content.sla.durationLabel })
     ).not.toBeInTheDocument();
-    expect(within(row).getByLabelText(content.sla.remindersLabel)).toBeInTheDocument();
+    expect(within(editor).getByLabelText(content.sla.remindersLabel)).toBeInTheDocument();
   });
 
   it('validateSla: a reminder at or beyond the deadline is not a reminder', () => {
@@ -397,9 +470,19 @@ describe('CAP-07 — communication & notifications', () => {
     }
   });
 
-  it('the log has no resend, and says why rather than leaving the gap silent', async () => {
+  it('P-395: each log row names its event beside the code, from the catalogue the API joins', async () => {
     await renderLog();
-    expect(screen.getByText(content.log.noResendNote)).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: content.log.resultsLabel });
+    for (const entry of MOCK_LOG) {
+      const event = MOCK_EVENTS.find((candidate) => candidate.eventCode === entry.eventCode);
+      expect(entry.eventNameAr).toBe(event?.nameAr);
+      expect(within(table).getAllByText(entry.eventNameAr ?? '').length).toBeGreaterThan(0);
+    }
+  });
+
+  it('the log has no resend (P-395: the note saying so was dropped with the design)', async () => {
+    await renderLog();
+    expect(screen.queryByText(/إعادة الإرسال/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /إعادة إرسال|resend/i })).not.toBeInTheDocument();
   });
 
@@ -430,25 +513,48 @@ describe('CAP-07 — communication & notifications', () => {
     expect(within(table).getAllByText(content.log.statuses.success).length).toBeGreaterThan(0);
   });
 
-  it('RUN-023: the log narrows to a date range, both ends inclusive', async () => {
-    await renderLog();
-    const from = screen.getByLabelText(content.log.fromLabel);
-    fireEvent.change(from, { target: { value: '2026-08-26' } });
-    fireEvent.change(screen.getByLabelText(content.log.toLabel), {
-      target: { value: '2026-08-26' },
-    });
-    const table = await screen.findByRole('table', { name: content.log.resultsLabel });
-    const onTheDay = MOCK_LOG.filter((entry) => entry.sentAt.startsWith('2026-08-26')).length;
-    // One header row plus one row per entry sent that day.
-    expect(within(table).getAllByRole('row')).toHaveLength(onTheDay + 1);
-    expect(
-      screen.getByRole('button', {
-        name: content.log.removeFilter(content.log.fromLabel, '2026-08-26'),
-      })
-    ).toBeInTheDocument();
+  it('RUN-023 (P-395 DatePicker): the log narrows to a Riyadh day range, both ends inclusive', async () => {
+    // The DS DatePicker's «اليوم» picks the clock's day, so the clock is set to
+    // the seeded log's day (Date only — the user-event timers stay real).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 26, 12, 0, 0));
+    try {
+      const { user } = await renderLog();
+      for (const label of [content.log.fromLabel, content.log.toLabel]) {
+        await user.click(screen.getByRole('button', { name: new RegExp(label) }));
+        await user.click(await screen.findByRole('button', { name: /^اليوم/ }));
+      }
+      const table = await screen.findByRole('table', { name: content.log.resultsLabel });
+      const onTheDay = MOCK_LOG.filter((entry) => riyadhDay(entry.sentAt) === '2026-08-26').length;
+      expect(onTheDay).toBeGreaterThan(0);
+      // One header row plus one row per entry sent that Riyadh day.
+      expect(within(table).getAllByRole('row')).toHaveLength(onTheDay + 1);
+      // The query still carries the calendar day itself, not a shifted instant.
+      for (const label of [content.log.fromLabel, content.log.toLabel]) {
+        expect(
+          screen.getByRole('button', { name: content.log.removeFilter(label, '2026-08-26') })
+        ).toBeInTheDocument();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
-    fireEvent.change(from, { target: { value: '2026-08-27' } });
-    expect(await screen.findByText(content.log.empty)).toBeInTheDocument();
+  it('RUN-023: the range is inclusive at both ends and a later start empties it', async () => {
+    seedExpertHubSession(['internal']);
+    const service = createMockNotificationProvider({ latencyMs: 0 });
+    const day = await service.listLog({
+      ...DEFAULT_LOG_QUERY,
+      from: '2026-08-26',
+      to: '2026-08-26',
+    });
+    const later = await service.listLog({
+      ...DEFAULT_LOG_QUERY,
+      from: '2026-08-27',
+      to: '2026-08-26',
+    });
+    expect(day.ok && day.value.length).toBeGreaterThan(0);
+    expect(later.ok && later.value).toHaveLength(0);
   });
 
   /* ── J-25 — the recipient's own notifications ──────────────────────────── */

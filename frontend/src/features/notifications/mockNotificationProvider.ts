@@ -304,7 +304,14 @@ function riyadhDay(iso: string): string {
   return new Date(Date.parse(iso) + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-const SEED_LOG: readonly NotificationLogDto[] = [
+/** The log rows as the server keeps them; the names are joined in below. */
+type SeedLogRow = NotificationLogDto extends infer Row
+  ? Row extends NotificationLogDto
+    ? Omit<Row, 'eventNameAr' | 'eventNameEn'>
+    : never
+  : never;
+
+const SEED_LOG_ROWS: readonly SeedLogRow[] = [
   {
     logId: 'log-001',
     eventCode: 'EV-0301',
@@ -375,6 +382,16 @@ const SEED_LOG: readonly NotificationLogDto[] = [
     failureReason: 'انتهت مهلة الاتصال بخادم البريد بعد ثلاث محاولات.',
   },
 ];
+
+/** P-395 — the server joins the catalogue's name to each row; so does the mock. */
+const SEED_LOG: readonly NotificationLogDto[] = SEED_LOG_ROWS.map((row) => {
+  const event = EVENTS.find((candidate) => candidate.eventCode === row.eventCode);
+  return {
+    ...row,
+    eventNameAr: event?.nameAr ?? null,
+    eventNameEn: event?.nameEn ?? null,
+  };
+});
 
 export interface MockNotificationProviderOptions {
   readonly latencyMs?: number;

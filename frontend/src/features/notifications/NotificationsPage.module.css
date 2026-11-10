@@ -1,53 +1,67 @@
 /* CAP-07 notification administration — layout-only, token-only (DC-04/DC-23). */
 
-/* The area's screens as a tab strip (Option B prototype `.tabs`): the current
-   one underlined in the brand colour, named by `aria-current`, not colour. */
-.areaNav {
+/* ── Notification matrix (ADM-NMatrix) ─────────────────────────────────── */
+
+/* The capability picker in its own card, with the routed count beside it. */
+.capabilityBar {
   display: flex;
   flex-wrap: wrap;
-  padding-inline: var(--fads-sys-space-inset-sm);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-neutral-300);
-  border-start-start-radius: var(--fads-sys-radius-lg);
-  border-start-end-radius: var(--fads-sys-radius-lg);
-  background-color: var(--fads-sys-card-bg);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-md);
 }
 
-.areaNav > a {
-  padding-block: var(--fads-ref-space-2);
-  padding-inline: var(--fads-ref-space-3);
-  border-block-end: 2px solid transparent;
-  color: var(--fads-ref-neutral-700);
-  font-size: var(--fads-sys-typography-text-sm);
-  text-decoration: none;
+.capabilityField {
+  flex: 0 1 28rem;
 }
 
-.areaNav > a[aria-current='page'] {
-  border-block-end-color: var(--fads-ref-primary-600);
-  color: var(--fads-ref-primary-700);
-  font-weight: var(--fads-ref-font-weight-bold);
-}
-
-/* Workspace console rows — one ruled row per event or deadline, inside the
-   console's card (Option B `.rows` / `.mt2`). */
-.consoleRows {
+.events {
   display: flex;
   flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.consoleRow {
+/* One card per event. A live route is marked by a brand edge on the
+   inline-start side; the status Tag in the head says it in words. */
+.eventCard {
+  overflow: hidden;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-sys-border-width-thick) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-card-bg);
+  box-shadow: var(--fads-sys-card-shadow);
+}
+
+.eventCard[data-live] {
+  border-color: var(--fads-ref-primary-200);
+  border-inline-start-color: var(--fads-ref-primary-600);
+}
+
+.eventHead {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding-block: var(--fads-ref-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-sys-space-inset-md);
   padding-inline: var(--fads-sys-space-inset-md);
   border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
-.consoleRow:last-child {
-  border-block-end: 0;
+/* The event's name, and its catalogue code beside it (P-395). */
+.eventName {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  min-inline-size: 0;
+}
+
+.eventTitle {
+  margin: 0;
 }
 
 .rowStatus {
@@ -57,70 +71,75 @@
   margin-inline-start: auto;
 }
 
-.header {
+/* Evidence beside the decision: the journey's own words on the ground tint,
+   the routing controls on the card. They stack on a narrow screen. */
+.eventBody {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+}
+
+@media (max-width: 48rem) {
+  .eventBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.eventEvidence {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-2);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
+  padding: var(--fads-sys-space-inset-md);
+  border-inline-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
-.card {
+.eventEvidence p {
+  margin: 0;
+}
+
+.source {
+  margin-block-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.eventConfig {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
+  padding: var(--fads-sys-space-inset-md);
 }
 
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+.templateField {
+  max-inline-size: 28rem;
+}
+
+/* The audience as a visible group. A missing audience marks the whole group,
+   not one checkbox, because the rule is about the group. */
+.audience {
   margin: 0;
   padding: 0;
-  list-style: none;
+  border: 0;
 }
 
-.row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding: var(--fads-sys-space-inset-md);
-  border: 1px solid var(--fads-sys-color-border-default);
+.audience[data-invalid] {
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-alert-border-tinted-error);
   border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
 }
 
-.rowHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--fads-sys-space-inline-sm);
-}
-
-/* The journey's own words sit apart from the routing controls, because one is
-   evidence and the other is a decision. */
-.evidence {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
-  padding-inline-start: var(--fads-sys-space-inset-sm);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
-}
-
-.routing {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  padding-block-start: var(--fads-sys-space-stack-sm);
-  border-block-start: 1px solid var(--fads-sys-color-border-default);
+.audienceLegend {
+  margin-block-end: var(--fads-ref-space-2);
+  padding: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
 }
 
 .audienceGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: var(--fads-sys-space-inline-sm);
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
 /* A checkbox group needs a group-level error, and `Field` cannot supply one:
@@ -128,8 +147,211 @@
    real `<fieldset>` and its error is a `<p role="alert">` wired by
    `aria-describedby`, styled from the DS's own status token. */
 .groupError {
+  margin: 0;
   font-size: var(--fads-sys-typography-text-sm);
   color: var(--fads-sys-color-status-error);
+}
+
+/* The pause switch first, the save action at the end. */
+.eventFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block-start: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.footEnd {
+  margin-inline-start: auto;
+}
+
+/* ── Message templates (ADM-Templates) ─────────────────────────────────── */
+
+/* The list alone, or the list beside its editor; they stack when narrow. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--fads-sys-space-inline-lg);
+}
+
+.split[data-open] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+}
+
+@media (max-width: 64rem) {
+  .split[data-open] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* One template per ruled row: its tile, its words, its status, its actions.
+   The one open in the editor is marked by a brand edge. */
+.templateRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-sys-space-inset-md);
+  padding-inline: var(--fads-sys-space-inset-md);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-inline-start: var(--fads-sys-border-width-thick) solid transparent;
+}
+
+.templateRow:last-child {
+  border-block-end: 0;
+}
+
+.templateRow[data-selected] {
+  border-inline-start-color: var(--fads-ref-primary-600);
+  background-color: var(--fads-ref-primary-25);
+}
+
+.fileTile {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fads-ref-space-1);
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-700);
+}
+
+.templateRow[data-selected] .fileTile {
+  border-color: var(--fads-ref-primary-800);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.fileTileText {
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.templateText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 12rem;
+}
+
+.templateText p,
+.templateText h2 {
+  margin: 0;
+}
+
+/* A code is read character by character. */
+.code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* A log row's event: its code, then its catalogue name (P-395), bold as one. */
+.logEvent {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* A quiet line led by an icon: a version, a help note. */
+.metaLine {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.rowActions {
+  display: flex;
+  flex: none;
+  gap: var(--fads-ref-space-2);
+}
+
+/* One group per language in the editor, each headed by its name. */
+.langGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  margin: 0;
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.langLegend {
+  padding-inline: var(--fads-ref-space-1);
+}
+
+/* ── Deadline console (ADM-SLA) ────────────────────────────────────────── */
+
+/* A set value in the table, led by its icon. */
+.metaLine[data-tone='strong'] {
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* «Nothing set» reads quieter than a value. */
+.muted {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+/* Duration and unit side by side in the editor. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--fads-sys-space-inline-md);
+}
+
+/* ── Notification log (ADM-Log) ────────────────────────────────────────── */
+
+/* Search, status, channel and the two dates on one wrapping line; the search
+   takes the room that is left. */
+.logFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--fads-ref-space-3) var(--fads-sys-space-inline-md);
+}
+
+.logFilters > * {
+  flex: 1 1 10rem;
+}
+
+.logFilters > .logSearch {
+  flex: 2 1 16rem;
+}
+
+/* A channel, led by its icon. */
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  white-space: nowrap;
+}
+
+/* ── Shared by the console screens ─────────────────────────────────────── */
+
+/* The template list's ruled rows, inside the console's card. */
+.consoleRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .actions {
@@ -143,33 +365,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-md);
-}
-
-/* Arabic and English side by side: BR-0701 approves them together, so the
-   editor should not make one feel like an afterthought. */
-.bilingual {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: var(--fads-sys-space-inline-md);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--fads-sys-space-inline-md);
-}
-
-/* The active-filter row takes a line of its own under the controls. This bar is
-   a wrapping flex row, not a grid — `flex-basis: 100%` is what breaks the line
-   here, and `grid-column` would do nothing. */
-.activeChips {
-  flex-basis: 100%;
-}
-
-.tableScroll {
-  overflow-x: auto;
-  margin-block-end: var(--fads-sys-space-stack-lg);
 }
 
 .failureRow {

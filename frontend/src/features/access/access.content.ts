@@ -19,8 +19,8 @@ import { arNumber } from '../../shared/formatting';
 /**
  * The area each permission belongs to, named for the people who read this
  * screen. Codes like `CAP-04` identify a capability in the requirements
- * document; they say nothing to an administrator deciding who may edit a
- * trainer's profile.
+ * document; the screens show them beside the name (P-395 reverses P-205), never
+ * instead of it.
  */
 const AR_CAPABILITY_NAMES: Readonly<Record<string, string>> = {
   'CAP-01': 'الطلبات والترشيح',
@@ -66,8 +66,9 @@ export interface AccessContent {
     readonly rolesFixedNote: string;
     readonly noDirectGrantNote: string;
     readonly capabilityLabel: string;
+    /** «CAP-xx — name (n features)»: the code beside the name (P-395). */
     readonly capabilityOption: (code: string, count: number) => string;
-    /** The area a permission belongs to, named rather than coded. */
+    /** The area a permission belongs to, by name (the code goes beside it). */
     readonly capabilityNames: Readonly<Record<string, string>>;
     readonly capabilityHint: string;
     readonly searchScopeNote: string;
@@ -78,6 +79,10 @@ export interface AccessContent {
     readonly scopeLabel: (role: string, feature: string) => string;
     readonly grantedCount: (granted: number, total: number) => string;
     readonly empty: string;
+    /** Beside a feature whose name is not yet the requirements document's own. */
+    readonly labelNeedsVerification: string;
+    /** Names the list of explanatory notes above the grid. */
+    readonly notesLabel: string;
   };
 
   readonly users: {
@@ -86,6 +91,8 @@ export interface AccessContent {
     readonly intro: string;
     readonly searchLabel: string;
     readonly searchPlaceholder: string;
+    /** Names the list of people the master–detail selects from (P-395). */
+    readonly listLabel: string;
     readonly noRoles: string;
     readonly assignHeading: string;
     readonly roleLegend: string;
@@ -104,6 +111,8 @@ export interface AccessContent {
     readonly fastOrganization: string;
     readonly fastJobTitle: string;
     readonly fastEmployee: string;
+    /** The value beside `fastEmployee` when the record says they are staff. */
+    readonly fastYes: string;
     readonly fastRoles: string;
     readonly fastPowers: string;
     readonly fastSynced: (date: string) => string;
@@ -146,13 +155,13 @@ const ar: AccessContent = {
     unapprovedBody:
       'لم تصل بعد مصفوفة الأدوار والصلاحيات المعتمدة، فالشبكة تبدأ فارغة عمدًا ولم تُملأ بافتراضات. ما تحدده هنا هو المصدر حتى تُعتمد.',
     labelsNote: (count) =>
-      `⚠️ ${arNumber(count)} من مسميات الخصائص مكتوبة بحسب ما تؤديه الخاصية فعليًا في المنصة، وتحتاج إلى مطابقتها مع صياغة وثيقة المتطلبات.`,
+      `${arNumber(count)} من مسميات الخصائص مكتوبة بحسب ما تؤديه الخاصية فعليًا في المنصة، وتحتاج إلى مطابقتها مع صياغة وثيقة المتطلبات.`,
     rolesFixedNote: 'الأدوار الستة معتمدة في وثيقة المتطلبات، ولا تُضاف أو تُحذف من هنا.',
     noDirectGrantNote:
       'لا تُمنح أي صلاحية لمستخدم بعينه؛ تُمنح حصرًا عبر دور. لذلك لا يوجد استثناء فردي في هذه الشاشة.',
     capabilityLabel: 'القدرة',
     capabilityOption: (code, count) =>
-      `${AR_CAPABILITY_NAMES[code] ?? code} — ${arNumber(count)} خاصية`,
+      `${code} — ${AR_CAPABILITY_NAMES[code] ?? code} (${arNumber(count)} خاصية)`,
     capabilityNames: AR_CAPABILITY_NAMES,
     capabilityHint: 'تُضبط الصلاحيات قدرةً بقدرة، لأن كل صلاحية هي خاصية داخل قدرة واحدة.',
     searchScopeNote: 'البحث يشمل كل القدرات. أفرغ حقل البحث للعودة إلى قدرة واحدة.',
@@ -163,6 +172,8 @@ const ar: AccessContent = {
     scopeLabel: (role, feature) => `نطاق بيانات ${feature} للدور ${role}`,
     grantedCount: (granted, total) => `مُنحت ${arNumber(granted)} من ${arNumber(total)} صلاحية`,
     empty: 'لا توجد صلاحيات مطابقة للبحث.',
+    labelNeedsVerification: 'المسمى يحتاج مطابقة',
+    notesLabel: 'ملاحظات عن المصفوفة',
   },
 
   users: {
@@ -171,6 +182,7 @@ const ar: AccessContent = {
     intro: 'أسند دورًا واحدًا أو أكثر لكل مستخدم، ليصل كل شخص لما يخص عمله دون صلاحيات زائدة.',
     searchLabel: 'بحث بالاسم أو البريد',
     searchPlaceholder: 'الاسم أو البريد الإلكتروني',
+    listLabel: 'المستخدمون',
     noRoles: 'لا توجد أدوار مسندة — لا وصول.',
     assignHeading: 'إسناد دور',
     roleLegend: 'اختر الدور',
@@ -188,6 +200,7 @@ const ar: AccessContent = {
     fastOrganization: 'الجهة',
     fastJobTitle: 'المسمى الوظيفي',
     fastEmployee: 'منسوب للأكاديمية',
+    fastYes: 'نعم',
     fastRoles: 'أدواره في الأكاديمية المالية',
     fastPowers: 'صلاحيات الخبراء المسجَّلة لديه',
     fastSynced: (date) => `آخر تحديث للبيانات: ${date}`,
@@ -218,7 +231,7 @@ const ar: AccessContent = {
     heading: 'سجل التدقيق',
     immutableNote: 'كل تغيير على الأدوار أو الصلاحيات يُسجَّل هنا، ولا يُعدَّل ولا يُحذف.',
     empty: 'لا توجد تغييرات بعد.',
-    entry: (actor, date) => `${actor} — ${date}`,
+    entry: (actor, date) => `${actor} · ${date}`,
   },
 
   errors: {
@@ -247,13 +260,14 @@ const en: AccessContent = {
     unapprovedBody:
       'The approved role × permission matrix has not arrived, so the grid starts empty on purpose rather than filled with assumptions. What you set here is the source until it is approved.',
     labelsNote: (count) =>
-      `⚠️ ${count} feature names describe what each feature does in the platform, and still need matching against the requirements document’s own wording.`,
+      `${count} feature names describe what each feature does in the platform, and still need matching against the requirements document’s own wording.`,
     rolesFixedNote:
       'The six roles are approved in the requirements document and are not added or removed here.',
     noDirectGrantNote:
       'No permission is granted to an individual user; grants are made exclusively through roles. There is therefore no per-user exception on this screen.',
     capabilityLabel: 'Capability',
-    capabilityOption: (code, count) => `${EN_CAPABILITY_NAMES[code] ?? code} — ${count} features`,
+    capabilityOption: (code, count) =>
+      `${code} — ${EN_CAPABILITY_NAMES[code] ?? code} (${count} features)`,
     capabilityNames: EN_CAPABILITY_NAMES,
     capabilityHint:
       'Permissions are configured one capability at a time, because a permission is one feature within one capability.',
@@ -265,6 +279,8 @@ const en: AccessContent = {
     scopeLabel: (role, feature) => `Data scope of ${feature} for ${role}`,
     grantedCount: (granted, total) => `${granted} of ${total} permissions granted`,
     empty: 'No permissions match this search.',
+    labelNeedsVerification: 'Name needs matching',
+    notesLabel: 'Notes on the matrix',
   },
 
   users: {
@@ -274,6 +290,7 @@ const en: AccessContent = {
       'Assign one or more roles to each user, so everyone reaches their own work and nothing more.',
     searchLabel: 'Search by name or email',
     searchPlaceholder: 'Name or email address',
+    listLabel: 'Users',
     noRoles: 'No roles assigned — no access.',
     assignHeading: 'Assign a role',
     roleLegend: 'Choose the role',
@@ -292,6 +309,7 @@ const en: AccessContent = {
     fastOrganization: 'Organization',
     fastJobTitle: 'Job title',
     fastEmployee: 'Academy staff',
+    fastYes: 'Yes',
     fastRoles: 'Their Financial Academy roles',
     fastPowers: 'Expert powers on record',
     fastSynced: (date) => `Last updated ${date}`,
@@ -324,7 +342,7 @@ const en: AccessContent = {
     immutableNote:
       'Every role or permission change is recorded here, and is never edited or deleted.',
     empty: 'No changes yet.',
-    entry: (actor, date) => `${actor} — ${date}`,
+    entry: (actor, date) => `${actor} · ${date}`,
   },
 
   errors: {

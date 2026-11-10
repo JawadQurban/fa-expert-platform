@@ -1,28 +1,5 @@
 /* CAP-08 access administration — layout-only, token-only (DC-04/DC-23). */
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-2);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-end: var(--fads-sys-space-stack-lg);
-}
-
-/* 58 features x 6 roles will not fit a phone. The grid scrolls inside its own
-   container so the page itself never scrolls sideways. */
-.matrixScroll {
-  overflow-x: auto;
-  margin-block-end: var(--fads-sys-space-stack-lg);
-  border: 1px solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
-}
-
 .matrix {
   inline-size: 100%;
   border-collapse: collapse;
@@ -36,13 +13,19 @@
 
 .matrix th,
 .matrix td {
-  padding: var(--fads-sys-space-inset-sm);
-  border-block-end: 1px solid var(--fads-sys-color-border-default);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-2);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
-/* The grid reads as the DS table does: a quiet header band, striped rows. */
+/* The feature column meets the card's edge at the card's own inset. */
+.matrix th:first-child {
+  padding-inline-start: var(--fads-sys-space-inset-md);
+}
+
+/* The grid reads as the DS table does: a quiet header band (ADM-Perm). */
 .matrix thead th {
   position: sticky;
   inset-block-start: 0;
@@ -50,11 +33,12 @@
   color: var(--fads-sys-table-text-head);
   font-size: var(--fads-sys-table-head-font-size);
   font-weight: var(--fads-ref-font-weight-semibold);
-  white-space: nowrap;
+  vertical-align: bottom;
 }
 
-.matrix tbody tr:nth-child(even) > * {
-  background-color: var(--fads-sys-table-bg-row-alt);
+/* Role names head their column, centred over the checkbox they govern. */
+.matrix thead th.roleHead {
+  text-align: center;
 }
 
 .matrix tbody tr:last-child > * {
@@ -62,9 +46,10 @@
 }
 
 /* The grid inside its list card: it meets the card edges and scrolls within.
-   `position: relative` makes the scroller the containing block, so the
-   checkboxes' visually-hidden labels are clipped with the grid instead of
-   widening the page on narrow screens. */
+   58 features x 7 roles will not fit a phone, and the page itself never
+   scrolls sideways. `position: relative` makes the scroller the containing
+   block, so the checkboxes' visually-hidden labels are clipped with the grid
+   instead of widening the page on narrow screens. */
 .matrixFlush {
   position: relative;
   overflow-x: auto;
@@ -73,10 +58,11 @@
 .matrixControls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  align-items: end;
+  align-items: start;
   gap: var(--fads-ref-space-3) var(--fads-sys-space-inline-md);
 }
 
+/* The row head: the feature's name, then its notes on a quiet second line. */
 .featureCell {
   display: flex;
   flex-direction: column;
@@ -84,29 +70,155 @@
   min-inline-size: 14rem;
 }
 
-.grantCell {
-  display: table-cell;
-  min-inline-size: 8rem;
+.featureMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
 }
 
+/* The requirements document's code for a feature (P-395): tabular figures,
+   muted, so it identifies the row without competing with its name. */
+.code {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* One role x feature cell: the checkbox, and under it the grant's scope. A
+   granted cell is tinted, so the grants of a row read at a glance. */
+.grantCell {
+  min-inline-size: 8rem;
+  border-inline-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.grantCell[data-granted] {
+  background-color: var(--fads-ref-primary-50);
+}
+
+.grantStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+}
+
+/* The card's footer: the live count, then what each data scope means. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-4);
+}
+
+.legendScopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1) var(--fads-ref-space-4);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+.legendScope {
+  display: flex;
+  gap: var(--fads-ref-space-1);
+}
+
+.legendScope dt {
+  color: var(--fads-sys-color-text-default);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+.legendScope dd {
+  margin: 0;
+}
+
+/* The audit trail's standing rule, as a quiet help line led by an icon. */
+.auditNote {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+}
+
+/* The audit trail as a timeline: a dot per change, joined by a rule. */
 .trail {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .trailRow {
+  position: relative;
+  display: flex;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-2);
+}
+
+/* The rule joining the dots runs through each row; it starts at the first dot
+   and stops at the last one. */
+.trailRow::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc((var(--fads-ref-space-3) - var(--fads-sys-border-width-thick)) / 2);
+  inline-size: var(--fads-sys-border-width-thick);
+  background-color: var(--fads-ref-primary-100);
+}
+
+.trailRow:first-child::before {
+  inset-block-start: var(--fads-ref-space-3);
+}
+
+.trailRow:last-child::before {
+  inset-block-end: auto;
+  block-size: var(--fads-ref-space-3);
+}
+
+.trailRow:only-child::before {
+  content: none;
+}
+
+.trailDot {
+  position: relative;
+  flex: none;
+  inline-size: var(--fads-ref-space-3);
+  block-size: var(--fads-ref-space-3);
+  margin-block-start: var(--fads-ref-space-1);
+  border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-ref-primary-600);
+  box-shadow: 0 0 0 var(--fads-ref-space-1) var(--fads-ref-primary-100);
+}
+
+.trailText {
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  padding-inline-start: var(--fads-sys-space-inset-sm);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
+  min-inline-size: 0;
 }
 
-.users {
+/* P-395 — master–detail: the list of people, then the selected person.
+   The two columns stack on a narrow screen, list first. */
+.usersLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--fads-sys-space-inline-lg);
+}
+
+@media (max-width: 64rem) {
+  .usersLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.userList {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -114,101 +226,64 @@
   list-style: none;
 }
 
-/* One person per ruled row, meeting the list card's edges (Option B `.rows`). */
-.userRow {
+.userList > li + li {
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* One person per row, the whole row one link. The selected row is tinted and
+   marked on its inline-start edge, so it reads without colour alone too
+   (`aria-current` carries it for a screen reader). */
+.userLink {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  align-items: center;
+  gap: var(--fads-ref-space-3);
   padding-block: var(--fads-ref-space-3);
   padding-inline: var(--fads-sys-space-inset-md);
-  border-block-end: 1px solid var(--fads-sys-color-border-default);
-}
-
-.userRow:last-child {
-  border-block-end: 0;
-}
-
-.userSearch {
-  max-inline-size: 24rem;
-}
-
-/* One row per held role: the chip, who assigned it, and the revoke action. */
-.roleChips {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-}
-
-.roleChip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
-}
-
-.assignRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--fads-sys-space-inline-md);
-}
-
-/* The area's screens as a tab strip (Option B prototype `.tabs`): the current
-   one underlined in the brand colour, named by `aria-current`, not colour. */
-.areaNav {
-  display: flex;
-  flex-wrap: wrap;
-  padding-inline: var(--fads-sys-space-inset-sm);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-neutral-300);
-  border-start-start-radius: var(--fads-sys-radius-lg);
-  border-start-end-radius: var(--fads-sys-radius-lg);
-  background-color: var(--fads-sys-card-bg);
-}
-
-.areaNav > a {
-  padding-block: var(--fads-ref-space-2);
-  padding-inline: var(--fads-ref-space-3);
-  border-block-end: 2px solid transparent;
-  color: var(--fads-ref-neutral-700);
-  font-size: var(--fads-sys-typography-text-sm);
+  border-inline-start: var(--fads-sys-border-width-thick) solid transparent;
+  color: inherit;
   text-decoration: none;
 }
 
-.areaNav > a[aria-current='page'] {
-  border-block-end-color: var(--fads-ref-primary-600);
-  color: var(--fads-ref-primary-700);
-  font-weight: var(--fads-ref-font-weight-bold);
+.userLink:hover {
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
-/* What FAST holds about this person — set apart from the roles granted here,
-   because the two must never read as one list (`P-181`). */
-.fastPanel {
+.userLink:focus-visible {
+  outline: var(--fads-sys-focus-ring-width) solid var(--fads-sys-focus-ring-color);
+  outline-offset: calc(var(--fads-sys-focus-ring-width) * -1);
+}
+
+.userLink[aria-current] {
+  border-inline-start-color: var(--fads-ref-primary-600);
+  background-color: var(--fads-ref-primary-50);
+}
+
+.userLink > .userNames {
+  flex: 1;
+}
+
+.userDetailColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  padding: var(--fads-sys-space-inset-sm);
-  border-radius: var(--fads-sys-radius-sm);
-  background: var(--fads-sys-color-background-subtle);
-  border-inline-start: 2px solid var(--fads-sys-color-border-default);
+  gap: var(--fads-sys-space-stack-md);
+  min-inline-size: 0;
 }
 
-.fastFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-md);
-  margin: 0;
-}
-
-.fastFact {
+.userDetail {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
+  gap: var(--fads-sys-space-stack-md);
 }
 
-.fastTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-sm);
+.userDetail h2:focus {
+  outline: none;
+}
+
+/* The seven roles laid out, two per line, four on a wide card. */
+.roleRadios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--fads-ref-space-2) var(--fads-sys-space-inline-md);
 }
 
 /* A person's row leads with the person. */
@@ -223,4 +298,141 @@
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   min-inline-size: 0;
+}
+
+/* One bordered row per held role: its tile, the role and who assigned it, and
+   the revoke action at the end. */
+.roleList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.roleText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+/* «No access» is a fact about the person, set as a quiet dashed line. */
+.noRoles {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-strong);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+/* The assign form as its own block on the ground tint. */
+.assignBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.assignHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+}
+
+/* The role, the centre when it applies, and the action on one line. */
+.assignRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: end;
+  gap: var(--fads-sys-space-inline-md);
+}
+
+.assignRow > button {
+  justify-self: end;
+}
+
+/* What FAST holds about this person — set apart from the roles granted here,
+   in its own bordered card, because the two must never read as one list
+   (`P-181`). */
+.fastPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-raised);
+}
+
+.fastHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  padding-block-end: var(--fads-ref-space-3);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* Each fact a small tile: the label over the value. */
+.fastFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+}
+
+.fastFact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.fastFact dt {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+.fastFact dd {
+  margin: 0;
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+}
+
+/* A dated or absent record, as a quiet line led by an icon. */
+.quietLine {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-1);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
 }

@@ -17,6 +17,7 @@ import { PageLoadError } from '../../shared/components/PageLoadError';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { PageHead } from '../../shared/workspace/PageHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { NoteList } from '../../shared/workspace/NoteList';
 import styles from './NotificationsPage.module.css';
 import { dateFormatter } from '../../shared/formatting';
 
@@ -114,19 +115,26 @@ export default function NotificationTemplatesPage() {
     body: content.errors.loadBody,
   });
 
+  // A load failure keeps the hero and the area tabs, like the other three
+  // screens of the area.
   if (phase === 'error' || matrix == null) {
     return (
-      <PageLoadError
-        title={failure.title}
-        body={failure.body}
-        onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
+      <WorkspacePage labelledBy="eh-templates-title">
+        <PageHead tone="brand" titleId="eh-templates-title" title={copy.title} lead={copy.intro} />
+        <NotificationsAreaNav content={content} current="templates" />
+        <PageLoadError
+          inPage
+          title={failure.title}
+          body={failure.body}
+          onRetry={failure.canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+          retryLabel={content.errors.retry}
+        />
+      </WorkspacePage>
     );
   }
 
   const served = matrix;
+  const hasTemplates = served.templates.length > 0;
   const dates = dateFormatter(locale, {
     dateStyle: 'medium',
   });
@@ -181,28 +189,48 @@ export default function NotificationTemplatesPage() {
   const errorFor = (code: TemplateValidationCode, message: string) =>
     issues.includes(code) ? message : undefined;
 
+  const newTemplateButton = (onColor: boolean) => (
+    <Button
+      variant="primary"
+      size="md"
+      onColor={onColor}
+      iconStart={<Icon name="add-01" size="sm" tone="inherit" decorative />}
+      onClick={() => openEditor(null)}
+    >
+      {copy.newTemplate}
+    </Button>
+  );
+
   return (
     <WorkspacePage labelledBy="eh-templates-title">
-      <NotificationsAreaNav content={content} current="templates" />
-
       <PageHead
+        tone="brand"
         titleId="eh-templates-title"
         title={copy.title}
         lead={copy.intro}
         actions={
-          served.canManageTemplates && editing == null ? (
-            <Button variant="primary" size="md" onClick={() => openEditor(null)}>
-              {copy.newTemplate}
-            </Button>
-          ) : undefined
+          // While the list is empty, the empty card carries the one way in.
+          served.canManageTemplates && editing == null && hasTemplates
+            ? newTemplateButton(true)
+            : undefined
         }
       />
+      <NotificationsAreaNav content={content} current="templates" />
 
       {failed && (
         <Alert tone="error" surface="tinted" role="alert">
           {content.errors.actionFailed}
         </Alert>
       )}
+
+      <NoteList
+        label={copy.notesLabel}
+        notes={[
+          { id: 'admin-only', icon: 'information-circle', text: copy.adminOnlyNote },
+          { id: 'bilingual', icon: 'note-done', text: copy.bilingualNote },
+        ]}
+      />
+
       {/* `BR-0704` — server-decided, and stated rather than silently disabling. */}
       {!served.canManageTemplates && (
         <Alert tone="info" surface="tinted" role="note">
@@ -210,136 +238,156 @@ export default function NotificationTemplatesPage() {
         </Alert>
       )}
 
-      {editing != null && (
-        <Panel shape="inline" title={copy.editorHeading} titleId="eh-template-editor">
-          <div className={styles.editor}>
-            <TextInput
-              label={copy.codeLabel}
-              value={input.code}
-              onChange={(event) => setInput({ ...input, code: event.target.value })}
-              errorText={errorFor('code-required', content.errors.codeRequired)}
+      <div className={styles.split} data-open={editing != null || undefined}>
+        <Panel label={content.nav.templates} flush={hasTemplates}>
+          {!hasTemplates ? (
+            <EmptyState
+              icon={<Icon name="note-01" size="featured" tone="neutral" />}
+              title={copy.empty}
+              action={served.canManageTemplates ? newTemplateButton(false) : undefined}
             />
-            {/* Side by side, because `BR-0701` approves them together. */}
-            <div className={styles.bilingual}>
-              <TextInput
-                label={copy.subjectArLabel}
-                value={input.subjectAr}
-                onChange={(event) => setInput({ ...input, subjectAr: event.target.value })}
-                errorText={errorFor('subject-ar-required', content.errors.subjectArRequired)}
-              />
-              <TextInput
-                label={copy.subjectEnLabel}
-                value={input.subjectEn}
-                onChange={(event) => setInput({ ...input, subjectEn: event.target.value })}
-                errorText={errorFor('subject-en-required', content.errors.subjectEnRequired)}
-              />
-            </div>
-            <div className={styles.bilingual}>
-              <Textarea
-                label={copy.bodyArLabel}
-                rows={6}
-                value={input.bodyAr}
-                onChange={(event) => setInput({ ...input, bodyAr: event.target.value })}
-                helperText={copy.placeholderHelp(
-                  served.knownPlaceholders.join(locale === 'ar' ? '، ' : ', ')
-                )}
-                errorText={
-                  errorFor('body-ar-required', content.errors.bodyArRequired) ??
-                  errorFor('unknown-placeholder', content.errors.unknownPlaceholder)
-                }
-              />
-              <Textarea
-                label={copy.bodyEnLabel}
-                rows={6}
-                value={input.bodyEn}
-                onChange={(event) => setInput({ ...input, bodyEn: event.target.value })}
-                errorText={errorFor('body-en-required', content.errors.bodyEnRequired)}
-              />
-            </div>
-            <div className={styles.actions}>
-              <Button variant="primary" size="md" onClick={save}>
-                {copy.save}
-              </Button>
-              <Button variant="tertiary" size="md" onClick={() => setEditing(null)}>
-                {copy.cancel}
-              </Button>
-            </div>
-          </div>
-        </Panel>
-      )}
-
-      <Panel
-        flush={served.templates.length > 0}
-        toolbar={
-          <>
-            <Typography as="p" variant="text-xs" color="muted">
-              {copy.adminOnlyNote}
-            </Typography>
-            <Typography as="p" variant="text-xs" color="muted">
-              {copy.bilingualNote}
-            </Typography>
-          </>
-        }
-      >
-        {served.templates.length === 0 ? (
-          <EmptyState
-            icon={<Icon name="note-01" size="featured" tone="neutral" />}
-            title={copy.empty}
-          />
-        ) : (
-          <ul className={styles.consoleRows}>
-            {served.templates.map((template) => (
-              <li key={template.templateId} className={styles.consoleRow}>
-                <div className={styles.rowHead}>
-                  <Typography as="h2" variant="text-sm" weight="bold">
-                    <bdi>{template.code}</bdi>
-                  </Typography>
-                  <span className={styles.rowStatus}>
-                    <Tag variant={template.status === 'approved' ? 'success' : 'warning'} size="sm">
-                      {copy.statuses[template.status]}
-                    </Tag>
+          ) : (
+            <ul className={styles.consoleRows}>
+              {served.templates.map((template) => (
+                <li
+                  key={template.templateId}
+                  className={styles.templateRow}
+                  data-selected={editing?.id === template.templateId || undefined}
+                >
+                  {/* One template, two languages — the tile says so at a glance. */}
+                  <span className={styles.fileTile} aria-hidden="true">
+                    <Icon name="note-01" size="sm" tone="inherit" decorative />
+                    <span className={styles.fileTileText}>{copy.bilingualMark}</span>
                   </span>
-                </div>
-                <div className={styles.bilingual}>
-                  <Typography as="p" variant="text-sm">
-                    <bdi>{template.subjectAr}</bdi>
-                  </Typography>
-                  <Typography as="p" variant="text-sm">
-                    <bdi>{template.subjectEn}</bdi>
-                  </Typography>
-                </div>
-                <Typography as="p" variant="text-xs" color="muted">
-                  {copy.versionLine(
-                    template.version,
-                    template.updatedByName,
-                    dates.format(new Date(template.updatedAt))
-                  )}
-                </Typography>
-                {served.canManageTemplates && (
-                  <div className={styles.actions}>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => openEditor(template.templateId)}
-                    >
-                      {copy.edit(template.code)}
-                    </Button>
-                    {template.status === 'draft' && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => approve(template.templateId)}
-                      >
-                        {copy.approve(template.code)}
-                      </Button>
-                    )}
+                  <div className={styles.templateText}>
+                    <Typography as="h2" variant="text-sm" weight="bold">
+                      <bdi className={styles.code}>{template.code}</bdi>
+                    </Typography>
+                    {/* One subject, the Arabic one (P-395, as designed); the
+                        English subject is on the edit view, and `BR-0701`
+                        still approves the two together. */}
+                    <Typography as="p" variant="text-sm" lang="ar" dir="rtl">
+                      {template.subjectAr}
+                    </Typography>
+                    <p className={styles.metaLine}>
+                      <Icon name="task-edit-01" size="sm" tone="inherit" decorative />
+                      {copy.versionLine(
+                        template.version,
+                        template.updatedByName,
+                        dates.format(new Date(template.updatedAt))
+                      )}
+                    </p>
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
+                  <Tag variant={template.status === 'approved' ? 'success' : 'warning'} size="sm">
+                    {copy.statuses[template.status]}
+                  </Tag>
+                  {served.canManageTemplates && (
+                    <div className={styles.rowActions}>
+                      {/* Short visible words; the name carries the code. */}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-label={copy.edit(template.code)}
+                        onClick={() => openEditor(template.templateId)}
+                      >
+                        {copy.editShort}
+                      </Button>
+                      {template.status === 'draft' && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          aria-label={copy.approve(template.code)}
+                          onClick={() => approve(template.templateId)}
+                        >
+                          {copy.approveShort}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        {editing != null && (
+          <Panel
+            title={copy.editorHeading}
+            titleId="eh-template-editor"
+            icon="note-edit"
+            footer={
+              <div className={styles.actions}>
+                <Button variant="primary" size="md" onClick={save}>
+                  {copy.save}
+                </Button>
+                <Button variant="tertiary" size="md" onClick={() => setEditing(null)}>
+                  {copy.cancel}
+                </Button>
+              </div>
+            }
+          >
+            <div className={styles.editor}>
+              <TextInput
+                label={copy.codeLabel}
+                value={input.code}
+                onChange={(event) => setInput({ ...input, code: event.target.value })}
+                errorText={errorFor('code-required', content.errors.codeRequired)}
+              />
+              {/* One group per language, the same fields in each, because
+                  `BR-0701` approves them together. */}
+              <fieldset className={styles.langGroup}>
+                <legend className={styles.langLegend}>
+                  <Tag variant="neutral" size="sm">
+                    {copy.arabicGroup}
+                  </Tag>
+                </legend>
+                <TextInput
+                  label={copy.subjectArLabel}
+                  value={input.subjectAr}
+                  onChange={(event) => setInput({ ...input, subjectAr: event.target.value })}
+                  errorText={errorFor('subject-ar-required', content.errors.subjectArRequired)}
+                />
+                <Textarea
+                  label={copy.bodyArLabel}
+                  rows={4}
+                  value={input.bodyAr}
+                  onChange={(event) => setInput({ ...input, bodyAr: event.target.value })}
+                  errorText={
+                    errorFor('body-ar-required', content.errors.bodyArRequired) ??
+                    errorFor('unknown-placeholder', content.errors.unknownPlaceholder)
+                  }
+                />
+              </fieldset>
+              <fieldset className={styles.langGroup}>
+                <legend className={styles.langLegend}>
+                  <Tag variant="neutral" size="sm">
+                    {copy.englishGroup}
+                  </Tag>
+                </legend>
+                <TextInput
+                  label={copy.subjectEnLabel}
+                  value={input.subjectEn}
+                  onChange={(event) => setInput({ ...input, subjectEn: event.target.value })}
+                  errorText={errorFor('subject-en-required', content.errors.subjectEnRequired)}
+                />
+                <Textarea
+                  label={copy.bodyEnLabel}
+                  rows={4}
+                  value={input.bodyEn}
+                  onChange={(event) => setInput({ ...input, bodyEn: event.target.value })}
+                  errorText={errorFor('body-en-required', content.errors.bodyEnRequired)}
+                />
+              </fieldset>
+              {/* The placeholders apply to both languages, so the help sits
+                  under both groups rather than under one field. */}
+              <p className={styles.metaLine}>
+                <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                {copy.placeholderHelp(served.knownPlaceholders.join(locale === 'ar' ? '، ' : ', '))}
+              </p>
+            </div>
+          </Panel>
         )}
-      </Panel>
+      </div>
     </WorkspacePage>
   );
 }
