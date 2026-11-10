@@ -271,11 +271,38 @@ export default function PortalHomePage() {
       value: home.applications.approved,
       label: content.metrics.approved,
     },
+  ];
+
+  /*
+    BUG-057 (J-27) — one card per service the trainer delivers for the
+    Academy, each with the count the server read. A zero is shown as a zero:
+    «none yet» is a fact about the service, not a reason to hide its card.
+    The glyphs are the ones the application's service picker uses.
+  */
+  const serviceCards = [
     {
       id: 'programs',
+      icon: 'presentation-podium' as IconName,
+      value: home.services.programs,
+      label: content.services.programs,
+    },
+    {
+      id: 'consultations',
       icon: 'co-present' as IconName,
-      value: home.programsCount,
-      label: content.metrics.programs,
+      value: home.services.consultations,
+      label: content.services.consultations,
+    },
+    {
+      id: 'content-development',
+      icon: 'note-edit' as IconName,
+      value: home.services.contentDevelopment,
+      label: content.services.contentDevelopment,
+    },
+    {
+      id: 'question-writing',
+      icon: 'task-edit-01' as IconName,
+      value: home.services.questionWriting,
+      label: content.services.questionWriting,
     },
   ];
 
@@ -285,11 +312,14 @@ export default function PortalHomePage() {
   return (
     <Section aria-labelledby={TITLE_ID}>
       {/*
-        ⚠️ Only ever renders for a trainer whose role came from the Academy
-        and who has no Expert Hub file — it decides that itself, from the
-        profile. Everybody else gets nothing at all.
+        ⚠️ Only ever opens when the server says the data is owed (BUG-072):
+        a trainer whose role came from the Academy, with no Expert Hub file
+        and no submitted application. Everybody else gets nothing at all.
       */}
-      <CompleteProfilePrompt />
+      <CompleteProfilePrompt
+        required={home.profileCompletionRequired}
+        userId={session?.userId ?? home.displayName}
+      />
 
       <Container>
         <div className={styles.page}>
@@ -331,6 +361,20 @@ export default function PortalHomePage() {
                             icon={metric.icon}
                             value={formatCount(metric.value, locale)}
                             label={metric.label}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </Panel>
+
+                  <Panel title={content.services.heading} titleId="eh-home-services" flush>
+                    <ul className={styles.metrics} aria-labelledby="eh-home-services">
+                      {serviceCards.map((card) => (
+                        <li key={card.id} className={styles.metricItem}>
+                          <HomeMetricCard
+                            icon={card.icon}
+                            value={formatCount(card.value, locale)}
+                            label={card.label}
                           />
                         </li>
                       ))}

@@ -524,6 +524,155 @@ public sealed class Cap09Tests
         Assert.Equal("ASR-TODO-THEIRS", theirs[0].GetProperty("reference").GetString());
     }
 
+    [Fact]
+    public async Task The_home_counts_each_service_the_trainer_delivers_and_a_zero_one_still_reads_zero()
+    {
+        /*
+         * BUG-057 (J-27) — the home showed one «البرامج» figure. It now carries
+         * one count per service the trainer delivers for the Academy, read from
+         * the records that own them:
+         *   programmes = the Academy's delivered-programme record (TRAINER_RECORD)
+         *                + live trainer-service engagements not yet in it;
+         *   the other three = live engagements on a request of that service.
+         * Withdrawn and cancelled engagements are not delivered, so not counted.
+         */
+        using var trainer = await SignInAsync("cap09-services", "مدرب الخدمات", RoleCode.Trainer);
+        await SeedApplicationAsync("cap09-services", ApplicationStatuses.Active);
+        var recordedPlan = Guid.NewGuid();
+        await using (var db = _database.CreateContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.ExternalIdentityId == "cap09-services");
+            var application = await db.Applications.SingleAsync(a => a.ApplicantUserId == user.UserId);
+            var profile = NewProfile(user.UserId, application.ApplicationId);
+            db.TrainerProfiles.Add(profile);
+            foreach (var plan in new string?[] { recordedPlan.ToString(), null })
+            {
+                db.TrainerRecords.Add(new TrainerRecord
+                {
+                    RecordId = Guid.NewGuid(),
+                    TrainerId = profile.TrainerId,
+                    ProgramNameAr = "برنامج سابق",
+                    ProgramNameEn = "Past programme",
+                    Role = "مدرب",
+                    DeliveredFrom = DateTime.UtcNow.AddYears(-1),
+                    FastPlanId = plan,
+                });
+            }
+            // A programme engagement whose FAST plan the record already holds —
+            // one programme, never two.
+            AddEngagement(db, profile.TrainerId, user.UserId, "ASR-SVC-1",
+                ApplicationServices.Trainer, EngagementStatuses.Upcoming, recordedPlan);
+            AddEngagement(db, profile.TrainerId, user.UserId, "ASR-SVC-2",
+                ApplicationServices.Trainer, EngagementStatuses.Upcoming, null);
+            AddEngagement(db, profile.TrainerId, user.UserId, "ASR-SVC-3",
+                ApplicationServices.Consultant, EngagementStatuses.Upcoming, null);
+            AddEngagement(db, profile.TrainerId, user.UserId, "ASR-SVC-4",
+                ApplicationServices.Consultant, EngagementStatuses.Completed, null);
+            AddEngagement(db, profile.TrainerId, user.UserId, "ASR-SVC-5",
+                ApplicationServices.ContentDeveloper, EngagementStatuses.InProgress, null);
+            // Not delivered: never counted.
+            AddEngagement(db, profile.TrainerId, user.UserId, "ASR-SVC-6",
+                ApplicationServices.ContentDeveloper, EngagementStatuses.Withdrawn, null);
+            AddEngagement(db, profile.TrainerId, user.UserId, "ASR-SVC-7",
+                ApplicationServices.QuestionWriter, EngagementStatuses.Cancelled, null);
+            await db.SaveChangesAsync();
+        }
+
+        var home = await GetAsync(trainer, "/api/v1/me/home");
+        var services = home.GetProperty("services");
+
+        Assert.Equal(3, services.GetProperty("programs").GetInt32());
+        Assert.Equal(2, services.GetProperty("consultations").GetInt32());
+        Assert.Equal(1, services.GetProperty("contentDevelopment").GetInt32());
+        // A service with nothing delivered is a real zero, sent as one.
+        Assert.Equal(0, services.GetProperty("questionWriting").GetInt32());
+        // The older single figure stays, and agrees with the programmes card.
+        Assert.Equal(3, home.GetProperty("programsCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_person_with_no_trainer_file_has_every_service_count_at_zero()
+    {
+        using var newcomer = await SignInAsync("cap09-services-none", "قادم جديد", null);
+
+        var services = (await GetAsync(newcomer, "/api/v1/me/home")).GetProperty("services");
+
+        Assert.Equal(0, services.GetProperty("programs").GetInt32());
+        Assert.Equal(0, services.GetProperty("consultations").GetInt32());
+        Assert.Equal(0, services.GetProperty("contentDevelopment").GetInt32());
+        Assert.Equal(0, services.GetProperty("questionWriting").GetInt32());
+    }
+
+    [Fact]
+    public async Task Only_a_trainer_whose_data_Expert_Hub_never_received_is_asked_to_complete_it()
+    {
+        /*
+         * BUG-072 (J-01) — «أكمل بيانات ملفك» kept appearing. The page asked
+         * anybody with no Expert Hub trainer file, so a person holding only the
+         * baseline role was asked too, and a trainer who had already given the
+         * platform their data (a submitted application) was asked forever,
+         * because no trainer file exists until an agreement is activated.
+         *
+         * Asked: holds the trainer role (granted from the Academy's record,
+         * P-234), has no trainer file AND has never submitted an application.
+         */
+        using var fromAcademy = await SignInAsync("cap09-complete-ask", "مدرب من الأكاديمية", RoleCode.Trainer);
+        using var drafted = await SignInAsync("cap09-complete-draft", "مدرب لديه مسودة", RoleCode.Trainer);
+        await SeedApplicationAsync("cap09-complete-draft", ApplicationStatuses.Draft);
+        using var submitted = await SignInAsync("cap09-complete-done", "مدرب قدّم", RoleCode.Trainer);
+        await SeedApplicationAsync("cap09-complete-done", ApplicationStatuses.UnderReview);
+        using var individual = await SignInAsync("cap09-complete-none", "مستخدم", null);
+        using var accredited = await SignInAsync("cap09-complete-file", "مدرب معتمد", RoleCode.Trainer);
+        await SeedApplicationAsync("cap09-complete-file", ApplicationStatuses.Active);
+        await using (var db = _database.CreateContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.ExternalIdentityId == "cap09-complete-file");
+            var application = await db.Applications.SingleAsync(a => a.ApplicantUserId == user.UserId);
+            db.TrainerProfiles.Add(NewProfile(user.UserId, application.ApplicationId));
+            await db.SaveChangesAsync();
+        }
+
+        static bool Asked(JsonElement home) => home.GetProperty("profileCompletionRequired").GetBoolean();
+
+        Assert.True(Asked(await GetAsync(fromAcademy, "/api/v1/me/home")));
+        // A draft never reached the platform: still incomplete.
+        Assert.True(Asked(await GetAsync(drafted, "/api/v1/me/home")));
+        Assert.False(Asked(await GetAsync(submitted, "/api/v1/me/home")));
+        Assert.False(Asked(await GetAsync(individual, "/api/v1/me/home")));
+        Assert.False(Asked(await GetAsync(accredited, "/api/v1/me/home")));
+    }
+
+    private static void AddEngagement(
+        ExpertHubDbContext db, Guid trainerId, Guid userId, string reference, string serviceType,
+        string status, Guid? fastPlanId)
+    {
+        var (request, _) = AddRequest(db, reference, userId);
+        request.ServiceType = serviceType;
+        if (fastPlanId is { } plan)
+        {
+            request.FormValues = JsonSerializer.Serialize(new { fastPlanId = plan.ToString() });
+        }
+        var offer = new AssignmentOffer
+        {
+            OfferId = Guid.NewGuid(),
+            SlotId = db.AssignmentSlots.Local.Single(s => s.RequestId == request.RequestId).SlotId,
+            TrainerId = trainerId,
+            Status = OfferStatuses.Accepted,
+            Currency = "SAR",
+            SentAt = DateTime.UtcNow.AddDays(-2),
+        };
+        db.AssignmentOffers.Add(offer);
+        db.Engagements.Add(new Engagement
+        {
+            EngagementId = Guid.NewGuid(),
+            OfferId = offer.OfferId,
+            TrainerId = trainerId,
+            SlotId = offer.SlotId,
+            Status = status,
+            ConfirmedAt = DateTime.UtcNow,
+        });
+    }
+
     private static TrainerProfile NewProfile(Guid userId, Guid applicationId) => new()
     {
         TrainerId = Guid.NewGuid(),
