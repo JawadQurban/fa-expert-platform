@@ -30,6 +30,17 @@ function parseIsoDate(value: string): Date | null {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
+/**
+ * A schema date bound (`validation.minDate`/`maxDate`) as the picker's `Date`.
+ * `'today'` is resolved at render, the same rule `dateBoundError` applies.
+ */
+function resolveDateBound(bound: string | undefined): Date | null {
+  if (bound == null) {
+    return null;
+  }
+  return bound === 'today' ? new Date() : parseIsoDate(bound);
+}
+
 function toIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -173,6 +184,10 @@ export function DynamicFieldRenderer({
             // Arabic default (Hijri) offered birth years only around the
             // visible Hijri year. Gregorian is what the value is.
             calendar="gregorian"
+            // BUG-063 — the field's own bounds bound the year list, so a
+            // past-only date («تاريخ الحصول على المؤهل») offers no future year.
+            minDate={resolveDateBound(field.validation?.minDate)}
+            maxDate={resolveDateBound(field.validation?.maxDate)}
             requiredField={required}
             helperText={helperText}
             errorText={error}

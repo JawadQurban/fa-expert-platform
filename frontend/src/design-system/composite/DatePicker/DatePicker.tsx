@@ -152,8 +152,18 @@ export interface DatePickerProps {
   readonly rangeStartLabel?: string;
   readonly rangeEndLabel?: string;
   readonly yearDropdownLabel?: string;
+  /**
+   * Earliest/latest date the field accepts. They bound the year dropdown's
+   * list (BUG-063); without them it spans 100 years before today to 10 after.
+   */
+  readonly minDate?: Date | null;
+  readonly maxDate?: Date | null;
   readonly className?: string;
 }
+
+/** Years the dropdown offers around today when no bound is given. */
+const DEFAULT_YEARS_BEFORE_TODAY = 100;
+const DEFAULT_YEARS_AFTER_TODAY = 10;
 
 export function DatePicker({
   label,
@@ -176,6 +186,8 @@ export function DatePicker({
   rangeStartLabel = 'Start date',
   rangeEndLabel = 'End date',
   yearDropdownLabel = 'Select year',
+  minDate = null,
+  maxDate = null,
   className,
 }: DatePickerProps) {
   const today = useMemo(() => new Date(), []);
@@ -200,6 +212,7 @@ export function DatePicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useFocusTrap<HTMLDivElement>(open);
   const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const yearMenuRef = useRef<HTMLUListElement>(null);
 
   const invalid = errorText != null && errorText !== false;
 
@@ -356,13 +369,41 @@ export function DatePicker({
     [calendarLocale]
   );
 
-  const currentSystemYear = isHijri
-    ? toHijri(visibleMonth, locale).year
-    : visibleMonth.getFullYear();
+  const systemYearOf = (date: Date) => (isHijri ? toHijri(date, locale).year : date.getFullYear());
+  const currentSystemYear = systemYearOf(visibleMonth);
+  // BUG-063 — the range is anchored on today (or the given bounds), never on
+  // the visible month: it used to be re-centred on whatever year was showing,
+  // so picking 1926 moved the list to 1826–1936. The visible year is always
+  // included, so a value outside the bounds can still be seen selected.
+  const todaySystemYear = systemYearOf(today);
+  const boundFirstYear =
+    minDate != null ? systemYearOf(minDate) : todaySystemYear - DEFAULT_YEARS_BEFORE_TODAY;
+  const boundLastYear =
+    maxDate != null ? systemYearOf(maxDate) : todaySystemYear + DEFAULT_YEARS_AFTER_TODAY;
+  const firstYear = Math.min(boundFirstYear, currentSystemYear);
+  const lastYear = Math.max(boundLastYear, currentSystemYear, firstYear);
   const yearOptions = useMemo(
-    () => Array.from({ length: 111 }, (_, index) => currentSystemYear - 100 + index),
-    [currentSystemYear]
+    () => Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index),
+    [firstYear, lastYear]
   );
+
+  // BUG-063 — the list opened scrolled to its first year (1926). Open it on
+  // the selected year instead, centred in the list and focused, so the
+  // keyboard starts where the eye does.
+  useEffect(() => {
+    if (!yearMenuOpen) return;
+    const menu = yearMenuRef.current;
+    const selected = menu?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (menu == null || selected == null) return;
+    menu.scrollTop = selected.offsetTop - (menu.clientHeight - selected.offsetHeight) / 2;
+    selected.focus({ preventScroll: true });
+  }, [yearMenuOpen]);
+
+  // Closing the popover closes the year list with it, so a reopen starts on
+  // the calendar.
+  useEffect(() => {
+    if (!open) setYearMenuOpen(false);
+  }, [open]);
 
   const setYear = (year: number) => {
     const next = isHijri
@@ -412,7 +453,12 @@ export function DatePicker({
               {panelYear}
             </button>
             {yearMenuOpen && panelIndex === 0 && (
-              <ul className={styles.yearMenu} role="listbox" aria-label={yearDropdownLabel}>
+              <ul
+                ref={yearMenuRef}
+                className={styles.yearMenu}
+                role="listbox"
+                aria-label={yearDropdownLabel}
+              >
                 {yearOptions.map((year) => (
                   <li key={year}>
                     <button

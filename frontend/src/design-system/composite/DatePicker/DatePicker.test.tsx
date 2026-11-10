@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, screen, within, expectNoA11yViolations } from '@/test/test-utils';
 import { DatePicker } from './DatePicker';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 describe('DatePicker', () => {
   beforeEach(() => {
@@ -351,6 +356,78 @@ describe('DatePicker', () => {
       expect(screen.getByRole('listbox')).toBeInTheDocument();
       await user.click(screen.getByRole('option', { name: '2020' }));
       expect(screen.getByText('July 2020')).toBeInTheDocument();
+    });
+
+    // BUG-063 — the list opened scrolled to its first year (1926), over the
+    // calendar, with the day cells painting through it.
+    it('BUG-063: opens on the selected year, focused, not on the first year of the list', async () => {
+      const { user } = renderWithProviders(
+        <DatePicker label="تاريخ الميلاد" value={new Date(2018, 2, 4)} />,
+        { locale: 'ar' }
+      );
+      await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
+      await user.click(screen.getByRole('button', { name: /Select year: 2018/ }));
+      const selected = screen.getByRole('option', { name: '2018' });
+      expect(selected).toHaveAttribute('aria-selected', 'true');
+      expect(selected).toHaveFocus();
+    });
+
+    it('BUG-063: opens on the current year when no date is selected', async () => {
+      const { user } = renderWithProviders(<DatePicker label="تاريخ الميلاد" />, {
+        locale: 'en',
+      });
+      await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
+      await user.click(screen.getByRole('button', { name: /Select year: 2026/ }));
+      expect(screen.getByRole('option', { name: '2026' })).toHaveFocus();
+    });
+
+    it('BUG-063: the year range is anchored on today, so it does not drift with the visible year', async () => {
+      const { user } = renderWithProviders(
+        <DatePicker label="تاريخ الميلاد" value={new Date(2026, 6, 8)} />,
+        { locale: 'en' }
+      );
+      await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
+      await user.click(screen.getByRole('button', { name: /Select year: 2026/ }));
+      await user.click(screen.getByRole('option', { name: '1926' }));
+      await user.click(screen.getByRole('button', { name: /Select year: 1926/ }));
+      const years = screen.getAllByRole('option').map((option) => Number(option.textContent));
+      expect(years[0]).toBe(1926);
+      expect(years.at(-1)).toBe(2036);
+    });
+
+    it('BUG-063: minDate/maxDate bound the year list', async () => {
+      const { user } = renderWithProviders(
+        <DatePicker
+          label="تاريخ الحصول على المؤهل"
+          minDate={new Date(1990, 0, 1)}
+          maxDate={new Date(2026, 6, 8)}
+        />,
+        { locale: 'en' }
+      );
+      await user.click(screen.getByRole('button', { name: /تاريخ الحصول على المؤهل/ }));
+      await user.click(screen.getByRole('button', { name: /Select year: 2026/ }));
+      const years = screen.getAllByRole('option').map((option) => Number(option.textContent));
+      expect(years[0]).toBe(1990);
+      expect(years.at(-1)).toBe(2026);
+    });
+
+    it('BUG-063: the year list stays a listbox of real options in a Hijri calendar too', async () => {
+      const { user } = renderWithProviders(
+        <DatePicker label="تاريخ الميلاد" value={new Date(2024, 0, 1)} calendar="hijri" />,
+        { locale: 'en' }
+      );
+      await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
+      await user.click(screen.getByRole('button', { name: /Select year: 1445/ }));
+      expect(screen.getByRole('option', { name: '1445' })).toHaveFocus();
+    });
+
+    it('BUG-063: the day grid is its own stacking context, so no day paints over the year list', () => {
+      // jsdom does not paint; this guards the CSS rule. The day buttons carry
+      // `z-index: 1` (above the range band) and come after the year menu in
+      // the DOM, so without the grid's own stacking context they painted
+      // through the menu at the same z-index.
+      const css = readFileSync(join(HERE, 'DatePicker.module.css'), 'utf8');
+      expect(css).toMatch(/\.grid\s*\{[^}]*isolation:\s*isolate;/);
     });
   });
 });
