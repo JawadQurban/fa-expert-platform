@@ -107,6 +107,8 @@ export function RequestDetailsPanel({
             : domain.labelAr,
     },
     { term: fields.brochure, value: form.attachmentName ?? null },
+    // UAT `BUG-079` — forms 2–3 may describe the request instead.
+    { term: fields.requestDescription, value: form.requestDescription ?? null },
     { term: fields.notes, value: form.notes ?? null },
   ];
 

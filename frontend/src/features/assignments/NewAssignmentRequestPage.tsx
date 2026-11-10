@@ -20,6 +20,7 @@ import type { AssignmentRequestSummaryDto } from './assignment.types';
 import {
   BROCHURE_FORMATS,
   CENTRE_REQUEST_TYPES,
+  acceptsDescriptionForBrochure,
   CONSULTATION_TYPES,
   LANGUAGES,
   MAX_LISTED_DAYS,
@@ -130,7 +131,9 @@ function fieldId(code: CentreRequestValidationCode): string {
       ? 'dates-required'
       : code === 'duplicate-nominee'
         ? 'nominees-exceed-headcount'
-        : code;
+        : code === 'brochure-or-description-required'
+          ? 'attachment-required'
+          : code;
   return `eh-field-assignment-${target}`;
 }
 
@@ -301,6 +304,8 @@ export default function NewAssignmentRequestPage() {
   };
 
   const programLike = requestType !== '' && isProgramLike(requestType);
+  /** UAT `BUG-079` — forms 2–3: the brochure OR a written description. */
+  const describable = requestType !== '' && acceptsDescriptionForBrochure(requestType);
   const consultation = form === 'consultation';
   const withClient = requestType !== '' && hasClientField(requestType);
   const digits = numberFormatter(locale);
@@ -371,6 +376,8 @@ export default function NewAssignmentRequestPage() {
     specializationDomain: values.specializationDomain,
     attachmentId: brochure?.attachmentId ?? null,
     attachmentName: brochure?.fileName ?? null,
+    // Only the types that accept it send it; a type switch leaves no stray text.
+    requestDescription: describable ? values.requestDescription : undefined,
     notes: values.notes,
   });
 
@@ -480,6 +487,8 @@ export default function NewAssignmentRequestPage() {
 
   const errorFor = (code: CentreRequestValidationCode) =>
     issues.includes(code) ? copy.errors[code] : undefined;
+  const attachmentError =
+    errorFor('attachment-required') ?? errorFor('brochure-or-description-required');
 
   const dateField = (key: 'dateFrom' | 'dateTo', label: string) => (
     // Both date codes land on the first date; the second has no target of its own.
@@ -876,22 +885,38 @@ export default function NewAssignmentRequestPage() {
                 </>
               )}
 
-              {/* «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — mandatory. */}
+              {/* «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — mandatory;
+                  on forms 2–3 a written «وصف الطلب» is enough instead (BUG-079). */}
               <div id={fieldId('attachment-required')} className={styles.stack}>
-                <FileUploader
-                  label={attachmentLabel}
-                  hint={copy.upload.hint}
-                  accept={BROCHURE_FORMATS.map((format) => `.${format}`).join(',')}
-                  requiredField={fastPlan?.hasProspectus !== true}
-                  files={brochureFile == null ? [] : [brochureFile]}
-                  onFilesSelected={selectBrochure}
-                  onRemove={removeBrochure}
-                  browseLabel={copy.upload.browseLabel}
-                  removeLabel={copy.upload.removeLabel}
-                />
-                {errorFor('attachment-required') != null && (
+                {describable && (
+                  <p className={styles.limitNote}>
+                    <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                    {copy.briefOrDescriptionHint}
+                  </p>
+                )}
+                <div className={describable ? styles.grid2 : styles.stack}>
+                  <FileUploader
+                    label={attachmentLabel}
+                    hint={copy.upload.hint}
+                    accept={BROCHURE_FORMATS.map((format) => `.${format}`).join(',')}
+                    requiredField={fastPlan?.hasProspectus !== true && !describable}
+                    files={brochureFile == null ? [] : [brochureFile]}
+                    onFilesSelected={selectBrochure}
+                    onRemove={removeBrochure}
+                    browseLabel={copy.upload.browseLabel}
+                    removeLabel={copy.upload.removeLabel}
+                  />
+                  {describable && (
+                    <Textarea
+                      label={copy.fields.requestDescription}
+                      value={values.requestDescription ?? ''}
+                      onChange={(event) => set('requestDescription', event.target.value)}
+                    />
+                  )}
+                </div>
+                {attachmentError != null && (
                   <Alert tone="error" surface="tinted" role="alert">
-                    {errorFor('attachment-required')}
+                    {attachmentError}
                   </Alert>
                 )}
               </div>
@@ -903,6 +928,9 @@ export default function NewAssignmentRequestPage() {
                 <div id={fieldId('domain-required')}>
                   <Select
                     label={copy.fields.specializationDomain}
+                    /* UAT `BUG-078` — ~150 values: typing narrows the list. */
+                    searchable
+                    noOptionsText={copy.domainNoMatches}
                     options={SPECIALIZATION_DOMAIN_OPTIONS.map((option) => ({
                       value: option.value,
                       label: locale === 'en' ? option.labelEn : option.labelAr,

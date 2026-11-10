@@ -124,6 +124,14 @@ export interface CandidatePriceDto {
   readonly agreementReference: string;
 }
 
+/**
+ * UAT `BUG-074` — how this person's last offer on THIS request ended, when it
+ * ended unaccepted: they declined it (`rejected`) or nobody answered in time
+ * (`expired`). Served by the API from the offers; absent/null when they were
+ * never offered this request.
+ */
+export type CandidatePreviousOffer = 'rejected' | 'expired';
+
 /** A ranked, non-excluded candidate. */
 export interface MatchCandidateDto {
   readonly trainerId: string;
@@ -135,6 +143,8 @@ export interface MatchCandidateDto {
   /** Sum of `weighted`, server-computed. The UI ranks by it, never on it. */
   readonly totalScore: number;
   readonly price: CandidatePriceDto;
+  /** UAT `BUG-074` — said beside the name. */
+  readonly previousOffer?: CandidatePreviousOffer | null;
 }
 
 /**
@@ -147,6 +157,8 @@ export interface ExcludedCandidateDto {
   readonly name: string;
   /** F1/AC-2 — every exclusionary criterion this candidate failed. */
   readonly reasons: readonly MatchExclusionReason[];
+  /** UAT `BUG-074` — said beside the name. */
+  readonly previousOffer?: CandidatePreviousOffer | null;
 }
 
 /**

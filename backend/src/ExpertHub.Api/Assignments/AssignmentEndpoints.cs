@@ -65,12 +65,18 @@ internal sealed record WeightedScoreWire(
 internal sealed record CandidatePriceWire(
     decimal? InClass, decimal? Online, string Currency, string AgreementReference);
 
+/// <remarks><c>PreviousOffer</c> — UAT `BUG-074`: how this person's last offer
+/// on THIS request ended, when it ended unaccepted — <c>rejected</c> (they
+/// declined) or <c>expired</c> (nobody answered in time) — so the page says so
+/// beside their name. Null when they were never offered this request.</remarks>
 internal sealed record MatchCandidateWire(
     string TrainerId, string Name, string Classification, decimal? EvaluationOverall,
-    IReadOnlyList<WeightedScoreWire> Scores, decimal TotalScore, CandidatePriceWire Price);
+    IReadOnlyList<WeightedScoreWire> Scores, decimal TotalScore, CandidatePriceWire Price,
+    string? PreviousOffer = null);
 
+/// <remarks><c>PreviousOffer</c> — as on <see cref="MatchCandidateWire"/>.</remarks>
 internal sealed record ExcludedCandidateWire(
-    string TrainerId, string Name, IReadOnlyList<string> Reasons);
+    string TrainerId, string Name, IReadOnlyList<string> Reasons, string? PreviousOffer = null);
 
 internal sealed record MatchingModelWire(
     string Version, IReadOnlyDictionary<string, decimal> Weights, LocalizedTextWire? TieBreakNote);
@@ -130,7 +136,11 @@ internal sealed record CreateRequestInputWire(
     // programme. Set, the plan's operational fields come from FAST
     // (`FastPlanSelection`), and the trainer is later assigned to it (B-07).
     string? FastPlanId = null,
-    string? FastProgramId = null);
+    string? FastProgramId = null,
+    // UAT `BUG-079` — «وصف الطلب»: on «برنامج تدريبي خاص» / «ورشة عمل» a
+    // written description is enough in place of the brochure. Stored with the
+    // rest of the form in `FORM_VALUES` (JSON), so no column is needed.
+    string? RequestDescription = null);
 
 internal sealed record SendPoolInputWire(IReadOnlyList<string>? TrainerIds);
 
@@ -273,7 +283,14 @@ public static class AssignmentEndpoints
                     ? null
                     : await FastPlanSelection.ProspectusAsync(
                         fast, input.FastProgramId, actor.UserId, db, documents, scanner, ct));
-            if (brochure is null)
+            // UAT `BUG-079` — on the types that allow it, a description with no
+            // document at all is enough. A document that was named but is not
+            // stored is still refused: that is a broken upload, not a choice.
+            var describedInstead = brochure is null
+                && CentreRequestMatrix.AcceptsDescriptionForBrochure(rule)
+                && string.IsNullOrWhiteSpace(input.AttachmentId)
+                && !string.IsNullOrWhiteSpace(input.RequestDescription);
+            if (brochure is null && !describedInstead)
             {
                 return Results.Problem(
                     statusCode: 400,
@@ -283,11 +300,14 @@ public static class AssignmentEndpoints
             // UAT `BUG-042` — the stored form names the document by ID even when
             // it is FAST's prospectus copied in here: the offer serves the file
             // from that id, and a form carrying only the name had nothing to show.
-            input = input with
+            if (brochure is not null)
             {
-                AttachmentId = brochure.AttachmentId.ToString(),
-                AttachmentName = brochure.FileName,
-            };
+                input = input with
+                {
+                    AttachmentId = brochure.AttachmentId.ToString(),
+                    AttachmentName = brochure.FileName,
+                };
+            }
             var headcount = input.RequiredHeadcount ?? 1;
             if (headcount < 1)
             {
@@ -780,6 +800,7 @@ public static class AssignmentEndpoints
 
         var names = await TrainerNamesAsync(db, ct);
         var prices = await PricesAsync(db, ct);
+        var previous = await PreviousOffersAsync(db, request.RequestId, ct);
         return Results.Ok(new MatchingRunWire(
             new MatchingModelWire(
                 model.Version,
@@ -787,11 +808,12 @@ public static class AssignmentEndpoints
                 model.TieBreakNoteAr is null
                     ? null
                     : new LocalizedTextWire(model.TieBreakNoteAr, model.TieBreakNoteEn ?? model.TieBreakNoteAr)),
-            [.. result.Ranked.Select(r => CandidateWire(r, names, prices))],
+            [.. result.Ranked.Select(r => CandidateWire(r, names, prices, previous))],
             [.. result.Excluded.Select(e => new ExcludedCandidateWire(
                 e.TrainerId.ToString(),
                 names.GetValueOrDefault(e.TrainerId, string.Empty),
-                e.Reasons))],
+                e.Reasons,
+                previous.GetValueOrDefault(e.TrainerId)))],
             run.RequiredPoolSize));
     }
 
@@ -831,19 +853,21 @@ public static class AssignmentEndpoints
             select new { profile.TrainerId, user.FullNameEn })
             .ToDictionaryAsync(x => x.TrainerId, x => x.FullNameEn, ct);
         var prices = await PricesAsync(db, ct);
+        var previous = await PreviousOffersAsync(db, request.RequestId, ct);
         // UAT `BUG-039` — every word of the query, in either name, whatever
         // letter forms were typed: «احمد العتيبي» finds «أحمد بن سعد العتيبي».
         bool Hit(Guid trainerId) => MatchText.NameMatches(
             query, names.GetValueOrDefault(trainerId), englishNames.GetValueOrDefault(trainerId));
         return Results.Ok(new ManualSearchWire(
-            [.. result.Ranked.Where(r => Hit(r.TrainerId)).Select(r => CandidateWire(r, names, prices))],
+            [.. result.Ranked.Where(r => Hit(r.TrainerId)).Select(r => CandidateWire(r, names, prices, previous))],
             [.. candidates.Where(c => Hit(c.TrainerId))
                 .Select(c => (c.TrainerId, Reasons: RulesFailedBy(c, context, weights)))
                 .Where(c => c.Reasons.Count > 0)
                 .Select(c => new ExcludedCandidateWire(
                     c.TrainerId.ToString(),
                     names.GetValueOrDefault(c.TrainerId, string.Empty),
-                    c.Reasons))]));
+                    c.Reasons,
+                    previous.GetValueOrDefault(c.TrainerId)))]));
     }
 
     private static async Task<IResult> SendPoolAsync(
@@ -1364,7 +1388,8 @@ public static class AssignmentEndpoints
     private static MatchCandidateWire CandidateWire(
         RankedCandidate ranked,
         Dictionary<Guid, string> names,
-        Dictionary<Guid, CandidatePriceWire> prices) =>
+        Dictionary<Guid, CandidatePriceWire> prices,
+        Dictionary<Guid, string> previous) =>
         new(
             ranked.TrainerId.ToString(),
             names.GetValueOrDefault(ranked.TrainerId, string.Empty),
@@ -1377,7 +1402,34 @@ public static class AssignmentEndpoints
             // so the figures are null and only the SOURCE is named. A
             // fabricated price is the one number nobody should invent.
             prices.GetValueOrDefault(
-                ranked.TrainerId, new CandidatePriceWire(null, null, "SAR", string.Empty)));
+                ranked.TrainerId, new CandidatePriceWire(null, null, "SAR", string.Empty)),
+            previous.GetValueOrDefault(ranked.TrainerId));
+
+    /// <summary>
+    /// UAT `BUG-074` — who was already offered THIS request (any of its slots)
+    /// and did not take it: <c>rejected</c> or <c>expired</c>, from their most
+    /// recent such offer. Read from the offers themselves, so the page states
+    /// it beside the name instead of only in the slot history at the foot.
+    /// </summary>
+    private static async Task<Dictionary<Guid, string>> PreviousOffersAsync(
+        ExpertHubDbContext db, Guid requestId, CancellationToken ct)
+    {
+        var rows = await (
+            from offer in db.AssignmentOffers
+            join slot in db.AssignmentSlots on offer.SlotId equals slot.SlotId
+            where slot.RequestId == requestId
+                && (offer.Status == OfferStatuses.Rejected || offer.Status == OfferStatuses.Expired)
+            select new { offer.TrainerId, offer.Status, offer.SentAt })
+            .AsNoTracking()
+            .ToListAsync(ct);
+        return rows
+            .GroupBy(r => r.TrainerId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(r => r.SentAt).First().Status == OfferStatuses.Rejected
+                    ? "rejected"
+                    : "expired");
+    }
 
     /// <summary>The request's (or one slot's) most recent pool — a re-routed
     /// slot keeps every earlier cycle's pool as history.</summary>

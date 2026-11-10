@@ -181,7 +181,15 @@ describe('EH-INT-09d — Re-routing After Offer Rejection (J-19)', () => {
     expect(screen.getByText(content.historyNote)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: content.runEngine }));
     await screen.findByText(/نسخة مبدئية/);
-    expect(screen.getAllByText(content.returningCandidate).length).toBeGreaterThan(0);
+    // UAT `BUG-074` — the flag says how their offer on this request ended,
+    // beside the name: the seed has two who declined and one who let it lapse.
+    expect(screen.getAllByText('سبق ترشيحه — رفض العرض')).toHaveLength(2);
+    expect(screen.getAllByText('سبق ترشيحه — انتهاء المدة دون رد')).toHaveLength(1);
+    const lapsed = screen
+      .getAllByRole('listitem')
+      .find((row) => within(row).queryByText(content.previousOffer.expired) != null);
+    expect(lapsed).toBeDefined();
+    expect(within(lapsed as HTMLElement).getAllByText('أ. ريم القحطاني').length).toBeGreaterThan(0);
   });
 
   it('J-19/F2/AC-3: the same exclusion rules still apply', async () => {

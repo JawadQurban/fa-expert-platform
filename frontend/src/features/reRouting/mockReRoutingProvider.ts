@@ -8,6 +8,7 @@ import {
   type MatchingModelDto,
   type PoolDecisionInput,
   type PoolMemberDto,
+  type CandidatePreviousOffer,
   type SendPoolInput,
   type WeightedCriterionScore,
 } from '../assignments/matching.types';
@@ -293,6 +294,21 @@ export function createMockReRoutingProvider(
   let offers: readonly PreviousOfferDto[] = SEEDED_OFFERS;
   let sequence = 0;
 
+  /**
+   * UAT `BUG-074` — the API's `previousOffer`: how this person's latest
+   * offer on the request ended, when it ended declined or unanswered.
+   */
+  const previousOfferOf = (trainerId: string): CandidatePreviousOffer | null => {
+    const last = [...offers]
+      .filter(
+        (offer) =>
+          offer.trainerId === trainerId &&
+          (offer.outcome === 'rejected' || offer.outcome === 'expired')
+      )
+      .sort((a, b) => b.sentAt.localeCompare(a.sentAt))[0];
+    return last == null ? null : last.outcome === 'rejected' ? 'rejected' : 'expired';
+  };
+
   const latest = () => cycles[cycles.length - 1];
   const withLatest = (patch: Partial<SlotCycleEntryDto>) => {
     cycles = [...cycles.slice(0, -1), { ...latest(), ...patch }];
@@ -380,9 +396,14 @@ export function createMockReRoutingProvider(
         // today. `offers` is not consulted here, and there is nothing in
         // `MatchExclusionReason` that could express "refused before" if it were.
         if (seed.exclusions.length > 0) {
-          excluded.push({ trainerId: seed.trainerId, name: seed.name, reasons: seed.exclusions });
+          excluded.push({
+            trainerId: seed.trainerId,
+            name: seed.name,
+            reasons: seed.exclusions,
+            previousOffer: previousOfferOf(seed.trainerId),
+          });
         } else {
-          ranked.push(toCandidate(seed));
+          ranked.push({ ...toCandidate(seed), previousOffer: previousOfferOf(seed.trainerId) });
         }
       }
       ranked.sort((a, b) => b.totalScore - a.totalScore);
@@ -407,7 +428,7 @@ export function createMockReRoutingProvider(
       const term = query.trim();
       const items = MOCK_SEEDS.filter(
         (seed) => seed.exclusions.length === 0 && (term === '' || seed.name.includes(term))
-      ).map(toCandidate);
+      ).map((seed) => ({ ...toCandidate(seed), previousOffer: previousOfferOf(seed.trainerId) }));
       return { ok: true, value: items };
     },
 
