@@ -17,6 +17,7 @@ import type { MockHomeProviderOptions } from './mockHomeProvider';
 import { getHomeContent } from './home.content';
 import type { PortalHomeDto } from './home.types';
 import { getEngagementsContent } from '../engagements/engagements.content';
+import { formatNumber } from '../../shared/formatting';
 
 const content = getHomeContent('ar');
 const NAME = MOCK_HOME.displayName;
@@ -66,6 +67,30 @@ describe('EH-TP-01 — Portal Home', () => {
     for (const label of Object.values(content.metrics)) {
       expect(within(stats).getByText(label)).toBeInTheDocument();
     }
+  });
+
+  it('BUG-057: one card per delivered service, each with its server count — a zero included', async () => {
+    injectProvider({
+      seed: {
+        ...MOCK_HOME,
+        services: { programs: 7, consultations: 2, contentDevelopment: 4, questionWriting: 0 },
+      },
+    });
+    await renderHome();
+
+    const services = await screen.findByRole('list', { name: content.services.heading });
+    const cards = within(services).getAllByRole('listitem');
+    expect(cards).toHaveLength(4);
+    const expected: readonly [string, number][] = [
+      [content.services.programs, 7],
+      [content.services.consultations, 2],
+      [content.services.contentDevelopment, 4],
+      [content.services.questionWriting, 0],
+    ];
+    expected.forEach(([label, value], index) => {
+      expect(within(cards[index]).getByText(label)).toBeInTheDocument();
+      expect(within(cards[index]).getByText(formatNumber(value, 'ar'))).toBeInTheDocument();
+    });
   });
 
   it('shows the calculated overall rating (P-06)', async () => {

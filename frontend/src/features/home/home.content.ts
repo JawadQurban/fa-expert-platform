@@ -20,7 +20,14 @@ export interface HomeContent {
     readonly total: string;
     readonly inProgress: string;
     readonly approved: string;
+  };
+  /** BUG-057 (J-27) — one card per service the trainer delivers. */
+  readonly services: {
+    readonly heading: string;
     readonly programs: string;
+    readonly consultations: string;
+    readonly contentDevelopment: string;
+    readonly questionWriting: string;
   };
   readonly rating: {
     readonly heading: string;
@@ -150,7 +157,13 @@ const ar: HomeContent = {
     total: 'إجمالي الطلبات',
     inProgress: 'الطلبات قيد المعالجة',
     approved: 'الطلبات المعتمدة',
+  },
+  services: {
+    heading: 'خدماتي مع الأكاديمية',
     programs: 'البرامج',
+    consultations: 'الاستشارات',
+    contentDevelopment: 'تطوير المحتوى',
+    questionWriting: 'تطوير الأسئلة',
   },
   rating: {
     heading: 'تقييمي العام',
@@ -266,7 +279,13 @@ const en: HomeContent = {
     total: 'Total applications',
     inProgress: 'Applications in progress',
     approved: 'Approved applications',
+  },
+  services: {
+    heading: 'My services with the Academy',
     programs: 'Programs',
+    consultations: 'Consultations',
+    contentDevelopment: 'Content development',
+    questionWriting: 'Question development',
   },
   rating: {
     heading: 'My overall rating',

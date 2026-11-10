@@ -47,6 +47,7 @@ export interface PortalHomeDto {
    */
   readonly classification: TrainerClassification | null;
   readonly applications: HomeApplicationsSummary;
+  /** Same figure as `services.programs`; kept for the older single card. */
   readonly programsCount: number;
   /** Calculated overall; `null` unless `ratingState === 'calculated'`. */
   readonly overallRating: number | null;
@@ -65,6 +66,24 @@ export interface PortalHomeDto {
    * never assembles it. Absent from an older API, which the page reads as none.
    */
   readonly todos?: readonly HomeTodoDto[];
+  /**
+   * BUG-057 (J-27) — one count per service the trainer delivers for the
+   * Academy, read server-side (`HomeServiceCountsWire`); the page never
+   * computes one. A service with nothing delivered is a real `0`.
+   */
+  readonly services: HomeServiceCounts;
+}
+
+/**
+ * Delivered work per service. `programs` = the Academy's delivered-programme
+ * record plus live trainer engagements not yet in it; the other three = live
+ * engagements of that service (withdrawn and cancelled ones excluded).
+ */
+export interface HomeServiceCounts {
+  readonly programs: number;
+  readonly consultations: number;
+  readonly contentDevelopment: number;
+  readonly questionWriting: number;
 }
 
 /** The kinds of item on the home to-do list, in the order the API sends them. */

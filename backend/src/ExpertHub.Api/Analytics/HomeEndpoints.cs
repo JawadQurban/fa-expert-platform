@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ExpertHub.Api.Applications;
 using ExpertHub.Api.Auth;
 using ExpertHub.Api.Interviews;
@@ -18,8 +19,8 @@ namespace ExpertHub.Api.Analytics;
  * ownership guarantee the rest of `/me/*` holds (`P-190`).
  *
  * `BR-0904` — no stored source. Nothing here is a persisted metric: the
- * application counts are read from CAP-01, the programme count from CAP-04's
- * record, the consent flag from the profile. The ONE persisted number is the
+ * application counts are read from CAP-01, the per-service counts from CAP-04's
+ * record and CAP-05's engagements (BUG-057), the consent flag from the profile. The ONE persisted number is the
  * calculated rating, and it is persisted because MTM calculated it (`02D`,
  * `P-06`) — the platform still does not compute it.
  *
@@ -49,7 +50,31 @@ internal sealed record PortalHomeWire(
     bool HasActivity,
     HomeInterviewWire? UpcomingInterview = null,
     // «بانتظارك» (`TR-Home-v2`, P-395) — what the caller owes a move on.
-    IReadOnlyList<HomeTodoWire>? Todos = null);
+    IReadOnlyList<HomeTodoWire>? Todos = null,
+    // BUG-057 (J-27) — one count per service the trainer delivers.
+    HomeServiceCountsWire? Services = null);
+
+/// <summary>
+/// BUG-057 (J-27) — what the trainer has delivered for the Academy, one count
+/// per service (`ApplicationServices`, the speaker excepted: a speaker is a
+/// record type, not a service delivered through an engagement).
+/// </summary>
+/// <remarks>
+/// <para><c>Programs</c> — the Academy's delivered-programme record
+/// (`TRAINER_RECORD`, copied from FAST's closed plans, B-14) plus every live
+/// <c>trainer</c>-service engagement whose FAST plan that record does not
+/// already hold, so one programme is never counted twice.</para>
+/// <para><c>Consultations</c>, <c>ContentDevelopment</c>, <c>QuestionWriting</c> —
+/// live engagements (`ENGAGEMENT`) on an assignment request of service
+/// <c>consultant</c>, <c>content-developer</c> and <c>question-writer</c>.</para>
+/// <para>«Live» = every engagement except the two stored end states that mean it
+/// was not delivered: <c>withdrawn</c> and <c>cancelled</c>.</para>
+/// </remarks>
+internal sealed record HomeServiceCountsWire(
+    int Programs, int Consultations, int ContentDevelopment, int QuestionWriting)
+{
+    public static readonly HomeServiceCountsWire None = new(0, 0, 0, 0);
+}
 
 /// <summary>The caller's next confirmed interview (BUG-028), or a reschedule
 /// they asked for and are waiting on — read from J-06's record, own scope.</summary>
@@ -141,9 +166,12 @@ public static class HomeEndpoints
                     (IReadOnlyList<(string Program, decimal Score)>)[])
                 : await TrainerProfileService.RatingsAsync(db, profile.TrainerId, ct);
 
-            var programsCount = profile is null
-                ? 0
-                : await db.TrainerRecords.CountAsync(r => r.TrainerId == profile.TrainerId, ct);
+            var services = profile is null
+                ? HomeServiceCountsWire.None
+                : await ServiceCountsAsync(db, profile.TrainerId, ct);
+            var programsCount = services.Programs;
+            var delivered = services.Programs + services.Consultations
+                + services.ContentDevelopment + services.QuestionWriting;
 
             /*
              * ⚠️ The classification follows the ROLE, on the owner's ruling of
@@ -190,15 +218,82 @@ public static class HomeEndpoints
                 // «مدرب جديد بلا أي نشاط» — the empty state is a fact about
                 // the person, decided here so the page never guesses.
                 HasActivity: applications.Count > 0
-                    || programsCount > 0
+                    || delivered > 0
                     || notifications.Count > 0
                     || todos.Count > 0,
                 UpcomingInterview: upcomingInterview,
-                Todos: todos));
+                Todos: todos,
+                Services: services));
         }).RequireAuthorization().WithName("PortalHome");
 
         return v1;
     }
+
+    /// <summary>
+    /// BUG-057 — one count per service the trainer delivers; the definition of
+    /// each is on <see cref="HomeServiceCountsWire"/>.
+    /// </summary>
+    private static async Task<HomeServiceCountsWire> ServiceCountsAsync(
+        ExpertHubDbContext db, Guid trainerId, CancellationToken ct)
+    {
+        var engagements = await (
+            from engagement in db.Engagements
+            join slot in db.AssignmentSlots on engagement.SlotId equals slot.SlotId
+            join request in db.AssignmentRequests on slot.RequestId equals request.RequestId
+            where engagement.TrainerId == trainerId
+                && engagement.Status != EngagementStatuses.Withdrawn
+                && engagement.Status != EngagementStatuses.Cancelled
+            select new { request.ServiceType, request.FormValues })
+            .AsNoTracking()
+            .ToListAsync(ct);
+        var records = await db.TrainerRecords.AsNoTracking()
+            .Where(r => r.TrainerId == trainerId)
+            .Select(r => r.FastPlanId)
+            .ToListAsync(ct);
+        var recordedPlans = records
+            .Select(NormalisedPlan)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        int Count(string service) => engagements.Count(e => e.ServiceType == service);
+
+        // A programme engagement whose FAST plan already closed into the
+        // record is that record's row, not a second programme.
+        var programmesNotYetRecorded = engagements.Count(e =>
+            e.ServiceType == ApplicationServices.Trainer
+            && !(NormalisedPlan(FastPlanOf(e.FormValues)) is { } plan && recordedPlans.Contains(plan)));
+
+        return new HomeServiceCountsWire(
+            records.Count + programmesNotYetRecorded,
+            Count(ApplicationServices.Consultant),
+            Count(ApplicationServices.ContentDeveloper),
+            Count(ApplicationServices.QuestionWriter));
+    }
+
+    /// <summary>The FAST plan a request was linked to (RUN-030), from its form.</summary>
+    private static string? FastPlanOf(string formValues)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(formValues);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("fastPlanId", out var plan)
+                && plan.ValueKind == JsonValueKind.String
+                    ? plan.GetString()
+                    : null;
+        }
+        catch (JsonException)
+        {
+            // A form we cannot read links no plan; the engagement still counts.
+            return null;
+        }
+    }
+
+    /// <summary>A plan id in one spelling, so a GUID in either case matches.</summary>
+    private static string? NormalisedPlan(string? plan) =>
+        string.IsNullOrWhiteSpace(plan) ? null
+        : Guid.TryParse(plan, out var id) ? id.ToString("D")
+        : plan.Trim();
 
     /// <summary>
     /// The caller's interview that is still ahead of them, in whichever J-06
