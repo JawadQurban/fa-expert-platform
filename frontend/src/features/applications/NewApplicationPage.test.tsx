@@ -1077,6 +1077,44 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByText('degree.pdf')).toBeInTheDocument();
   }, 40000);
 
+  it('BUG-065: a qualification added after reopening a draft takes its own certificate', async () => {
+    /*
+      The page numbered new entries from 1 on every load, so after a reload
+      «+ إضافة مؤهل» handed out `education-n1` again — the id the saved second
+      qualification already owns. The new qualification then shared that
+      entry's certificate slot and refused its own file: «الحد الأقصى لعدد
+      الملفات هو 1».
+    */
+    setApplicationsServiceForTesting(
+      createMockApplicationsProvider({ latencyMs: 0, seed: DECIDED_ONLY, draftSeed: null })
+    );
+    const first = await renderPage();
+    await selectService(first.user, 'مدرب');
+    await next(first.user);
+    await walkTo(first.user, first.container, QUALIFICATIONS);
+    await fillQualification(first.user, first.container, 'education-1', 'degree-1.pdf');
+    await first.user.click(screen.getByRole('button', { name: '+ إضافة مؤهل' }));
+    await fillQualification(first.user, first.container, 'education-n1', 'degree-2.pdf');
+    await first.user.click(screen.getByRole('button', { name: content.actions.saveDraft }));
+    await screen.findByText(new RegExp(content.draft.savedPrefix));
+    first.unmount();
+
+    const second = await renderPage();
+    await next(second.user);
+    await stepHeading('المعلومات الأساسية');
+    await next(second.user);
+    await stepHeading(QUALIFICATIONS);
+    await second.user.click(screen.getByRole('button', { name: '+ إضافة مؤهل' }));
+    const third = screen.getByRole('group', { name: 'المؤهل 3' });
+    // Its own, empty slot — not the second qualification's file…
+    expect(within(third).queryByText('degree-2.pdf')).not.toBeInTheDocument();
+    const input = third.querySelector<HTMLInputElement>('input[type="file"]');
+    await second.user.upload(input!, pdf('degree-3.pdf'));
+    // …and the upload is accepted, not refused at the one-file limit.
+    expect(await within(third).findByText('degree-3.pdf')).toBeInTheDocument();
+    expect(screen.queryByText(content.validation.fileCount(1))).not.toBeInTheDocument();
+  }, 60000);
+
   it('opens the first entry with an error; an error in a folded entry links to its «تعديل»', async () => {
     // P-395 (J-Education): one entry open at a time, no error out of reach.
     const { user, container } = await renderFresh();
