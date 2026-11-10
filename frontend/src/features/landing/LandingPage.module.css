@@ -1,317 +1,352 @@
-/* Expert Hub landing (EH-PUB-01) — "منصة الخبراء" composition. Token-only,
-   logical properties (DC-04/DC-23): no hardcoded colors/spacing; every value is
-   a --fads token. Layout only — all components are approved Design System. */
+/* Expert Hub landing (EH-PUB-01) — v2 redesign composition (PUB-Landing-v2).
+   Token-only, logical properties (DC-04/DC-23). The brand surface and the
+   on-brand text use the primary ref tokens until FADS has semantic
+   brand-surface tokens (redesign gap G1); radii above 16px use radius-lg (G14);
+   the hero card's deep shadow uses the card shadow (G17). */
 
-/* ── shared ─────────────────────────────────────────────────────────────── */
+/* ── page ───────────────────────────────────────────────────────────────── */
+
+.page {
+  background-color: var(--fads-sys-color-background-subtle);
+  padding-block: var(--fads-ref-space-7) var(--fads-ref-space-9);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-7);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+}
 
 .sectionIntro {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--fads-sys-space-stack-sm);
-  margin-block-end: var(--fads-sys-space-stack-lg);
+}
+
+.sectionBody {
   max-inline-size: var(--fads-sys-container-prose);
 }
 
-.sectionIntroCenter {
-  margin-inline: auto;
+/* Eyebrow with its short leading bar (`.v2-ldeyebrow`). */
+.eyebrow {
+  display: inline-flex;
   align-items: center;
-  text-align: center;
+  gap: var(--fads-sys-space-inline-sm);
+  color: var(--fads-ref-primary-600);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
 }
 
-/* Decorative image placeholder (TODO(image) — see LandingPage.tsx). */
-/* Real repo photographs — object-fit cover inside a rounded, token-radius frame.
-   Framed (hairline + card shadow) so a photograph reads as an intentional media
-   panel rather than a bitmap dropped on the page — visual only, no layout or
-   content change. */
-.sectionImage {
+.eyebrow::before {
+  content: '';
+  inline-size: var(--fads-ref-space-5);
+  block-size: var(--fads-sys-border-width-thick);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: currentColor;
+}
+
+.eyebrowOnBrand {
+  color: var(--fads-ref-primary-200);
+}
+
+/* ── HERO ── rounded brand panel, text start / invitation card end ──────── */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+  gap: var(--fads-ref-space-8);
+  align-items: center;
+  padding: var(--fads-ref-space-9);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-sys-space-stack-md);
+}
+
+/* Two classes so the on-brand tint beats Typography's base colour. */
+.hero .heroLead {
+  max-inline-size: var(--fads-sys-container-prose);
+  color: var(--fads-ref-primary-100);
+}
+
+.heroCard {
+  overflow: hidden;
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-card-bg);
+  color: var(--fads-sys-card-text);
+  box-shadow: var(--fads-sys-card-shadow);
+}
+
+.heroImage {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+}
+
+.heroCardBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-6);
+}
+
+/* ── switchers + panels ─────────────────────────────────────────────────── */
+
+.switcher {
+  align-self: flex-start;
+  max-inline-size: 100%;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-6);
+}
+
+.panelHeading {
+  margin: 0;
+}
+
+.panelText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-4);
+}
+
+.mediaPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+  gap: var(--fads-ref-space-7);
+  align-items: center;
+}
+
+.mediaImage {
   display: block;
   inline-size: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--fads-sys-radius-lg);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-card-border-stroke);
-  box-shadow: var(--fads-sys-card-shadow);
 }
 
-.bannerImage {
-  display: block;
+/* Ticked statements (`.v2-ldlist`): each a ruled, subtle-ground row. */
+.tickList {
+  display: grid;
+  gap: var(--fads-ref-space-3);
   inline-size: 100%;
-  aspect-ratio: 16 / 6;
-  object-fit: cover;
-  border-radius: var(--fads-sys-radius-lg);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-card-border-stroke);
-  box-shadow: var(--fads-sys-card-shadow);
-  margin-block-end: var(--fads-sys-space-stack-lg);
-}
-
-/* ── HERO ── branded pattern background over the token tint (marketing theme,
-   tokens only). */
-
-.hero {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--fads-ref-primary-25);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-.heroContent {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--fads-sys-space-stack-md);
-  max-inline-size: var(--fads-sys-container-prose);
-}
-
-.heroLead {
-  max-inline-size: var(--fads-sys-container-prose);
-}
-
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-md);
-  margin-block-start: var(--fads-sys-space-stack-sm);
-}
-
-/* ── ABOUT (segmented) ──────────────────────────────────────────────────── */
-
-.switcherRow {
-  display: flex;
-  justify-content: center;
-  margin-block-end: var(--fads-sys-space-stack-lg);
-}
-
-.aboutCard {
-  display: block;
-}
-
-.aboutPanel {
-  display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
-  gap: var(--fads-sys-space-stack-lg);
-  align-items: center;
-}
-
-.aboutText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-}
-
-.panelHeading {
-  margin-block-end: var(--fads-sys-space-stack-md);
-}
-
-.benefitGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.benefitGrid > li {
-  display: flex;
+.tickList[data-columns='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--fads-ref-space-5);
 }
 
-.benefitCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-  inline-size: 100%;
-}
-
-.panelCta {
-  display: flex;
-  justify-content: center;
-  margin-block-start: var(--fads-sys-space-stack-lg);
-}
-
-.goalGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.goalItem {
-  display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-md);
-}
-
-/* ── ELIGIBILITY / JOIN GUIDELINES ──────────────────────────────────────── */
-
-.guidelines {
-  inline-size: 100%;
-}
-
-.guidelinePanel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-}
-
-.eligibilityList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.eligibilityItem {
+.tickItem {
   display: flex;
   align-items: flex-start;
-  gap: var(--fads-sys-space-inline-md);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-neutral-100);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
-.eligibilityNumber {
+.tick {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: var(--fads-ref-space-7);
-  block-size: var(--fads-ref-space-7);
+  inline-size: var(--fads-ref-space-5);
+  block-size: var(--fads-ref-space-5);
   border-radius: var(--fads-sys-radius-full);
-  background-color: var(--fads-sys-color-primary);
+  background-color: var(--fads-ref-primary-600);
   color: var(--fads-sys-color-on-color-text);
-  font-size: var(--fads-sys-typography-text-sm);
-  font-weight: var(--fads-ref-font-weight-bold);
-  /* A soft tint ring lifts the marker off the page without a new colour. */
-  box-shadow: 0 0 0 var(--fads-ref-space-1) var(--fads-ref-primary-50);
 }
 
-.eligibilityCta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-lg);
-  margin-block-start: var(--fads-sys-space-stack-lg);
-}
+/* ── ELIGIBILITY ── switcher + panel on the main column, CTA card aside ── */
 
-.eligibilityCtaText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  max-inline-size: var(--fads-sys-container-prose);
-}
-
-/* ── COLLABORATION (timeline) ───────────────────────────────────────────── */
-
-.timeline {
-  position: relative;
+.guidelines {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--fads-sys-space-stack-lg);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22.5rem);
+  grid-template-areas:
+    'switcher .'
+    'panel cta';
+  gap: var(--fads-ref-space-4) var(--fads-ref-space-5);
+  align-items: start;
 }
 
-.timeline::before {
-  content: '';
-  position: absolute;
-  inset-block-start: calc(var(--fads-ref-space-8) / 2);
-  inset-inline: 12%;
-  block-size: var(--fads-sys-border-width-thick);
-  background-color: var(--fads-sys-color-border-default);
-  z-index: 0;
+.guidelinesSwitcher {
+  grid-area: switcher;
 }
 
-.timelineItem {
-  position: relative;
-  z-index: 1;
+.guidelinesPanel {
+  grid-area: panel;
+}
+
+.sideCta {
+  grid-area: cta;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--fads-sys-space-stack-md);
-  text-align: center;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-25);
 }
 
-.timelineMarker {
+.sideCtaIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   inline-size: var(--fads-ref-space-8);
   block-size: var(--fads-ref-space-8);
-  border-radius: var(--fads-sys-radius-full);
-  background-color: var(--fads-sys-color-primary);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-600);
   color: var(--fads-sys-color-on-color-text);
-  /* Ring in the page background so the marker punches through the connector
-     line behind it instead of sitting on top of a visible seam. */
-  box-shadow: 0 0 0 var(--fads-ref-space-1) var(--fads-sys-color-background-default);
 }
 
-.timelineNumber {
-  font-size: var(--fads-sys-typography-text-md);
+/* ── COLLABORATION (numbered step cards) ────────────────────────────────── */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--fads-ref-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-card-border-stroke);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-card-bg);
+  box-shadow: var(--fads-sys-card-shadow);
+}
+
+.stepHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--fads-sys-space-stack-sm);
+}
+
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--fads-ref-space-6);
+  block-size: var(--fads-ref-space-6);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-ref-primary-600);
+  color: var(--fads-sys-color-on-color-text);
+  font-size: var(--fads-sys-typography-text-sm);
   font-weight: var(--fads-ref-font-weight-bold);
 }
 
-.timelineCard {
-  display: flex;
-  flex-direction: column;
+.stepIcon {
+  display: inline-flex;
   align-items: center;
-  gap: var(--fads-sys-space-stack-sm);
-  inline-size: 100%;
-  block-size: 100%;
+  justify-content: center;
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-50);
+  color: var(--fads-ref-primary-600);
 }
 
-/* ── FINAL CTA ──────────────────────────────────────────────────────────── */
+/* ── FINAL CTA ── brand panel ───────────────────────────────────────────── */
 
-/* Final CTA — a flat primary tint, as the FADS kit composes it. The two
-   decorative "glow" circles that used to sit behind this were a page-local
-   invention: three overlapping opacities to say what one token says. */
 .finalCta {
-  background-color: var(--fads-ref-primary-25);
-}
-
-.finalCtaInner {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--fads-sys-space-stack-md);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-9);
+  padding-inline: var(--fads-ref-space-6);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-800);
+  text-align: center;
+}
+
+.finalEyebrow {
+  color: var(--fads-ref-primary-200);
+  font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-sm);
+}
+
+.finalCta .finalBody {
+  max-inline-size: var(--fads-sys-container-prose);
+  color: var(--fads-ref-primary-100);
 }
 
 .finalCtaActions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--fads-sys-space-inline-md);
+  gap: var(--fads-ref-space-3);
+  margin-block-start: var(--fads-ref-space-3);
 }
 
 /* ── responsive ─────────────────────────────────────────────────────────── */
 
 @media (max-width: 64rem) {
-  .aboutPanel {
-    grid-template-columns: 1fr;
+  .hero,
+  .mediaPanel {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .timeline {
-    grid-template-columns: repeat(2, 1fr);
+  .guidelines {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'switcher'
+      'panel'
+      'cta';
   }
 
-  .timeline::before {
-    display: none;
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 40rem) {
-  .timeline {
-    grid-template-columns: 1fr;
+  .page {
+    padding-block: var(--fads-ref-space-5) var(--fads-ref-space-8);
   }
 
-  .eligibilityCta {
-    flex-direction: column;
-    align-items: stretch;
+  .hero {
+    padding-block: var(--fads-ref-space-6);
+    padding-inline: var(--fads-ref-space-5);
+  }
+
+  .steps,
+  .tickList[data-columns='2'] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

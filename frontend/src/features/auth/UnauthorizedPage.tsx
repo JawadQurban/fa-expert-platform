@@ -26,7 +26,9 @@ export default function UnauthorizedPage() {
       actionLabel={c.homeLabel}
       actionHref={expertHubPaths.landing}
       // The resource exists and this person may not see it — 403, not 404.
+      // `PUB-Unauthorized-v2`: a warning halo, and no big numeral.
       code="403"
+      tone="warning"
     />
   );
 }

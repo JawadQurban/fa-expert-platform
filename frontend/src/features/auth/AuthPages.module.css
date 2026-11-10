@@ -1,43 +1,117 @@
-/* Expert Hub auth pages (login / callback) — token-only layout. */
+/* Expert Hub auth pages (login / callback) — token-only layout (DC-04/DC-23).
+   Login is the redesign's split card (`.v2-idc2 .v2-auth`); the callback is a
+   result card (`.v2-result`). The side panel's gradient is drawn flat
+   (redesign gap G19); the halo ring uses the primary tints (G8). */
 
-.stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--fads-sys-space-stack-md);
-  max-inline-size: var(--fads-sys-container-prose);
-}
+/* ── Login: split card ──────────────────────────────────────────────────── */
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-md);
-}
-
-/* Development test personas — removed with the placeholder adapter. */
-.personas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
-  inline-size: 100%;
-}
-
-.personaGrid {
+.split {
   display: grid;
-  gap: var(--fads-sys-space-stack-sm);
-  margin-block-start: var(--fads-sys-space-stack-xs);
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  inline-size: 100%;
+  max-inline-size: 55rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-card-bg);
+  box-shadow: var(--fads-sys-card-shadow);
 }
 
-.persona {
+.side {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--fads-sys-space-stack-xs);
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-6);
+  border-inline-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-ref-primary-25);
 }
 
-@media (min-width: 40rem) {
-  .personaGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Brand icon tile (`.v2-idc-h .v2-ico`). */
+.brandTile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-600);
+  color: var(--fads-sys-color-on-color-text);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-7);
+  padding-inline: var(--fads-ref-space-8);
+}
+
+/* Redirecting status row: spinner + notice. */
+.busy {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
+/* Development note — a small muted icon line (`.v2-devnote`). */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-ref-neutral-500);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.back {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Callback: result card ──────────────────────────────────────────────── */
+
+.resultCard {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-8);
+  padding-inline: var(--fads-ref-space-6);
+  text-align: center;
+}
+
+.halo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--fads-ref-space-9);
+  block-size: var(--fads-ref-space-9);
+  margin-block-end: var(--fads-ref-space-3);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-ref-primary-50);
+  box-shadow: 0 0 0 var(--fads-ref-space-2) var(--fads-ref-primary-25);
+}
+
+@media (max-width: 48rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    border-inline-end: 0;
+    border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  }
+
+  .main {
+    padding: var(--fads-ref-space-5);
   }
 }

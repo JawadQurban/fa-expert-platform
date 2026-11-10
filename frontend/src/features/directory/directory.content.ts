@@ -45,6 +45,8 @@ export interface DirectoryContent {
     readonly specialtiesLabel: string;
     readonly classificationLabel: string;
     readonly programsLabel: string;
+    /** The card footer's «البرامج: N» line; `count` is already locale-formatted. */
+    readonly programsCount: (count: string) => string;
     readonly viewProfileShort: string;
   };
   readonly classifications: Readonly<Record<TrainerClassification, string>>;
@@ -68,11 +70,15 @@ export interface DirectoryContent {
 
 /** EH-PUB-03 — the single public profile page. */
 export interface PublicProfileContent {
-  /** `P-335` — classification is public, shown as text. */
+  /** `P-335` — classification is public; a coloured `Tag` since `P-395`. */
   readonly classifications: Readonly<Record<TrainerClassification, string>>;
   readonly documentTitle: (name: string) => string;
   readonly breadcrumbLabel: string;
   readonly breadcrumbDirectory: string;
+  /** The breadcrumb's last crumb when no profile could be shown. */
+  readonly breadcrumbUnavailable: string;
+  /** Label of the hero's programmes-delivered figure. */
+  readonly programsStatLabel: string;
   readonly specialtiesLabel: string;
   readonly backToDirectory: string;
   /** `P-331` — the trainer's approved short bio. */
@@ -164,6 +170,7 @@ const directoryAr: DirectoryContent = {
     viewProfile: (name) => `عرض الملف العام لـ${name}`,
     classificationLabel: 'التصنيف',
     programsLabel: 'البرامج',
+    programsCount: (count) => `البرامج: ${count}`,
     viewProfileShort: 'عرض الملف التعريفي',
     specialtiesLabel: 'مجالات التخصص',
   },
@@ -210,6 +217,7 @@ const directoryEn: DirectoryContent = {
     viewProfile: (name) => `View the public profile of ${name}`,
     classificationLabel: 'Classification',
     programsLabel: 'Programmes',
+    programsCount: (count) => `Programmes: ${count}`,
     viewProfileShort: 'View profile',
     specialtiesLabel: 'Areas of specialty',
   },
@@ -237,6 +245,8 @@ const profileAr: PublicProfileContent = {
   documentTitle: (name) => `${name} — دليل الخبراء والمدربين`,
   breadcrumbLabel: 'مسار التنقل',
   breadcrumbDirectory: 'دليل الخبراء والمدربين',
+  breadcrumbUnavailable: '—',
+  programsStatLabel: 'البرامج',
   specialtiesLabel: 'مجالات التخصص',
   backToDirectory: 'العودة إلى الدليل',
   bioHeading: 'نبذة مختصرة',
@@ -261,6 +271,8 @@ const profileEn: PublicProfileContent = {
   documentTitle: (name) => `${name} — Expert & Trainer Directory`,
   breadcrumbLabel: 'Breadcrumb',
   breadcrumbDirectory: 'Expert & Trainer Directory',
+  breadcrumbUnavailable: '—',
+  programsStatLabel: 'Programmes',
   specialtiesLabel: 'Areas of specialty',
   backToDirectory: 'Back to the directory',
   bioHeading: 'Short bio',

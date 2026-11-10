@@ -1,4 +1,4 @@
-import { Button, SearchBox, Select } from '@ds/primitives';
+import { Button, Icon, SearchBox, Select } from '@ds/primitives';
 import {
   DEFAULT_DIRECTORY_FILTERS,
   hasActiveDirectoryFilters,
@@ -43,7 +43,7 @@ export function DirectoryFilterBar({
             onChange={(event) => onFiltersChange({ ...filters, search: event.target.value })}
           />
         </div>
-        <div className={styles.search}>
+        <div className={styles.specialty}>
           <Select
             label={content.filters.specialtyLabel}
             value={filters.specialty === '' ? ALL : filters.specialty}
@@ -63,7 +63,8 @@ export function DirectoryFilterBar({
           <div className={styles.clear}>
             <Button
               variant="tertiary"
-              size="sm"
+              size="md"
+              iconStart={<Icon name="cancel-circle" size="md" decorative />}
               onClick={() => onFiltersChange(DEFAULT_DIRECTORY_FILTERS)}
             >
               {content.filters.clear}

@@ -1,26 +1,52 @@
-/* J-02/F4 nominee activation — layout-only, token-only (DC-04/DC-23). */
+/* J-02/F4 nominee activation (`PUB-Activate-v2`) — layout-only, token-only
+   (DC-04/DC-23). The split card is the redesign's `.v2-idc2`; its side-panel
+   gradient is drawn flat (redesign gap G19), and the success halo is the
+   ItemIcon on the success tint (G8). */
 
-.card {
+/* ── split card ─────────────────────────────────────────────────────────── */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  inline-size: 100%;
+  max-inline-size: 55rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-card-bg);
+  box-shadow: var(--fads-sys-card-shadow);
+}
+
+.side {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block: var(--fads-sys-space-stack-lg);
+  align-items: flex-start;
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-6);
+  border-inline-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-ref-primary-25);
 }
 
-.head {
-  display: flex;
+.brandTile {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  justify-content: center;
+  inline-size: var(--fads-ref-space-8);
+  block-size: var(--fads-ref-space-8);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-600);
+  color: var(--fads-sys-color-on-color-text);
 }
 
+/* Reference + status (`.v2-actdl`). */
 .meta {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: var(--fads-sys-space-stack-md);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-ref-space-4);
+  inline-size: 100%;
   margin: 0;
-  padding: var(--fads-sys-space-inset-sm);
-  border-radius: var(--fads-sys-radius-md);
-  background-color: var(--fads-ref-primary-25);
 }
 
 .metaItem {
@@ -38,22 +64,74 @@
   display: flex;
   align-items: center;
   margin: 0;
-  font-weight: var(--fads-ref-font-weight-medium);
+  font-weight: var(--fads-ref-font-weight-semibold);
 }
 
-/* The verification step sits below the context, separated by a rule: the
-   nominee reads what this is about before being asked for anything. */
-.form {
+/* AC-4 access note — a small icon line at the foot of the side panel,
+   over a dashed rule (`.v2-idc-note`). */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  margin-block-start: auto;
+  padding-block-start: var(--fads-ref-space-4);
+  border-block-start: var(--fads-sys-border-width-thin) dashed var(--fads-ref-neutral-300);
+  color: var(--fads-ref-neutral-500);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.main {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  padding-block-start: var(--fads-sys-space-stack-md);
-  border-block-start: 1px solid var(--fads-sys-color-border-default);
+  gap: var(--fads-ref-space-5);
+  padding-block: var(--fads-ref-space-7);
+  padding-inline: var(--fads-ref-space-8);
 }
 
-.actions {
+.panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-sm);
-  margin-block-start: var(--fads-sys-space-stack-md);
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+}
+
+.panelHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block-end: var(--fads-ref-space-4);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-neutral-100);
+}
+
+/* The two Yaqeen fields side by side. */
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-ref-space-4);
+  align-items: start;
+}
+
+.panelActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 48rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    border-inline-end: 0;
+    border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  }
+
+  .main {
+    padding: var(--fads-ref-space-5);
+  }
+
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

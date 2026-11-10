@@ -1,23 +1,25 @@
-/* EH-PUB-02 Trainer Directory — layout-only, token-only (DC-04/DC-23). */
+/* EH-PUB-02 Trainer Directory (`TR-Directory-v2`) — layout-only, token-only
+   (DC-04/DC-23). The brand surface and on-brand text use the primary ref
+   tokens and the on-colour tokens until FADS has semantic brand-surface tokens
+   (redesign gaps G1, G2). */
 
-/* Editorial masthead — a flat tint, no pattern. At display-xl the heading is
-   the page's texture; a pattern behind it competes with the one thing the page
-   is for. */
-.hero {
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
-  padding-block: var(--fads-ref-space-8);
-  padding-inline: var(--fads-ref-space-8);
-  border-radius: var(--fads-sys-radius-lg);
-  background-color: var(--fads-ref-primary-25);
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
 }
 
-/* Text and counts side by side, the counts settling to the baseline of the
-   lead so the two blocks share a line rather than floating apart. */
-.heroInner {
+/* Rounded brand hero (`.v2-dhero`): text start, stat tiles end. */
+.hero {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  align-items: end;
-  gap: var(--fads-sys-space-stack-lg);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--fads-ref-space-6);
+  padding-block: var(--fads-ref-space-6);
+  padding-inline: var(--fads-ref-space-7);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-800);
+  color: var(--fads-sys-color-text-inverse);
 }
 
 .heroText {
@@ -25,75 +27,82 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--fads-sys-space-stack-sm);
-  max-inline-size: var(--fads-sys-container-prose);
+  min-inline-size: 0;
 }
 
 .eyebrow {
-  display: inline-block;
-  padding-block: var(--fads-ref-space-1);
-  padding-inline: var(--fads-sys-space-inline-md);
-  border-radius: var(--fads-sys-radius-pill);
-  background-color: var(--fads-sys-color-background-default);
-  color: var(--fads-sys-color-primary);
+  color: var(--fads-ref-primary-200);
   font-size: var(--fads-sys-typography-text-sm);
-  font-weight: var(--fads-ref-font-weight-bold);
+  font-weight: var(--fads-ref-font-weight-medium);
+  line-height: var(--fads-sys-typography-line-height-sm);
 }
 
-.heroLead {
+/* Programmatic focus target only (focused on arrival, never by Tab). */
+.title:focus {
+  outline: none;
+}
+
+/* Two classes so the on-brand tint beats Typography's base colour. */
+.hero .heroLead {
   max-inline-size: var(--fads-sys-container-prose);
+  color: var(--fads-ref-primary-100);
 }
 
-/* Derived highlight stats. */
+/* Derived highlight stats — translucent tiles on the brand surface. */
 .stats {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--fads-sys-space-inline-lg);
+  gap: var(--fads-ref-space-3);
   margin: 0;
   padding: 0;
 }
 
-/* `order` puts the figure above its label visually while the DOM keeps `dt`
-   before `dd` — the reading order a definition list promises. */
+/* Icon spans both rows; `order` puts the figure above its label visually while
+   the DOM keeps `dt` before `dd` — the reading order a definition list promises. */
 .stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-ref-space-1);
-  min-inline-size: 7rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-oncolor-bg);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-buttonclose-bg-oncolor-hovered);
+}
+
+.stat > :first-child {
+  grid-row: 1 / span 2;
 }
 
 .statValue {
   order: 1;
   margin: 0;
-  color: var(--fads-sys-color-primary-strong);
-  font-size: var(--fads-sys-typography-display-lg);
-  line-height: var(--fads-ref-line-height-tight);
+  color: var(--fads-sys-color-text-inverse);
+  font-size: var(--fads-sys-typography-display-md);
   font-weight: var(--fads-ref-font-weight-bold);
+  line-height: var(--fads-sys-typography-line-height-lg);
+  font-variant-numeric: tabular-nums;
 }
 
 .statLabel {
   order: 2;
-  color: var(--fads-sys-color-text-muted);
-  font-size: var(--fads-sys-typography-text-sm);
-}
-
-.filters {
-  margin-block-end: var(--fads-sys-space-stack-md);
-}
-
-.count {
-  margin-block: 0 var(--fads-sys-space-stack-md);
+  color: var(--fads-ref-primary-100);
+  font-size: var(--fads-sys-typography-text-xs);
+  line-height: var(--fads-sys-typography-line-height-xs);
+  white-space: nowrap;
 }
 
 .resultsRegion {
   min-block-size: 12rem;
 }
 
-/* Responsive results grid — desktop → tablet → single column (`05` §17). */
+/* Responsive results grid — 4 columns desktop → 2 tablet → 1 phone. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: var(--fads-sys-space-stack-lg);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--fads-ref-space-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -103,8 +112,39 @@
   display: flex;
 }
 
-.pagination {
+/* Footer band content: the count on the start side, the pager on the end. */
+.footer {
   display: flex;
-  justify-content: center;
-  margin-block-start: var(--fads-sys-space-stack-lg);
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-md);
+}
+
+/* Simple «السابق / التالي» pager (`.v2-dpager`). */
+.pager {
+  display: flex;
+  gap: var(--fads-ref-space-2);
+}
+
+@media (max-width: 64rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .hero {
+    padding-block: var(--fads-ref-space-5);
+    padding-inline: var(--fads-ref-space-5);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

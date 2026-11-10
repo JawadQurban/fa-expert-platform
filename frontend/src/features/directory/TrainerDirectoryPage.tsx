@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { EmptyState, ErrorState, Loading, Pagination } from '@ds/composite';
+import { EmptyState, ErrorState, Loading } from '@ds/composite';
 import { Button, Icon, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
@@ -17,29 +18,40 @@ import { DirectoryFilterBar } from './components/DirectoryFilterBar';
 import { TrainerCard } from './components/TrainerCard';
 import styles from './TrainerDirectoryPage.module.css';
 import { formatNumber } from '../../shared/formatting';
+import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
 
 /**
  * EH-PUB-02 — Trainer Directory (`/expert-hub/directory`, public). Browse the
  * accredited experts who consented to appear (J-24/F1/AC-1, `BR-1002`) and search
  * them by name, over the exhaustive public projection only (`BR-1004` corrected)
- * — no rating, no classification, no bio.
+ * — no rating, no bio.
  *
- * ⚠️ F1/AC-2's specialization filter is not offered: no taxonomy maps a trainer
- * onto a specialty (`Q16`), so the chip rail answered «nobody» and the API now
- * refuses `specialty` with 400.
+ * F1/AC-2's specialization filter is live (RUN-031): the specialty `Select`
+ * sends the declared «المجال» code and `GET v1/directory` filters on it
+ * (`DirectoryEndpoints.cs`). The 400 `specialty-filter-unavailable` belongs to
+ * the *internal* trainer search, not to this public directory.
  *
  * Public: no auth, no state creation, no audit (`04` EH-PUB-02 §7/§10). Consumes
  * **only** `directoryService` (mock now, the public Expert Hub API later); the
  * consent gate + filtering + paging are the *server's* job — the mock simulates
  * them so the real endpoint drops in with no UI change.
  *
- * Composition (CLAUDE.md Creative Composition Rule — no new DS parts, tokens, or
- * colors): a branded **pattern hero** with derived highlight stats → P-11 Filter
- * Bar → responsive results grid → pagination, with Loading / Empty / Error states.
+ * Composition (`TR-Directory-v2`; no new DS parts, tokens, or colors): a
+ * rounded brand hero with the derived highlight counts as icon tiles → one
+ * directory card holding the P-11 Filter Bar (toolbar band), the results grid
+ * with its Loading / Empty / Error states, and a footer band with the count and
+ * a simple «السابق / التالي» pager. `P-395` adopts the redesign's 4 × 8 grid
+ * and simple pager (the first pass kept 9 per page and the numbered DS
+ * `Pagination`).
  */
 
-/** Fixed page size (`05` §0.15 — a fixed default per page). */
-const PAGE_SIZE = 9;
+/**
+ * Fixed page size (`05` §0.15 — a fixed default per page): two rows of the
+ * 4-column grid (`P-395`). The API clamps `pageSize` to 1–100, so 8 is sent
+ * as-is (`DirectoryEndpoints.cs`).
+ */
+const PAGE_SIZE = 8;
 
 function formatCount(value: number, locale: Locale): string {
   return formatNumber(value, locale);
@@ -99,18 +111,25 @@ export default function TrainerDirectoryPage() {
 
   const retry = () => setReloadKey((key) => key + 1);
 
-  const stats =
+  const stats: { id: string; icon: IconName; value: number; label: string }[] | null =
     result == null
       ? null
       : [
-          { id: 'experts', value: result.totalConsented, label: content.stats.experts },
+          {
+            id: 'experts',
+            icon: 'co-present',
+            value: result.totalConsented,
+            label: content.stats.experts,
+          },
           {
             id: 'specialties',
+            icon: 'dashboard-square-01',
             value: result.specialtiesRepresented,
             label: content.stats.specialties,
           },
           {
             id: 'programs',
+            icon: 'presentation-01',
             value: result.programsDelivered,
             label: content.stats.programs,
           },
@@ -135,7 +154,7 @@ export default function TrainerDirectoryPage() {
     if (result.items.length === 0) {
       return (
         <EmptyState
-          icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
+          icon={<Icon name="search-remove" size="featured" tone="neutral" decorative />}
           title={content.empty.title}
           description={content.empty.body}
           action={
@@ -161,75 +180,92 @@ export default function TrainerDirectoryPage() {
             </li>
           ))}
         </ul>
-        {result.pageCount > 1 && (
-          <div className={styles.pagination}>
-            <Pagination
-              page={result.page}
-              pageCount={result.pageCount}
-              onPageChange={setPage}
-              label={content.pagination.label}
-              previousLabel={content.pagination.previous}
-              nextLabel={content.pagination.next}
-            />
-          </div>
-        )}
       </div>
     );
   };
 
   return (
     <Section aria-labelledby="eh-directory-title">
-      <Container>
-        {/* Branded pattern hero — marketing composition over the token tint. */}
-        {/*
-          Editorial masthead (FADS Expert Hub kit, EH-PUB-02): a flat tint, an
-          oversized heading, and the directory's own counts set beside it
-          rather than beneath. The pattern is gone — at `display-xl` the
-          heading is the page's texture, and a second one behind it competes.
-        */}
+      <Container className={styles.stack}>
+        {/* Rounded brand hero: title on the start side, the derived highlight
+            counts as icon tiles on the end side (`.v2-dhero`). */}
         <div className={styles.hero}>
-          <div className={styles.heroInner}>
-            <div className={styles.heroText}>
-              <span className={styles.eyebrow}>{content.eyebrow}</span>
-              <Typography as="h1" id="eh-directory-title" variant="display-xl" tabIndex={-1}>
-                {content.title}
-              </Typography>
-              <Typography as="p" variant="text-lg" color="muted" className={styles.heroLead}>
-                {content.description}
-              </Typography>
-            </div>
-            {stats != null && (
-              <dl className={styles.stats}>
-                {stats.map((stat) => (
-                  <div key={stat.id} className={styles.stat}>
-                    {/* The number reads first and the label second, but the
-                        definition list keeps `dt` before `dd` in the DOM —
-                        `order` moves them visually without lying to a screen
-                        reader about which is the term. */}
-                    <dt className={styles.statLabel}>{stat.label}</dt>
-                    <dd className={styles.statValue}>{formatCount(stat.value, locale)}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+          <div className={styles.heroText}>
+            <span className={styles.eyebrow}>{content.eyebrow}</span>
+            <Typography
+              as="h1"
+              id="eh-directory-title"
+              variant="display-lg"
+              color="inverse"
+              tabIndex={-1}
+              className={styles.title}
+            >
+              {content.title}
+            </Typography>
+            <Typography as="p" variant="text-md" className={styles.heroLead}>
+              {content.description}
+            </Typography>
           </div>
+          {stats != null && (
+            <dl className={styles.stats}>
+              {stats.map((stat) => (
+                <div key={stat.id} className={styles.stat}>
+                  <IconTile icon={stat.icon} tone="onBrand" />
+                  {/* The number reads first and the label second, but the
+                      definition list keeps `dt` before `dd` in the DOM —
+                      `order` moves them visually without lying to a screen
+                      reader about which is the term. */}
+                  <dt className={styles.statLabel}>{stat.label}</dt>
+                  <dd className={styles.statValue}>{formatCount(stat.value, locale)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
 
-        <div className={styles.filters}>
-          <DirectoryFilterBar
-            content={content}
-            filters={filters}
-            onFiltersChange={handleFiltersChange}
-          />
-        </div>
-
-        {result != null && (
-          <Typography as="p" variant="text-sm" color="muted" className={styles.count} role="status">
-            {content.resultsCount(result.items.length, result.totalCount)}
-          </Typography>
-        )}
-
-        <div className={styles.resultsRegion}>{resultsRegion()}</div>
+        {/* One directory card: filters (toolbar band) → results → count and
+            pager (footer band). The footer is absent while loading or on error. */}
+        <Panel
+          label={content.resultsLabel}
+          toolbar={
+            <DirectoryFilterBar
+              content={content}
+              filters={filters}
+              onFiltersChange={handleFiltersChange}
+            />
+          }
+          footer={
+            error == null && result != null ? (
+              <div className={styles.footer}>
+                <Typography as="p" variant="text-sm" color="muted" role="status">
+                  {content.resultsCount(result.items.length, result.totalCount)}
+                </Typography>
+                {result.pageCount > 1 && (
+                  <nav aria-label={content.pagination.label} className={styles.pager}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={result.page <= 1}
+                      onClick={() => setPage(result.page - 1)}
+                    >
+                      {content.pagination.previous}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={result.page >= result.pageCount}
+                      onClick={() => setPage(result.page + 1)}
+                    >
+                      {content.pagination.next}
+                    </Button>
+                  </nav>
+                )}
+              </div>
+            ) : undefined
+          }
+        >
+          <div className={styles.resultsRegion}>{resultsRegion()}</div>
+        </Panel>
       </Container>
     </Section>
   );

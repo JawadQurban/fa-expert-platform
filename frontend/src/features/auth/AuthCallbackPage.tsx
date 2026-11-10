@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Loading } from '@ds/composite';
+import { Card, Loading } from '@ds/composite';
 import { Typography } from '@ds/primitives/Typography/Typography';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -57,6 +57,7 @@ export default function AuthCallbackPage() {
   }, []);
 
   if (failed) {
+    // `PUB-Callback-Failed-v2`: the result card with the error halo.
     return (
       <SystemMessage
         title={c.failedTitle}
@@ -64,19 +65,26 @@ export default function AuthCallbackPage() {
         body={c.failedBody}
         actionLabel={c.retryLabel}
         actionHref={expertHubPaths.login}
+        tone="error"
       />
     );
   }
 
+  // `PUB-Callback-v2`: a centred result card, the spinner in a halo, the
+  // pending line as the page's heading.
   return (
     <Section aria-labelledby="eh-callback-title">
       <Container size="prose">
-        <div className={styles.stack}>
-          <Loading label={c.signingIn} />
-          <Typography as="p" id="eh-callback-title" variant="text-lg" color="muted">
-            {c.signingIn}
-          </Typography>
-        </div>
+        <Card effect="shadow" className={styles.resultCard}>
+          <div className={styles.result}>
+            <span className={styles.halo}>
+              <Loading size="xl" label={c.signingIn} />
+            </span>
+            <Typography as="h1" id="eh-callback-title" variant="display-md" weight="bold">
+              {c.signingIn}
+            </Typography>
+          </div>
+        </Card>
       </Container>
     </Section>
   );

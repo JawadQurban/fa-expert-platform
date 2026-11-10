@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ItemIcon, Loading } from '@ds/composite';
-import { Avatar, Button, Icon, Tag, Typography } from '@ds/primitives';
+import { Loading } from '@ds/composite';
+import { Button, Icon, Tag, Typography } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -14,26 +14,29 @@ import styles from './PublicTrainerProfilePage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
 import { formatNumber } from '../../shared/formatting';
 import { apiUrl } from '../../shared/services/apiClient';
+import { IconTile } from '../../shared/workspace/IconTile';
+import { Panel } from '../../shared/workspace/Panel';
+import { RecordHead } from '../../shared/workspace/RecordHead';
+import { ClassificationTag } from './components/TrainerCard';
 
 /**
  * EH-PUB-03 — Public Trainer Profile (`/expert-hub/directory/:trainerId`,
- * public). One consented trainer's public profile, limited to exactly what
- * **J-24/F2/AC-1** enumerates: name, specialization, and the programs delivered
- * with the Academy — "with no financial or sensitive personal data"
- * (`BR-1004`, corrected).
- *
- * The enumeration is exhaustive, so on 2026-08-19 this page dropped the general
- * classification, the public bio (`BR-1004` corrected: "no free-text bio field,
- * since none exists"), the calculated evaluation with its per-specialty
- * breakdown, and the years-of-experience / trainees-trained facts. The journey's
- * open item records that public evaluation display is "fully removed from this
- * journey for now" — see `DECISIONS.md` P-40/P-41 and `directory.types.ts`.
+ * public). One consented trainer's public profile, limited to what `P-335`
+ * publishes: photo, name, classification (a coloured `Tag`, `P-395`), field, the approved short
+ * bio (`P-331`) and the programs delivered with the Academy — "with no
+ * financial or sensitive personal data" (`BR-1004`, corrected). No rating
+ * (`P-40`/`P-41`) and no city.
  *
  * **Privacy-preserving resolution (`BR-1007`):** an unknown id and a
  * consented-withdrawn id are indistinguishable — the service returns the same
  * `404`, and this page renders a single neutral "not available" state for both,
  * never revealing whether a trainer exists but withheld consent. Only a genuine
  * transport failure (status 0 / 5xx) shows the retryable error state.
+ *
+ * Composition (`TR-Directory-Profile-v2`): breadcrumbs above a rounded brand
+ * record hero (avatar, classification, name, programmes figure); the body splits
+ * into a main column (bio card, programmes card) and a side card (specialties
+ * and the way back to the directory).
  *
  * Consumes **only** `directoryService` (mock now, public Expert Hub API later).
  */
@@ -110,164 +113,158 @@ export default function PublicTrainerProfilePage() {
   }
 
   if (phase !== 'ready' || trainer == null) {
-    const copy =
-      phase === 'not-found'
-        ? { title: content.notFound.title, body: content.notFound.body }
-        : { title: content.errors.loadTitle, body: content.errors.loadBody };
+    // `PUB-Profile-Hidden-v2` / `PUB-Profile-Error-v2`: the breadcrumb stays,
+    // with no name in it. A hidden profile offers the way back as the primary
+    // action; a transport failure offers the retry alone (the breadcrumb still
+    // leads back).
+    const notFound = phase === 'not-found';
     return (
       <PageLoadError
-        title={copy.title}
-        body={copy.body}
-        onRetry={phase === 'error' ? retry : undefined}
+        title={notFound ? content.notFound.title : content.errors.loadTitle}
+        body={notFound ? content.notFound.body : content.errors.loadBody}
+        kind={notFound ? 'notFound' : 'error'}
+        onRetry={notFound ? undefined : retry}
         retryLabel={content.errors.retry}
         size="prose"
+        breadcrumbs={
+          <Breadcrumbs
+            items={[
+              { label: content.breadcrumbDirectory, href: expertHubPaths.directory },
+              { label: content.breadcrumbUnavailable },
+            ]}
+            label={content.breadcrumbLabel}
+          />
+        }
         action={
-          <Button variant="secondary" size="md" href={expertHubPaths.directory}>
-            {content.backToDirectory}
-          </Button>
+          notFound ? (
+            <Button variant="primary" href={expertHubPaths.directory}>
+              {content.backToDirectory}
+            </Button>
+          ) : undefined
         }
       />
     );
   }
 
+  const programCount = trainer.deliveredPrograms.length;
+
   return (
-    <>
-      <div className={styles.crumbs}>
-        <Container>
-          <Breadcrumbs
-            items={[
-              { label: content.breadcrumbDirectory, href: expertHubPaths.directory },
-              { label: trainer.name },
-            ]}
-            label={content.breadcrumbLabel}
-          />
-        </Container>
-      </div>
+    <Section>
+      <Container className={styles.page}>
+        <Breadcrumbs
+          items={[
+            { label: content.breadcrumbDirectory, href: expertHubPaths.directory },
+            { label: trainer.name },
+          ]}
+          label={content.breadcrumbLabel}
+        />
 
-      {/*
-        Identity band (P-10, public variant) — whitelisted identity only, on the
-        brand's dark ground. The same treatment as the trainer's own portal home
-        (FADS Expert Hub UI kit), so the platform's two «who is this person»
-        screens read as one product rather than two.
-
-        ⚠️ What is on it is unchanged: the name and the specializations the
-        trainer consented to publish. `J-24/F2/AC-1` enumerates the public
-        fields, and a more prominent header is not a licence to add one.
-      */}
-      <section className={styles.band} aria-labelledby="eh-profile-title">
-        <Container>
-          <div className={styles.bandInner}>
-            <Avatar
-              name={trainer.name}
-              src={trainer.photoUrl == null ? undefined : apiUrl(trainer.photoUrl)}
-              size="3xl"
-              border
-              decorative
+        {/* Identity hero — whitelisted identity only. The classification is a
+            coloured Tag above the name (`P-395` reverses `P-335` item 9). */}
+        <RecordHead
+          tone="brand"
+          titleId="eh-profile-title"
+          title={trainer.name}
+          person={trainer.name}
+          personImage={trainer.photoUrl == null ? undefined : apiUrl(trainer.photoUrl)}
+          eyebrow={
+            <ClassificationTag
+              classification={trainer.classification}
+              label={content.classifications[trainer.classification]}
+              size="md"
             />
-            <div className={styles.identity}>
-              <Typography
-                as="h1"
-                id="eh-profile-title"
-                variant="display-lg"
-                color="inverse"
-                tabIndex={-1}
-              >
-                {trainer.name}
-              </Typography>
-              {/* `P-335` — classification is published as text, never a badge. */}
-              <Typography as="p" variant="text-md" color="inverse">
-                {content.classifications[trainer.classification]}
-              </Typography>
-              <div className={styles.specialtiesBlock}>
-                <Typography as="h2" variant="text-sm" weight="bold" color="inverse">
-                  {content.specialtiesLabel}
+          }
+          end={
+            <div className={styles.stat}>
+              <IconTile icon="presentation-01" tone="onBrand" />
+              <span className={styles.statText}>
+                <span className={styles.statValue}>{formatNumber(programCount, locale)}</span>
+                <span className={styles.statLabel}>{content.programsStatLabel}</span>
+              </span>
+            </div>
+          }
+        />
+
+        <div className={styles.split}>
+          <div className={styles.mainCol}>
+            {/* `P-331` — the short bio, added by the owner's ruling of 2026-10-05:
+                only the text trainer management approved. */}
+            {trainer.bio != null && (
+              <Panel title={content.bioHeading} titleId="eh-profile-bio-heading" icon="note-edit">
+                <Typography as="p" variant="text-md">
+                  {trainer.bio}
                 </Typography>
-                <ul className={styles.specialties}>
-                  {trainer.specialties.map((specialty) => (
-                    <li key={specialty}>
-                      <Tag variant="onColor" size="sm">
-                        {content.specialties[specialty] ?? specialty}
-                      </Tag>
+              </Panel>
+            )}
+
+            {/* J-24/F2/AC-1 — the programs delivered with the Academy. */}
+            <Panel
+              title={content.programs.heading}
+              titleId="eh-profile-programs-heading"
+              icon="task-done-01"
+              actions={
+                // Decorative repeat of the hero's figure (and of the list length).
+                <span
+                  className={styles.countChip}
+                  data-zero={programCount === 0 || undefined}
+                  aria-hidden="true"
+                >
+                  {formatNumber(programCount, locale)}
+                </span>
+              }
+              flush={programCount > 0}
+            >
+              {programCount === 0 ? (
+                <p className={styles.emptyNote}>
+                  <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                  {content.programs.empty}
+                </p>
+              ) : (
+                <ul className={styles.programsList}>
+                  {trainer.deliveredPrograms.map((program, index) => (
+                    // No id on the wire (`P-335`); position + content is stable for a static list.
+                    <li
+                      key={`${index}-${program.name}-${program.year}`}
+                      className={styles.programRow}
+                    >
+                      <IconTile icon="presentation-01" />
+                      <Typography as="span" variant="text-md" weight="semibold">
+                        {program.name}
+                      </Typography>
+                      <Typography as="span" variant="text-sm" color="muted">
+                        <bdi>{formatYear(program.year, locale)}</bdi>
+                      </Typography>
                     </li>
                   ))}
                 </ul>
-              </div>
-            </div>
+              )}
+            </Panel>
           </div>
-        </Container>
-      </section>
 
-      <Section>
-        <Container>
-          {/* J-24/F2/AC-1 — the programs delivered with the Academy. This is the
-            only enrichment the public profile may carry beyond identity and
-            specialization. The previous facts row (years of experience, programs
-            count, trainee count), the per-specialty evaluation breakdown and the
-            public bio were removed on 2026-08-19: AC-1 enumerates the public
-            fields, and the journey's open item records that public evaluation
-            display is "fully removed for now". */}
-          {/* `P-331` — the short bio, added by the owner's ruling of 2026-10-05:
-            only the text trainer management approved, and only because the
-            trainer consented to this page existing at all. */}
-          {trainer.bio != null && (
-            <section className={styles.programsSection} aria-labelledby="eh-profile-bio-heading">
-              <div className={styles.sectionHead}>
-                <ItemIcon
-                  contained
-                  icon={<Icon name="note-edit" size="md" tone="primary" decorative />}
-                />
-                <Typography as="h2" id="eh-profile-bio-heading" variant="text-lg" weight="bold">
-                  {content.bioHeading}
-                </Typography>
-              </div>
-              <Typography as="p" variant="text-md">
-                {trainer.bio}
-              </Typography>
-            </section>
-          )}
-
-          <section className={styles.programsSection} aria-labelledby="eh-profile-programs-heading">
-            <div className={styles.sectionHead}>
-              <ItemIcon
-                contained
-                icon={<Icon name="task-done-01" size="md" tone="primary" decorative />}
-              />
-              <Typography as="h2" id="eh-profile-programs-heading" variant="text-lg" weight="bold">
-                {content.programs.heading}
-              </Typography>
-            </div>
-
-            {trainer.deliveredPrograms.length === 0 ? (
-              <Typography as="p" variant="text-md" color="muted">
-                {content.programs.empty}
-              </Typography>
-            ) : (
-              <ul className={styles.programsList}>
-                {trainer.deliveredPrograms.map((program, index) => (
-                  // No id on the wire (`P-335`); position + content is stable for a static list.
-                  <li
-                    key={`${index}-${program.name}-${program.year}`}
-                    className={styles.programRow}
-                  >
-                    <Typography as="span" variant="text-md">
-                      {program.name}
-                    </Typography>
-                    <Typography as="span" variant="text-sm" color="muted">
-                      <bdi>{formatYear(program.year, locale)}</bdi>
-                    </Typography>
+          <div className={styles.sideCol}>
+            <Panel
+              title={content.specialtiesLabel}
+              titleId="eh-profile-specialties-heading"
+              icon="dashboard-square-01"
+              footer={
+                <Button variant="secondary" fullWidth href={expertHubPaths.directory}>
+                  {content.backToDirectory}
+                </Button>
+              }
+            >
+              <ul className={styles.specialties}>
+                {trainer.specialties.map((specialty) => (
+                  <li key={specialty}>
+                    <Tag variant="neutral" size="md">
+                      {content.specialties[specialty] ?? specialty}
+                    </Tag>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-
-          <div className={styles.backRow}>
-            <Button variant="tertiary" size="md" href={expertHubPaths.directory}>
-              {content.backToDirectory}
-            </Button>
+            </Panel>
           </div>
-        </Container>
-      </Section>
-    </>
+        </div>
+      </Container>
+    </Section>
   );
 }
