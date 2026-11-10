@@ -312,6 +312,12 @@ describe('J-14 — the completion prompt, only for a trainer who came from FAST'
     // ⚠️ It says what is ALREADY filled, so the ask reads as «finish this»
     // rather than «start again» — they have given the Academy this data once.
     expect(within(dialog).getByText(content.completeProfile.fromAcademy)).toBeInTheDocument();
+
+    // A person owed this prompt has no trainer file, so the profile is locked
+    // for them: the action leads to the prefilled application instead.
+    expect(
+      within(dialog).getByRole('link', { name: content.completeProfile.complete })
+    ).toHaveAttribute('href', expertHubPaths.applicationsNew);
   });
 
   it('BUG-072: never asks when nothing is owed, even with no Expert Hub file', async () => {

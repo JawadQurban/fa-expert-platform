@@ -92,7 +92,10 @@ export function CompleteProfilePrompt({
           <Button variant="secondary" onClick={settle}>
             {content.later}
           </Button>
-          <Button variant="primary" href={expertHubPaths.profile} onClick={settle}>
+          {/* The application, not the profile: a person owed this prompt has no
+              trainer file, so every profile field is locked for them. The new
+              application is prefilled from the Academy's record (FAST). */}
+          <Button variant="primary" href={expertHubPaths.applicationsNew} onClick={settle}>
             {content.complete}
           </Button>
         </div>
