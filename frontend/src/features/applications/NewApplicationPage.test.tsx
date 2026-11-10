@@ -145,9 +145,9 @@ async function fillQualification(
   fireEvent.change(inEntry('generalSpecialization').querySelector('input')!, {
     target: { value: 'المالية' },
   });
-  await user.click(inEntry('specializationDetail').querySelector('button')!);
+  await user.click(inEntry('specializationDetail').querySelector('[role="combobox"]')!);
   await user.click(await screen.findByRole('option', { name: 'المحاسبة' }));
-  await user.click(inEntry('universityName').querySelector('button')!);
+  await user.click(inEntry('universityName').querySelector('[role="combobox"]')!);
   await user.click(await screen.findByRole('option', { name: 'جامعة الملك سعود' }));
   await user.click(inEntry('qualificationDate').querySelector('button')!);
   await user.click(await screen.findByRole('button', { name: /^اليوم/ }));
@@ -359,7 +359,7 @@ describe('EH-TP-05 — New Application', () => {
     await walkTo(user, container, QUALIFICATIONS);
     const entry = (id: string) => container.querySelector(`[id="eh-field-education-1::${id}"]`);
     expect(entry('specializationOther')).toBeNull();
-    await user.click(entry('specializationDetail')!.querySelector('button')!);
+    await user.click(entry('specializationDetail')!.querySelector('[role="combobox"]')!);
     expect(screen.queryByRole('option', { name: /عند اختيار اخرى/ })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'أخرى' }));
     const box = entry('specializationOther')!.querySelector('input')!;
@@ -1046,9 +1046,8 @@ describe('EH-TP-05 — New Application', () => {
       container.querySelector('[id="eh-field-education-1::generalSpecialization"] input')
     ).toHaveValue('المالية');
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('ماجستير');
-    expect(screen.getByRole('combobox', { name: /اسم الجامعة/ })).toHaveTextContent(
-      'جامعة الملك سعود'
-    );
+    // Searchable since BUG-067, so the pick reads as the box's value.
+    expect(screen.getByRole('combobox', { name: /اسم الجامعة/ })).toHaveValue('جامعة الملك سعود');
   }, 30000);
 
   it('saves a draft mid-wizard and brings the entries back on reload', async () => {
@@ -1080,6 +1079,25 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('بكالوريوس');
     expect(screen.getByText('degree.pdf')).toBeInTheDocument();
   }, 40000);
+
+  it('BUG-067: the long dropdowns can be searched by typing', async () => {
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, QUALIFICATIONS);
+    const university = screen.getByRole('combobox', { name: /اسم الجامعة/ });
+    // A text box to type into, not a button to scroll 516 rows from.
+    expect(university.tagName).toBe('INPUT');
+    await user.click(university);
+    await user.type(university, 'الملك سعود');
+    const options = await screen.findAllByRole('option');
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.every((option) => option.textContent?.includes('الملك سعود'))).toBe(true);
+    await user.click(screen.getByRole('option', { name: 'جامعة الملك سعود' }));
+    expect(university).toHaveValue('جامعة الملك سعود');
+    // A short list stays a plain pick list.
+    expect(screen.getByRole('combobox', { name: /^المؤهل/ }).tagName).toBe('BUTTON');
+  }, 30000);
 
   it('BUG-064: an uploaded file opens to be checked — right away, and after a reload', async () => {
     setApplicationsServiceForTesting(
