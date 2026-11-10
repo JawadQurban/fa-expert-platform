@@ -139,6 +139,36 @@ describe('J-18 contract — offers, "My Engagements" and slot tracking against t
     ).toBe(true);
   });
 
+  it('UAT BUG-079: a request described in writing, with no prospectus, shows the description on the offer', async () => {
+    const described = [
+      {
+        ...offer,
+        details: {
+          ...offer.details,
+          prospectus: null,
+          requestDescription: 'ورشة تطبيقية عن حوكمة الشركات',
+        },
+      },
+    ];
+    serve({ [OFFERS]: described, [ENGAGEMENTS]: [] });
+    await renderPortal();
+
+    const block = screen.getByRole('region', { name: content.requestDescription.heading });
+    expect(within(block).getByText('ورشة تطبيقية عن حوكمة الشركات')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: content.prospectus.heading })
+    ).not.toBeInTheDocument();
+  });
+
+  it('UAT BUG-079: without a description, the offer shows no description block', async () => {
+    serve({ [OFFERS]: offers, [ENGAGEMENTS]: [] });
+    await renderPortal();
+    expect(offer.details.requestDescription).toBeNull();
+    expect(
+      screen.queryByRole('region', { name: content.requestDescription.heading })
+    ).not.toBeInTheDocument();
+  });
+
   it('trainer: the served offer renders — programme, reference, SLA countdown, unset price, detail', async () => {
     serve({ [OFFERS]: offers, [ENGAGEMENTS]: [] });
     await renderPortal();

@@ -8,6 +8,7 @@ import type { EngagementsContent } from '../engagements.content';
 import type { AssignmentOfferDto, OfferResponse } from '../offer.types';
 import { PlanDetailsList } from './PlanDetailsList';
 import { ProspectusFile } from './ProspectusFile';
+import { RequestDescription } from './RequestDescription';
 import styles from './OfferCard.module.css';
 import { formatNumber } from '../../../shared/formatting';
 
@@ -104,6 +105,10 @@ export function OfferCard({
           {/* J-18/F1/AC-3 (`BUG-042`) — the request's prospectus, before the answer. */}
           {offer.details?.prospectus != null && (
             <ProspectusFile prospectus={offer.details.prospectus} content={content} />
+          )}
+          {/* UAT `BUG-079` — or the request, described in writing. */}
+          {offer.details?.requestDescription != null && (
+            <RequestDescription text={offer.details.requestDescription} content={content} />
           )}
         </div>
 
