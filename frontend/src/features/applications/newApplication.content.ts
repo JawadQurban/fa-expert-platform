@@ -1,6 +1,7 @@
 import type { Locale } from '@/types';
 import type { ApplicationService } from './application.types';
 import type { ValidationMessages } from './applicationValidation';
+import type { FieldGroupKey } from './applicationFormLayout';
 import { getMyApplicationsContent } from './myApplications.content';
 
 /**
@@ -18,6 +19,13 @@ export interface NewApplicationContent {
   readonly breadcrumbLabel: string;
   readonly breadcrumbApplications: string;
   readonly stepperLabel: string;
+  /** The step card's position pill, from the derived step list. */
+  readonly stepCounter: (step: number, total: number) => string;
+  /**
+   * P-395 — one step can show several schema sections; its name joins
+   * theirs («المؤهلات العلمية والشهادات المهنية»).
+   */
+  readonly joinStepTitles: (titles: readonly string[]) => string;
   /**
    * The wizard's fixed steps. The steps BETWEEN them are one per schema
    * section and take their names from the schema itself
@@ -44,7 +52,35 @@ export interface NewApplicationContent {
     readonly review: string;
   };
   /** Repeatable groups — the nouns themselves come from the schema. */
+  /** A section's field group: its header tag while a field holds an error. */
+  readonly fieldGroup: {
+    readonly needsFix: string;
+    /** P-395 — a sub-group whose required answers are all valid. */
+    readonly complete: string;
+    /** P-395 — a sub-group with nothing required in it. */
+    readonly optional: string;
+    /** P-395 — sub-group titles inside a section (J-Personal). */
+    readonly titles: Readonly<Record<FieldGroupKey, string>>;
+  };
+  /**
+   * P-395 (J-Personal-Verified) — the `P-392` identity the Academy verified,
+   * shown as a summary card. It does not name a source: for a signed-in
+   * applicant it is the Academy's own record (FAST), not always Yaqeen.
+   */
+  readonly verified: {
+    readonly title: string;
+    readonly note: string;
+    readonly nameAr: string;
+    readonly nameEn: string;
+  };
   readonly repeatable: {
+    /** P-395 — a collapsed entry's «تعديل», and its name for a screen reader. */
+    readonly edit: string;
+    readonly editLabel: (entry: string) => string;
+    /** A collapsed entry with nothing answered yet. */
+    readonly noAnswers: string;
+    /** A collapsed entry's file, in its summary line. */
+    readonly attached: (label: string) => string;
     readonly remove: string;
     readonly removeLabel: (entry: string) => string;
     readonly added: (entry: string) => string;
@@ -88,6 +124,8 @@ export interface NewApplicationContent {
   };
   readonly actions: {
     readonly next: string;
+    /** «التالي: <next step>» — the next button names where it goes. */
+    readonly nextStep: (title: string) => string;
     readonly back: string;
     readonly saveDraft: string;
     readonly submit: string;
@@ -140,7 +178,10 @@ export interface NewApplicationContent {
   readonly nomination: {
     readonly title: string;
     readonly onBehalf: (name: string) => string;
+    /** NominationsPage's breadcrumb root — kept as it is on that page. */
     readonly breadcrumbRoot: string;
+    /** P-395 — the form's breadcrumb root and its success exit (J-Nom-Form, J-Nom-Success). */
+    readonly joinRequests: string;
     readonly breadcrumbList: string;
     readonly successTitle: string;
     readonly successBody: (name: string) => string;
@@ -220,6 +261,8 @@ const ar: NewApplicationContent = {
   breadcrumbLabel: 'مسار التنقل',
   breadcrumbApplications: 'طلباتي',
   stepperLabel: 'خطوات الطلب',
+  stepCounter: (step, total) => `الخطوة ${step} من ${total}`,
+  joinStepTitles: (titles) => titles.join(' و'),
   steps: {
     services: 'اختيار الخدمات',
     attachments: 'المرفقات',
@@ -234,7 +277,29 @@ const ar: NewApplicationContent = {
     attachments: 'أرفق مستنداتك',
     review: 'راجع وأرسل',
   },
+  fieldGroup: {
+    needsFix: 'يحتاج تصحيح',
+    complete: 'مكتمل',
+    optional: 'اختياري',
+    titles: {
+      name: 'الاسم',
+      identity: 'الهوية',
+      sector: 'القطاع والمجال',
+      links: 'الروابط',
+      other: 'بيانات أخرى',
+    },
+  },
+  verified: {
+    title: 'بيانات موثّقة',
+    note: 'بيانات هويتك الموثّقة لدى الأكاديمية تُعرض كما هي ولا تُعدَّل هنا.',
+    nameAr: 'الاسم (بالعربية)',
+    nameEn: 'الاسم (بالإنجليزية)',
+  },
   repeatable: {
+    edit: 'تعديل',
+    editLabel: (entry) => `تعديل ${entry}`,
+    noAnswers: 'لم تُعبّأ بعد.',
+    attached: (label) => `${label} مرفقة`,
     remove: 'إزالة',
     removeLabel: (entry) => `إزالة ${entry}`,
     added: (entry) => `تمت إضافة ${entry}.`,
@@ -277,6 +342,7 @@ const ar: NewApplicationContent = {
   },
   actions: {
     next: 'التالي',
+    nextStep: (title) => `التالي: ${title}`,
     back: 'السابق',
     saveDraft: 'حفظ كمسودة',
     submit: 'تقديم الطلب',
@@ -324,6 +390,7 @@ const ar: NewApplicationContent = {
     onBehalf: (name) =>
       `تُعبّئ هذا الطلب نيابةً عن: ${name}. يُسجَّل الطلب باسمه وعلى حسابه، ويُسجَّل اسمك بصفتك من رشّحه، ويُبلَّغ المتقدّم عند تقديم الطلب.`,
     breadcrumbRoot: 'صندوق الطلبات',
+    joinRequests: 'طلبات الانضمام',
     breadcrumbList: 'تسجيل متقدّم',
     successTitle: 'تم تقديم الطلب نيابةً عن المتقدّم',
     successBody: (name) =>
@@ -416,6 +483,8 @@ const en: NewApplicationContent = {
   breadcrumbLabel: 'Breadcrumb',
   breadcrumbApplications: 'My applications',
   stepperLabel: 'Application steps',
+  stepCounter: (step, total) => `Step ${step} of ${total}`,
+  joinStepTitles: (titles) => titles.join(' & '),
   steps: {
     services: 'Select services',
     attachments: 'Attachments',
@@ -430,7 +499,29 @@ const en: NewApplicationContent = {
     attachments: 'Attach your documents',
     review: 'Review and submit',
   },
+  fieldGroup: {
+    needsFix: 'Needs correction',
+    complete: 'Complete',
+    optional: 'Optional',
+    titles: {
+      name: 'Name',
+      identity: 'Identity',
+      sector: 'Sector and field',
+      links: 'Links',
+      other: 'Other details',
+    },
+  },
+  verified: {
+    title: 'Verified details',
+    note: 'Identity details the Academy has verified are shown as they are and cannot be changed here.',
+    nameAr: 'Name (Arabic)',
+    nameEn: 'Name (English)',
+  },
   repeatable: {
+    edit: 'Edit',
+    editLabel: (entry) => `Edit ${entry}`,
+    noAnswers: 'Not filled in yet.',
+    attached: (label) => `${label} attached`,
     remove: 'Remove',
     removeLabel: (entry) => `Remove ${entry}`,
     added: (entry) => `${entry} added.`,
@@ -474,6 +565,7 @@ const en: NewApplicationContent = {
   },
   actions: {
     next: 'Next',
+    nextStep: (title) => `Next: ${title}`,
     back: 'Back',
     saveDraft: 'Save draft',
     submit: 'Submit application',
@@ -521,6 +613,7 @@ const en: NewApplicationContent = {
     onBehalf: (name) =>
       `You are filling this application on behalf of ${name}. It is recorded in their name and on their account, you are recorded as the nominator, and the applicant is notified when it is submitted.`,
     breadcrumbRoot: 'Application inbox',
+    joinRequests: 'Join requests',
     breadcrumbList: 'Register an applicant',
     successTitle: 'Application submitted on the applicant’s behalf',
     successBody: (name) =>

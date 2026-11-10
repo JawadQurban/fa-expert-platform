@@ -1,13 +1,122 @@
-/* EH-TP-05 dynamic form section — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-05 dynamic form section as a field group (redesign `.v2-fgroup`) —
+   layout-only, token-only (DC-04/DC-23). The design's 14px radius maps to lg
+   (gap G14); the verified and error tints use Alert/Tag tokens (gap G15). */
 
 .section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  padding: 0;
+  overflow: hidden;
 }
 
-.fields {
+.section[data-invalid] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+}
+
+/* One child inside the DS Card body, so its gap never opens between bands. */
+.frame {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.section[data-invalid] .header {
+  background-color: var(--fads-sys-alert-bg-tinted-error);
+}
+
+.title {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* Up to four fields across; long text and option groups take the row. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(14rem, calc((100% - 3 * var(--fads-ref-space-5)) / 4))), 1fr)
+  );
+  gap: var(--fads-ref-space-5);
+  padding: var(--fads-ref-space-5);
+}
+
+.cell {
+  min-inline-size: 0;
+}
+
+.cell[data-wide] {
+  grid-column: 1 / -1;
+}
+
+/* The section's groups, one under the other. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-5);
+}
+
+/* `P-392` verified identity as a summary card (`.v2-vdata`), on the
+   success tint the Alert tokens carry (gap G15). */
+.verified {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-alert-border-tinted-success);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-alert-bg-tinted-success);
+}
+
+.verifiedHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+}
+
+.verifiedRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--fads-ref-space-4);
+  margin: 0;
+}
+
+.verifiedRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+.verifiedRow dt {
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+.verifiedRow dd {
+  margin: 0;
+  font-weight: var(--fads-ref-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.verifiedNote {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+@media (max-width: 40rem) {
+  .header,
+  .fields {
+    padding-inline: var(--fads-ref-space-4);
+  }
 }

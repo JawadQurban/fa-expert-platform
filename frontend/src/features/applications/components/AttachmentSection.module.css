@@ -1,20 +1,48 @@
-/* EH-TP-05 attachments — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-05 attachments (redesign `.v2-upl-grid` / `.v2-upl`) — layout-only,
+   token-only (DC-04/DC-23). The 12px radius maps to lg (gap G14); the
+   failed-file tint uses Alert tokens (gap G15). */
 
 .rules {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-lg);
+  gap: var(--fads-ref-space-5);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-ref-space-4);
 }
 
 .rule {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.rule[data-invalid] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
 }
 
 .ruleHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-3);
+}
+
+.ruleTitle {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+@media (max-width: 60rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

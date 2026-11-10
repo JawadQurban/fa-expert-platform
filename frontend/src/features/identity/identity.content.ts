@@ -11,8 +11,12 @@ import type { IdType, IdentityValidationCode } from './identity.types';
  */
 
 export interface IdentityContent {
+  /** The small label above the heading — identity comes before the form. */
+  readonly eyebrow: string;
   readonly heading: string;
   readonly description: string;
+  /** Shown in the form pane until an ID type is chosen. */
+  readonly chooseTypePrompt: string;
   /** Governing rule 3 — verification is not eligibility, said out loud. */
   readonly verificationNote: string;
 
@@ -30,6 +34,8 @@ export interface IdentityContent {
     readonly verifying: string;
     readonly failedTitle: string;
     readonly failedBody: string;
+    /** The source tag on a Yaqeen-verified identity (verified is Yaqeen-only). */
+    readonly sourceTag: string;
   };
 
   readonly manual: {
@@ -63,13 +69,35 @@ export interface IdentityContent {
     readonly continueToForm: string;
   };
 
+  /** Control labels for the DS DatePicker the date of birth uses. */
+  readonly datePicker: {
+    readonly placeholder: string;
+    readonly todayLabel: string;
+    readonly previousMonthLabel: string;
+    readonly nextMonthLabel: string;
+    readonly yearDropdownLabel: string;
+  };
+
   /** Governing rule 2 — a guest may fill the form but not save a draft. */
   readonly guest: {
     readonly bannerTitle: string;
+    /**
+     * P-395 — says what needs a sign-in, and nothing more: the design's
+     * «وتعود إلى الخطوة نفسها ببياناتك» is not true (a guest cannot save a
+     * draft and sign-in does not carry the form), so it is left out.
+     */
     readonly bannerBody: string;
     readonly signInAction: string;
     readonly saveDraftBlockedTitle: string;
     readonly saveDraftBlockedBody: string;
+    /**
+     * J-Review-Guest — submitting needs a session (the submit endpoint is
+     * sign-in only). Says nothing about keeping the entered data: today it is
+     * not kept across sign-in.
+     */
+    readonly submitNeedsSignInTitle: string;
+    readonly submitNeedsSignInBody: string;
+    readonly submitSignInAction: string;
   };
 
   /**
@@ -86,6 +114,8 @@ export interface IdentityContent {
 }
 
 const ar: IdentityContent = {
+  eyebrow: 'قبل البدء',
+  chooseTypePrompt: 'اختر نوع الهوية لعرض البيانات المطلوبة للتحقق.',
   heading: 'تأكيد الهوية',
   description:
     'قبل تعبئة الطلب نحتاج إلى تحديد هويتك، والتحقق ممّا إذا كان لديك حساب أو طلب قائم لدى الأكاديمية.',
@@ -113,6 +143,7 @@ const ar: IdentityContent = {
     failedTitle: 'تعذّر التحقق من هويتك',
     failedBody:
       'لم تتطابق البيانات المُدخلة مع سجلات «يقين». يُرجى التأكد من رقم الهوية وتاريخ الميلاد وإعادة المحاولة.',
+    sourceTag: 'يقين',
   },
 
   manual: {
@@ -140,7 +171,7 @@ const ar: IdentityContent = {
     verifiedTitle: 'تم التحقق من هويتك',
     noMatchTitle: 'لا يوجد حساب سابق',
     noMatchBody:
-      'يمكنك تعبئة الطلب الآن. سيُنشأ حسابك ويُربط ببياناتك عند تقديم الطلب. لحفظ مسودة قبل ذلك يلزم تسجيل الدخول.',
+      'يمكنك تعبئة الطلب الآن. لتقديم الطلب أو حفظ مسودته يلزم تسجيل الدخول أو إنشاء حساب.',
     matchedTitle: 'وجدنا حسابك السابق',
     matchedBody: 'طلبك السابق مُغلق، ويمكنك التقديم من جديد. عبّأنا لك بياناتك الأساسية.',
     blockedTrainerTitle: 'أنت مدرب معتمد لدينا',
@@ -154,14 +185,24 @@ const ar: IdentityContent = {
     continueToForm: 'المتابعة إلى الطلب',
   },
 
+  datePicker: {
+    placeholder: 'اختر تاريخًا',
+    todayLabel: 'اليوم',
+    previousMonthLabel: 'الشهر السابق',
+    nextMonthLabel: 'الشهر التالي',
+    yearDropdownLabel: 'اختر السنة',
+  },
+
   guest: {
     bannerTitle: 'أنت تعبّئ الطلب كزائر',
-    bannerBody:
-      'يمكنك تعبئة الطلب كاملًا، لكن حفظ مسودة يتطلّب حسابًا. سجّل الدخول في أي وقت لحفظ ما أدخلته.',
+    bannerBody: 'يمكنك تعبئة الطلب كاملًا، لكن تقديمه وحفظ مسودته يتطلّبان تسجيل الدخول.',
     signInAction: 'تسجيل الدخول',
     saveDraftBlockedTitle: 'حفظ المسودة يتطلّب تسجيل الدخول',
     saveDraftBlockedBody:
       'سجّل الدخول أو أنشئ حسابًا لحفظ مسودتك. المسودة المحفوظة تبقى دون انتهاء صلاحية.',
+    submitNeedsSignInTitle: 'سجّل الدخول لتقديم طلبك',
+    submitNeedsSignInBody: 'تقديم الطلب يتطلّب تسجيل الدخول بحسابك لدى الأكاديمية.',
+    submitSignInAction: 'تسجيل الدخول للتقديم',
   },
 
   unavailable: {
@@ -174,6 +215,8 @@ const ar: IdentityContent = {
 };
 
 const en: IdentityContent = {
+  eyebrow: 'Before you start',
+  chooseTypePrompt: 'Choose your ID type to see the details needed to verify it.',
   heading: 'Confirm your identity',
   description:
     'Before you fill in the application we need to establish who you are, and whether you already have an account or an application with the Academy.',
@@ -202,6 +245,7 @@ const en: IdentityContent = {
     failedTitle: 'We could not verify your identity',
     failedBody:
       'The details you entered did not match Yaqeen records. Please check your ID number and date of birth, then try again.',
+    sourceTag: 'Yaqeen',
   },
 
   manual: {
@@ -229,7 +273,7 @@ const en: IdentityContent = {
     verifiedTitle: 'Your identity is verified',
     noMatchTitle: 'No existing account',
     noMatchBody:
-      'You can fill in the application now. Your account will be created and linked when you submit. Saving a draft before then requires signing in.',
+      'You can fill in the application now. Submitting it or saving a draft requires signing in or creating an account.',
     matchedTitle: 'We found your previous account',
     matchedBody:
       'Your previous application is closed, so you can apply again. We have filled in your basic details.',
@@ -244,14 +288,26 @@ const en: IdentityContent = {
     continueToForm: 'Continue to the application',
   },
 
+  datePicker: {
+    placeholder: 'Select a date',
+    todayLabel: 'Today',
+    previousMonthLabel: 'Previous month',
+    nextMonthLabel: 'Next month',
+    yearDropdownLabel: 'Select year',
+  },
+
   guest: {
     bannerTitle: 'You are filling this in as a guest',
     bannerBody:
-      'You can complete the whole application, but saving a draft requires an account. Sign in at any time to keep what you have entered.',
+      'You can complete the whole application, but submitting it or saving a draft requires signing in.',
     signInAction: 'Sign in',
     saveDraftBlockedTitle: 'Saving a draft requires signing in',
     saveDraftBlockedBody:
       'Sign in or create an account to save your draft. A saved draft never expires.',
+    submitNeedsSignInTitle: 'Sign in to submit your application',
+    submitNeedsSignInBody:
+      'Submitting the application requires signing in with your Academy account.',
+    submitSignInAction: 'Sign in to submit',
   },
 
   unavailable: {

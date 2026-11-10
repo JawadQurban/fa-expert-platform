@@ -1,46 +1,180 @@
-/* EH-TP-05 repeatable section — layout-only, token-only, logical properties
-   (DC-04/DC-23). One column at every width: no fixed sizes, nothing to scroll
+/* EH-TP-05 repeatable section (redesign `.v2-entry` / `.v2-upl` /
+   `.v2-addrow`) — layout-only, token-only, logical properties (DC-04/DC-23).
+   The design's 12px radius maps to lg (gap G14); the failed-upload tint uses
+   Alert tokens (gap G15). Nothing has a fixed size, so nothing scrolls
    sideways in RTL or at phone width. */
+
+/* The section as a labelled field group (`.v2-fgroup`), as in
+   ApplicationFormSection — a step can hold more than one (P-395). */
+.section {
+  padding: 0;
+  overflow: hidden;
+}
+
+.section[data-invalid] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.section[data-invalid] .sectionHeader {
+  background-color: var(--fads-sys-alert-bg-tinted-error);
+}
+
+.sectionTitle {
+  flex: 1;
+  min-inline-size: 0;
+}
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-5);
+}
+
+@media (max-width: 40rem) {
+  .sectionHeader,
+  .group {
+    padding-inline: var(--fads-ref-space-4);
+  }
+}
+
+/* No entries yet: a muted row inside the group, not a bare sentence. */
+.empty {
+  margin: 0;
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
+  text-align: center;
 }
 
 .entry {
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--fads-ref-primary-100);
+}
+
+/* A saved entry in one line (`.v2-entry`): icon, title and summary, actions. */
+.summaryEntry {
+  padding: 0;
+}
+
+.summaryEntry[data-invalid] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+}
+
+.summaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+}
+
+.summaryText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.summaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-1);
+}
+
+/* One child inside the DS Card body, so its gap never opens between bands. */
+.frame {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
 }
 
 .entryHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-3);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-4);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  background-color: var(--fads-ref-primary-25);
 }
 
+.entryTitle {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--fads-ref-primary-700);
+}
+
+/* Fields three or four across; long text and option groups take the row. */
 .fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(14rem, calc((100% - 3 * var(--fads-ref-space-5)) / 4))), 1fr)
+  );
+  gap: var(--fads-ref-space-5);
+  padding: var(--fads-ref-space-4);
 }
 
+.cell {
+  min-inline-size: 0;
+}
+
+.cell[data-wide] {
+  grid-column: 1 / -1;
+}
+
+/* A per-entry attachment rule as a tinted panel (`.v2-upl`). */
 .rule {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  grid-column: 1 / -1;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.rule[data-invalid] {
+  border-color: var(--fads-sys-alert-border-tinted-error);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
 }
 
 .ruleHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-3);
 }
 
+.ruleTitle {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The add control: a full-width dashed row (`.v2-addrow`). */
 .add {
   display: flex;
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-strong);
+  border-radius: var(--fads-sys-radius-lg);
+}
+
+.add:hover {
+  border-color: var(--fads-sys-color-primary-strong);
 }

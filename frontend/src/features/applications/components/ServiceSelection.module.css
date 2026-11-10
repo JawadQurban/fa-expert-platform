@@ -1,9 +1,10 @@
-/* EH-TP-05 service selection — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-05 service selection (redesign `.v2-svc-set`) — layout-only,
+   token-only (DC-04/DC-23). The 14px tile radius maps to lg (gap G14). */
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  gap: var(--fads-ref-space-4);
   margin: 0;
   padding: 0;
   border: none;
@@ -11,27 +12,28 @@
 
 .legend {
   padding: 0;
-  font-size: var(--fads-sys-typography-text-lg);
+  margin-block-end: var(--fads-ref-space-3);
+  font-size: var(--fads-sys-typography-text-md);
   font-weight: var(--fads-ref-font-weight-bold);
 }
 
-/* A grid of choices, not a column of checkboxes — the services are the
-   decision the rest of the form depends on. */
+/* A grid of service tiles, four across on a wide step card. */
 .options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--fads-sys-space-stack-sm);
-  padding-block: var(--fads-sys-space-stack-xs);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--fads-ref-space-4);
 }
 
 /* A container around the checkbox, not a control: see the note in the TSX for
    why the whole card is deliberately not clickable. */
 .option {
   display: flex;
-  align-items: center;
-  padding: var(--fads-sys-space-inset-md);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-4);
+  padding: var(--fads-ref-space-5);
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
+  border-radius: var(--fads-sys-radius-lg);
   background-color: var(--fads-sys-color-background-raised);
   transition:
     border-color var(--fads-sys-motion-duration-fast) var(--fads-sys-motion-easing-standard),
@@ -42,11 +44,37 @@
    glance across the grid rather than only from the tick. */
 .option[data-selected] {
   border-color: var(--fads-sys-color-primary-strong);
-  background-color: var(--fads-sys-itemicon-contained-bg);
+  background-color: var(--fads-ref-primary-25);
+  box-shadow: 0 0 0 var(--fads-sys-border-width-thin) var(--fads-sys-color-primary-strong);
 }
 
 /* ⚠️ Colour is not the only signal — the checkbox's tick carries it too, which
    is what keeps this legible without colour vision. */
+
+/* J-Services-Error — the group is invalid until a service is chosen. */
+.group[data-invalid] .option {
+  border-color: var(--fads-sys-tag-error-border);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  color: var(--fads-sys-tag-error-text);
+}
+
+@media (max-width: 60rem) {
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 30rem) {
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .option {

@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { Alert, Loading, Modal, Steps } from '@ds/composite';
+import { Alert, Card, ItemIcon, Loading, Modal, Steps } from '@ds/composite';
 import type { UploadedFile } from '@ds/composite';
-import { Button, Typography } from '@ds/primitives';
+import { Button, Icon, Typography } from '@ds/primitives';
+import type { IconName } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { Container, Section } from '@ds/layout';
 import { useMediaQuery } from '@hooks/useMediaQuery';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
-import { expertHubPaths } from '../../app/router/paths';
+import { expertHubPaths, loginWithReturn } from '../../app/router/paths';
 import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import type { ApplicationService } from './application.types';
 import type {
@@ -33,6 +34,7 @@ import {
   orderedSections,
   ruleLabel,
   sectionTitle,
+  splitEntryKey,
   validateAttachmentFile,
   judgedOnChange,
   liveFieldErrors,
@@ -53,6 +55,7 @@ import {
 import { getMyApplicationsContent } from './myApplications.content';
 import { getNewApplicationContent, type NewApplicationContent } from './newApplication.content';
 import { focusFieldTarget } from './focusField';
+import { planFormSteps, SECTION_STEP_PREFIX, type SectionStepPlan } from './applicationFormLayout';
 import { ApplicationErrorSummary } from './components/ApplicationErrorSummary';
 import type { ErrorSummaryItem } from './components/ApplicationErrorSummary';
 import { ApplicationFormSection } from './components/ApplicationFormSection';
@@ -62,6 +65,8 @@ import { AttachmentSection } from './components/AttachmentSection';
 import { ServiceSelection } from './components/ServiceSelection';
 import styles from './NewApplicationPage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
+import { IconTile } from '../../shared/workspace/IconTile';
 import { formatDate } from '../../shared/formatting';
 
 /**
@@ -103,8 +108,6 @@ type PagePhase = 'loading' | 'error' | 'schema-unavailable' | 'blocked' | 'ready
  */
 type StepId = string;
 
-const SECTION_STEP_PREFIX = 'section:';
-
 /** The upload map's key: application-level rules by id, per-entry by both. */
 function attachmentKey(ruleId: string, entryId?: string): string {
   return entryId == null ? ruleId : `${ruleId}::${entryId}`;
@@ -119,6 +122,67 @@ function loadErrorCopy(error: ExpertHubApiError, locale: Locale, content: NewApp
     return { title: shared.unauthorizedTitle, body: shared.unauthorizedBody };
   }
   return { title: content.errors.loadFailedTitle, body: content.errors.loadFailedBody };
+}
+
+type ResultTone = 'success' | 'info' | 'warning';
+
+const RESULT_ICON: Record<ResultTone, IconName> = {
+  success: 'task-done-01',
+  info: 'information-circle',
+  warning: 'alert-02',
+};
+
+/**
+ * The page's outcome as a centred result card (redesign `.v2-result`): a
+ * tinted icon in the outcome's tone, the `<h1>`, the body as text, optional
+ * extra content (the reference) and the actions. Composed from DS Card,
+ * ItemIcon, Typography; the halo ring waits for a DS variant (gap G8).
+ */
+function ResultCard({
+  tone,
+  titleId,
+  title,
+  body,
+  children,
+  actions,
+}: {
+  readonly tone: ResultTone;
+  readonly titleId: string;
+  readonly title: string;
+  readonly body: string;
+  readonly children?: ReactNode;
+  readonly actions: ReactNode;
+}) {
+  return (
+    <Section aria-labelledby={titleId}>
+      <Container size="prose">
+        <Card effect="shadow" className={styles.result}>
+          <div className={styles.resultStack} data-tone={tone}>
+            <ItemIcon
+              contained
+              className={styles.resultMark}
+              icon={
+                <Icon
+                  name={RESULT_ICON[tone]}
+                  size="featured"
+                  tone={tone === 'info' ? 'information' : tone}
+                  decorative
+                />
+              }
+            />
+            <Typography as="h1" id={titleId} variant="display-md" weight="bold">
+              {title}
+            </Typography>
+            <Typography as="p" variant="text-md" color="muted" className={styles.resultBody}>
+              {body}
+            </Typography>
+            {children}
+            <div className={styles.resultActions}>{actions}</div>
+          </div>
+        </Card>
+      </Container>
+    </Section>
+  );
 }
 
 /** J-02 — the existing user a staff member is filling the form for. */
@@ -167,6 +231,11 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   /** Repeatable sections, keyed by section id (`normalizeEntries`). */
   const [entries, setEntries] = useState<Record<string, readonly ApplicationEntryDto[]>>({});
   const entryCounter = useRef(0);
+  /**
+   * P-395 — the one entry open for editing in each repeatable section; the
+   * others read as one-line summaries. `null` = all collapsed.
+   */
+  const [openEntries, setOpenEntries] = useState<Readonly<Record<string, string | null>>>({});
   const [attachments, setAttachments] = useState<readonly DraftAttachmentDto[]>([]);
   const [uploadFiles, setUploadFiles] = useState<Record<string, readonly UploadedFile[]>>({});
 
@@ -360,7 +429,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     setPendingFocus(null);
   }, [pendingFocus]);
 
-  /** The stepper stacks below the tablet breakpoint — 9 steps never fit a phone. */
+  /** The stepper stacks below the tablet breakpoint — 7 steps never fit a phone. */
   const compactStepper = useMediaQuery('(max-width: 47.98rem)');
 
   /* ── unsaved-changes guard ─────────────────────────────────────────────── */
@@ -391,24 +460,26 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   if (!isAuthenticated && identitySession == null) {
     return (
       <Section aria-labelledby="eh-identity-heading">
-        <Container size="prose">
-          <Breadcrumbs
-            items={[
-              { label: content.breadcrumbApplications, href: expertHubPaths.applications },
-              { label: content.title },
-            ]}
-            label={content.breadcrumbLabel}
-          />
+        <Container>
           {/* The page keeps its own H1 while the gate runs: the applicant is on
               "New application", and identity linking is its first step — not a
               separate page with a dangling H2. */}
-          <div className={styles.header}>
-            <Typography as="h1" id="eh-new-application-title" variant="display-md" tabIndex={-1}>
-              {content.title}
-            </Typography>
-            <Typography as="p" variant="text-md" color="muted" className={styles.intro}>
-              {content.intro}
-            </Typography>
+          <div className={styles.hero}>
+            <PageHead
+              tone="brand"
+              titleId="eh-new-application-title"
+              title={content.title}
+              lead={content.intro}
+              breadcrumbs={
+                <Breadcrumbs
+                  items={[
+                    { label: content.breadcrumbApplications, href: expertHubPaths.applications },
+                    { label: content.title },
+                  ]}
+                  label={content.breadcrumbLabel}
+                />
+              }
+            />
           </div>
 
           <IdentityGate onResolved={setIdentitySession} />
@@ -430,11 +501,25 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   if (phase === 'schema-unavailable') {
     // TODO(G5/DM-GAP-01): remove once the approved field map ships.
     return (
+      // P-395 (J-Schema-Unavailable): a form that is not approved yet is
+      // unavailable, not broken — a warning with one way out. Retrying cannot
+      // approve a field map, so there is no retry.
       <PageLoadError
+        kind="warning"
         title={content.schemaUnavailable.title}
         body={content.schemaUnavailable.body}
-        onRetry={() => setReloadKey((key) => key + 1)}
         retryLabel={content.actions.retry}
+        action={
+          nominee == null ? (
+            <Button variant="primary" href={expertHubPaths.applications}>
+              {content.actions.goToApplications}
+            </Button>
+          ) : (
+            <Button variant="primary" href={expertHubPaths.internalNominations}>
+              {content.nomination.backToSearch}
+            </Button>
+          )
+        }
         size="prose"
       />
     );
@@ -456,34 +541,22 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   if (phase === 'blocked' && nominee != null) {
     const nomination = content.nomination;
     return (
-      <Section aria-labelledby="eh-new-application-blocked-title">
-        <Container size="prose">
-          <div className={styles.blocked}>
-            <Typography as="h1" id="eh-new-application-blocked-title" variant="display-md">
-              {nomination.blockedTitle}
-            </Typography>
-            <Alert tone="info" role="note">
-              {blockReason === 'approved-trainer'
-                ? nomination.blockedTrainer(nominee.name)
-                : nomination.blockedOpen(nominee.name)}
-            </Alert>
-            <div className={styles.blockedActions}>
-              {blockReason === 'open-application' && blockedBy != null && (
-                <Button
-                  variant="primary"
-                  size="md"
-                  href={expertHubPaths.internalApplicationDetail(blockedBy)}
-                >
-                  {content.blocked.viewCurrent}
-                </Button>
-              )}
-              <Button variant="secondary" size="md" href={expertHubPaths.internalNominations}>
-                {nomination.backToSearch}
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </Section>
+      <ResultCard
+        tone="warning"
+        titleId="eh-new-application-blocked-title"
+        title={nomination.blockedTitle}
+        body={
+          blockReason === 'approved-trainer'
+            ? nomination.blockedTrainer(nominee.name)
+            : nomination.blockedOpen(nominee.name)
+        }
+        // P-395 (J-Nom-Blocked): one action, as designed.
+        actions={
+          <Button variant="primary" size="lg" href={expertHubPaths.internalNominations}>
+            {nomination.backToSearch}
+          </Button>
+        }
+      />
     );
   }
 
@@ -501,82 +574,70 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       ? { href: expertHubPaths.applicationAddService, label: content.blockedTrainer.addService }
       : { href: expertHubPaths.applicationDetail, label: content.blocked.viewCurrent };
     return (
-      <Section aria-labelledby="eh-new-application-blocked-title">
-        <Container size="prose">
-          <div className={styles.blocked}>
-            <Typography as="h1" id="eh-new-application-blocked-title" variant="display-md">
-              {copy.title}
-            </Typography>
-            <Alert tone="info" role="note">
-              {copy.body}
-            </Alert>
-            <div className={styles.blockedActions}>
-              {blockedBy != null && (
-                <Button variant="primary" size="md" href={blockedExit.href(blockedBy)}>
-                  {blockedExit.label}
-                </Button>
-              )}
-              <Button variant="secondary" size="md" href={expertHubPaths.applications}>
-                {content.actions.goToApplications}
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </Section>
+      <ResultCard
+        tone={approvedTrainer ? 'info' : 'warning'}
+        titleId="eh-new-application-blocked-title"
+        title={copy.title}
+        body={copy.body}
+        // P-395 (J-Blocked, J-Blocked-Trainer): one action, as designed. With
+        // nothing to open, My Applications is that action, never a dead end.
+        actions={
+          blockedBy != null ? (
+            <Button variant="primary" size="lg" href={blockedExit.href(blockedBy)}>
+              {blockedExit.label}
+            </Button>
+          ) : (
+            <Button variant="primary" size="lg" href={expertHubPaths.applications}>
+              {content.actions.goToApplications}
+            </Button>
+          )
+        }
+      />
     );
   }
 
   if (phase === 'submitted' && submitResult != null) {
     return (
-      <Section aria-labelledby="eh-new-application-success-title">
-        <Container size="prose">
-          <div className={styles.success}>
-            <Typography as="h1" id="eh-new-application-success-title" variant="display-md">
-              {nominee == null ? content.success.title : content.nomination.successTitle}
-            </Typography>
-            <Typography as="p" variant="text-lg" color="muted">
-              {nominee == null
-                ? content.success.body
-                : content.nomination.successBody(nominee.name)}
-            </Typography>
-            <div className={styles.reference}>
-              <Typography as="p" variant="text-sm" color="muted">
-                {content.success.referenceLabel}
-              </Typography>
-              <Typography as="p" variant="display-md" weight="bold" color="primary">
-                <bdi>{submitResult.reference}</bdi>
-              </Typography>
-            </div>
-            {nominee == null ? (
-              <div className={styles.successActions}>
-                <Button variant="primary" size="md" href={expertHubPaths.applications}>
-                  {content.actions.goToApplications}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  href={expertHubPaths.applicationDetail(submitResult.applicationId)}
-                >
-                  {content.actions.viewDetails}
-                </Button>
-              </div>
-            ) : (
-              <div className={styles.successActions}>
-                <Button
-                  variant="primary"
-                  size="md"
-                  href={expertHubPaths.internalApplicationDetail(submitResult.applicationId)}
-                >
-                  {content.actions.viewDetails}
-                </Button>
-                <Button variant="secondary" size="md" href={expertHubPaths.internalNominations}>
-                  {content.nomination.backToSearch}
-                </Button>
-              </div>
-            )}
-          </div>
-        </Container>
-      </Section>
+      <ResultCard
+        tone="success"
+        titleId="eh-new-application-success-title"
+        title={nominee == null ? content.success.title : content.nomination.successTitle}
+        body={nominee == null ? content.success.body : content.nomination.successBody(nominee.name)}
+        actions={
+          nominee == null ? (
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                href={expertHubPaths.applicationDetail(submitResult.applicationId)}
+              >
+                {content.actions.viewDetails}
+              </Button>
+              <Button variant="secondary" size="lg" href={expertHubPaths.applications}>
+                {content.actions.goToApplications}
+              </Button>
+            </>
+          ) : (
+            <>
+              {/* P-395 (J-Nom-Success): back to the join requests, where the
+                  submitted application now waits in screening. */}
+              <Button variant="primary" size="lg" href={expertHubPaths.internalApplications}>
+                {content.nomination.joinRequests}
+              </Button>
+              <Button variant="secondary" size="lg" href={expertHubPaths.internalNominations}>
+                {content.nomination.backToSearch}
+              </Button>
+            </>
+          )
+        }
+      >
+        {/* The reference row: icon, label, the number itself. */}
+        <p className={styles.reference}>
+          <Icon name="note-01" size="sm" tone="inherit" decorative />
+          <span>{content.success.referenceLabel}</span>
+          <bdi className={styles.referenceValue}>{submitResult.reference}</bdi>
+        </p>
+      </ResultCard>
     );
   }
 
@@ -597,9 +658,17 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
    * THE STEP LIST — derived, never declared. `visibleSectionFields` decides
    * which sections exist for this selection, so a section the schema adds
    * appears on its own and one the selection empties disappears.
+   *
+   * P-395 — the sections are then LAID OUT into the design's seven steps
+   * (`planFormSteps`): the certificates share the qualifications step, and
+   * the application-level uploads sit inside the section they belong to. A
+   * rule with no home keeps an attachments step, so nothing is ever lost.
    */
-  const sectionSteps = orderedSections(schema).filter(
-    (section) => visibleSectionFields(schema, section.id, services, values).length > 0
+  const plan = planFormSteps(
+    orderedSections(schema).filter(
+      (section) => visibleSectionFields(schema, section.id, services, values).length > 0
+    ),
+    visibleAttachmentRules(schema, services)
   );
   const stepDefs: readonly { id: StepId; title: string; description?: string }[] = [
     {
@@ -607,26 +676,58 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       title: content.steps.services,
       description: content.stepDescriptions.services,
     },
-    ...sectionSteps.map((section) => ({
-      id: `${SECTION_STEP_PREFIX}${section.id}`,
-      title: sectionTitle(section, locale),
+    ...plan.steps.map((step) => ({
+      id: step.id,
+      title: content.joinStepTitles(step.sections.map((section) => sectionTitle(section, locale))),
     })),
-    {
-      id: 'attachments',
-      title: content.steps.attachments,
-      description: content.stepDescriptions.attachments,
-    },
+    ...(plan.unhousedRules.length > 0
+      ? [
+          {
+            id: 'attachments',
+            title: content.steps.attachments,
+            description: content.stepDescriptions.attachments,
+          },
+        ]
+      : []),
     { id: 'review', title: content.steps.review, description: content.stepDescriptions.review },
   ];
+  /**
+   * Where a review link or an error leads: a section's or an upload's own
+   * step, which may be shared (`section:certifications` → the qualifications
+   * step, `attachment:cv` → the experience step).
+   */
+  const resolveStepId = (id: string): StepId => {
+    if (id.startsWith(SECTION_STEP_PREFIX)) {
+      return plan.stepOfSection[id.slice(SECTION_STEP_PREFIX.length)] ?? id;
+    }
+    if (id.startsWith('attachment:')) {
+      return plan.stepOfRule[id.slice('attachment:'.length)] ?? 'attachments';
+    }
+    return id;
+  };
   // Clamped: a selection change can retire the step the applicant is standing on.
   const stepIndex = Math.max(
     0,
     stepDefs.findIndex((candidate) => candidate.id === stepId)
   );
   const currentStep = stepDefs[stepIndex];
-  const currentSection = sectionSteps.find(
-    (section) => `${SECTION_STEP_PREFIX}${section.id}` === currentStep.id
+  /*
+   * J-Personal-Errors — a step is marked in the stepper while it holds an
+   * error: the services step on its group error, a section step on any field
+   * error that belongs to its section (an entry's key carries the field id).
+   */
+  const stepsWithErrors = new Set<StepId>(
+    [
+      servicesError != null ? 'services' : null,
+      ...Object.keys(fieldErrors).map((key) => {
+        const sectionId = schema.fields.find(
+          (field) => field.id === splitEntryKey(key).fieldId
+        )?.sectionId;
+        return sectionId == null ? null : (plan.stepOfSection[sectionId] ?? null);
+      }),
+    ].filter((id): id is StepId => id != null)
   );
+  const currentPlanStep = plan.steps.find((step) => step.id === currentStep.id);
 
   const markDirty = () => {
     setDirty(true);
@@ -761,6 +862,8 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       [section.id]: [...(current[section.id] ?? []), { entryId, values: {} }],
     }));
     setLiveMessage(content.repeatable.added(entryTitle(section, locale, index)));
+    // The new entry is the one open; the one being edited folds to its summary.
+    setOpenEntries((current) => ({ ...current, [section.id]: entryId }));
     setPendingFocus(`eh-entry-fields-${entryId}`);
     markDirty();
   };
@@ -787,6 +890,9 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
       void service.removeAttachment(attachment.id);
     }
     setLiveMessage(content.repeatable.removed(entryTitle(section, locale, Math.max(index, 0))));
+    setOpenEntries((current) =>
+      current[section.id] === entryId ? { ...current, [section.id]: null } : current
+    );
     setPendingFocus(`eh-add-${section.id}`);
     markDirty();
   };
@@ -806,16 +912,22 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   };
 
   /**
-   * One section = one step, so the gate runs over THAT section only: the
-   * summary must never list a field the applicant cannot see from here.
+   * The gate runs over THIS step's sections and uploads only: the summary
+   * must never list a field the applicant cannot see from here.
    */
-  const validateSectionStep = (section: ApplicationSectionSchema): boolean => {
-    const errors: Record<string, string> = {};
-    const items: ErrorSummaryItem[] = [];
-
+  const checkSection = (
+    section: ApplicationSectionSchema,
+    errors: Record<string, string>,
+    items: ErrorSummaryItem[],
+    toOpen: Record<string, string | null>
+  ) => {
     if (section.repeatable != null) {
       const rules = entryAttachmentRules(schema, section.id, services);
+      const start = items.length;
+      /** Each item's entry, so items of a collapsed entry can be retargeted. */
+      const owners: string[] = [];
       (entries[section.id] ?? []).forEach((entry, index) => {
+        const before = items.length;
         const title = entryTitle(section, locale, index);
         for (const field of visibleSectionFields(schema, section.id, services, entry.values)) {
           const message = validateFieldValue(
@@ -846,7 +958,22 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
             });
           }
         }
+        owners.push(...items.slice(before).map(() => entry.entryId));
       });
+      /*
+       * P-395 — one entry open at a time: the first entry holding an error
+       * opens, and an error in an entry left collapsed links to its «تعديل»,
+       * which opens it. No error is ever out of reach of the summary.
+       */
+      const first = owners[0];
+      if (first != null) {
+        toOpen[section.id] = first;
+        owners.forEach((owner, offset) => {
+          if (owner !== first) {
+            items[start + offset] = { ...items[start + offset], targetId: `eh-entry-${owner}` };
+          }
+        });
+      }
     } else {
       for (const field of visibleSectionFields(schema, section.id, services, values)) {
         const message = validateFieldValue(
@@ -866,18 +993,46 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
         }
       }
     }
+  };
+
+  /** The application-level uploads a step holds that are required and empty. */
+  const missingRuleItems = (
+    rules: readonly ApplicationAttachmentRule[]
+  ): readonly ErrorSummaryItem[] =>
+    rules
+      .filter(
+        (rule) =>
+          isRuleRequired(rule, services) &&
+          !attachments.some((attachment) => attachment.ruleId === rule.id)
+      )
+      .map((rule) => ({
+        targetId: `eh-field-attachment-${rule.id}`,
+        message: messages.missingAttachment(ruleLabel(rule, locale)),
+      }));
+
+  const validateSectionStep = (step: SectionStepPlan): boolean => {
+    const errors: Record<string, string> = {};
+    // In the order the step shows them, so the first item is the first field.
+    const items: ErrorSummaryItem[] = [...missingRuleItems(step.rulesBefore)];
+    const toOpen: Record<string, string | null> = {};
+    for (const section of step.sections) {
+      checkSection(section, errors, items, toOpen);
+    }
+    items.push(...missingRuleItems(step.rulesAfter));
 
     setFieldErrors(errors);
     setSummaryItems(items);
+    setOpenEntries((current) => ({ ...current, ...toOpen }));
     if (items.length > 0) {
-      focusFieldTarget(items[0].targetId);
+      // Deferred: the entry that holds the first error may only now be opening.
+      setPendingFocus(items[0].targetId);
       return false;
     }
     return true;
   };
 
   const validateAttachmentsStep = (): boolean => {
-    const items: ErrorSummaryItem[] = visibleAttachmentRules(schema, services)
+    const items: ErrorSummaryItem[] = plan.unhousedRules
       .filter(
         (rule) =>
           isRuleRequired(rule, services) &&
@@ -895,10 +1050,36 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     return true;
   };
 
+  /**
+   * P-395 — arriving on a step opens, in each repeatable section, the first
+   * entry that is not complete yet; a complete entry reads as its summary.
+   * Decided on arrival, never while typing, so an entry does not fold away
+   * under the applicant's hands the moment it becomes valid.
+   */
+  const firstIncompleteEntries = (step: StepId): Record<string, string | null> => {
+    const opened: Record<string, string | null> = {};
+    const target = plan.steps.find((candidate) => candidate.id === step);
+    for (const section of target?.sections ?? []) {
+      if (section.repeatable == null) {
+        continue;
+      }
+      opened[section.id] =
+        (entries[section.id] ?? []).find(
+          (entry) =>
+            Object.keys(completeness.fieldErrors).some((key) =>
+              key.startsWith(`${entry.entryId}::`)
+            ) ||
+            completeness.missingAttachmentRuleIds.some((key) => key.endsWith(`::${entry.entryId}`))
+        )?.entryId ?? null;
+    }
+    return opened;
+  };
+
   const goToStep = (next: StepId) => {
     setSummaryItems([]);
     setStepId(next);
     setVisited((current) => new Set([...current, next]));
+    setOpenEntries((current) => ({ ...current, ...firstIncompleteEntries(next) }));
   };
 
   const handleNext = () => {
@@ -907,7 +1088,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
         ? validateServicesStep()
         : currentStep.id === 'attachments'
           ? validateAttachmentsStep()
-          : currentSection == null || validateSectionStep(currentSection);
+          : currentPlanStep == null || validateSectionStep(currentPlanStep);
     if (!passed) {
       return;
     }
@@ -1072,6 +1253,15 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     });
   };
 
+  /**
+   * J-Review-Guest — the guest who passed the identity gate. Their sign-in
+   * comes back to this form (`returnUrl`); it does NOT bring back what they
+   * typed — a guest cannot save a draft, and nothing identifying is kept in
+   * the browser — so no copy here promises that it does.
+   */
+  const guestApplicant = nominee == null && !isAuthenticated;
+  const signInHref = loginWithReturn(expertHubPaths.applicationsNew);
+
   const savedTime =
     lastSavedAt == null
       ? null
@@ -1082,81 +1272,89 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   return (
     <Section aria-labelledby="eh-new-application-title">
       <Container>
-        <Breadcrumbs
-          items={
-            nominee == null
-              ? [
-                  { label: content.breadcrumbApplications, href: expertHubPaths.applications },
-                  { label: content.title },
-                ]
-              : [
-                  {
-                    label: content.nomination.breadcrumbRoot,
-                    href: expertHubPaths.internalApplications,
-                  },
-                  {
-                    label: content.nomination.breadcrumbList,
-                    href: expertHubPaths.internalNominations,
-                  },
-                  { label: nominee.name },
-                ]
-          }
-          label={content.breadcrumbLabel}
-        />
-
-        <div className={styles.header}>
-          <Typography as="h1" id="eh-new-application-title" variant="display-md" tabIndex={-1}>
-            {nominee == null ? content.title : content.nomination.title}
-          </Typography>
-          {nominee == null ? (
-            <Typography as="p" variant="text-md" color="muted" className={styles.intro}>
-              {content.intro}
-            </Typography>
-          ) : (
-            <Alert tone="info" surface="tinted" role="note">
-              {content.nomination.onBehalf(nominee.name)}
-            </Alert>
-          )}
-          {resumed && (
-            <Alert tone="info" role="note">
-              {content.draft.resumedNotice}
-            </Alert>
-          )}
-
-          {/* J-01 governing rule 2 — a guest can fill the whole form, and is
-              told up front what they cannot do, rather than discovering it when
-              a button refuses. */}
-          {!canSaveDraft && (
-            <Alert
-              tone="info"
-              surface="tinted"
-              role="note"
-              title={identityContent.guest.bannerTitle}
-            >
-              {identityContent.guest.bannerBody}
-            </Alert>
-          )}
-
-          {/* §5 — "Save Draft attempted, not logged in → always redirected to
-              login/account creation first". The entered data stays on screen. */}
-          {draftBlocked && (
-            <Alert tone="warning" role="alert" title={identityContent.guest.saveDraftBlockedTitle}>
-              {identityContent.guest.saveDraftBlockedBody}
-              <div className={styles.guestSignIn}>
-                <Button variant="primary" size="sm" href={expertHubPaths.login}>
-                  {identityContent.guest.signInAction}
-                </Button>
-              </div>
-            </Alert>
-          )}
+        {/* Same tree as the identity gate's hero, so the `<h1>` node survives
+            the gate resolving — focus and references to it stay valid. */}
+        <div className={styles.hero}>
+          <PageHead
+            tone="brand"
+            titleId="eh-new-application-title"
+            title={nominee == null ? content.title : content.nomination.title}
+            lead={nominee == null ? content.intro : undefined}
+            breadcrumbs={
+              <Breadcrumbs
+                items={
+                  nominee == null
+                    ? [
+                        {
+                          label: content.breadcrumbApplications,
+                          href: expertHubPaths.applications,
+                        },
+                        { label: content.title },
+                      ]
+                    : [
+                        {
+                          label: content.nomination.joinRequests,
+                          href: expertHubPaths.internalApplications,
+                        },
+                        {
+                          label: content.nomination.breadcrumbList,
+                          href: expertHubPaths.internalNominations,
+                        },
+                        { label: nominee.name },
+                      ]
+                }
+                label={content.breadcrumbLabel}
+              />
+            }
+          />
         </div>
 
-        <div className={styles.stepper}>
+        {/* Banner rows above the steps (redesign `.v2-banner2`): who the form is
+            for, a resumed draft, and what a guest cannot do. */}
+        {nominee != null && (
+          <div className={styles.banner} data-tone="info" role="note">
+            <IconTile icon="information-circle" tone="info" />
+            <Typography as="p" variant="text-md" className={styles.bannerText}>
+              {content.nomination.onBehalf(nominee.name)}
+            </Typography>
+          </div>
+        )}
+        {resumed && (
+          <div className={styles.banner} data-tone="success" role="note">
+            <IconTile icon="task-done-01" tone="success" />
+            <Typography as="p" variant="text-md" className={styles.bannerText}>
+              {content.draft.resumedNotice}
+            </Typography>
+          </div>
+        )}
+
+        {/* J-01 governing rule 2 — a guest can fill the whole form, and is
+            told up front what they cannot do, rather than discovering it when
+            a button refuses. */}
+        {!canSaveDraft && (
+          <div className={styles.banner} data-tone="info" role="note">
+            <IconTile icon="information-circle" tone="info" />
+            <div className={styles.bannerText}>
+              <Typography as="p" variant="text-md" weight="semibold">
+                {identityContent.guest.bannerTitle}
+              </Typography>
+              <Typography as="p" variant="text-sm" color="muted">
+                {identityContent.guest.bannerBody}
+              </Typography>
+            </div>
+            <Button variant="primary" size="md" href={signInHref}>
+              {identityContent.guest.signInAction}
+            </Button>
+          </div>
+        )}
+
+        <Card effect="stroke" className={styles.stepper}>
           <Steps
             steps={stepDefs.map(({ id, title, description }) => ({
               id,
               label: title,
               description,
+              error: stepsWithErrors.has(id) || undefined,
             }))}
             currentId={currentStep.id}
             orientation={compactStepper ? 'vertical' : 'horizontal'}
@@ -1168,166 +1366,291 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
             }}
             label={content.stepperLabel}
           />
-        </div>
+        </Card>
 
         {/* Announces dynamic field/upload changes to assistive tech. */}
         <div className={styles.visuallyHidden} aria-live="polite">
           {liveMessage}
         </div>
 
-        <ApplicationErrorSummary title={messages.summaryTitle} items={summaryItems} />
+        <Card
+          effect="stroke"
+          as="section"
+          aria-labelledby="eh-step-heading"
+          className={styles.stepCard}
+        >
+          {/* One child, so the card body's own gap never opens between the
+              header, body and footer bands. */}
+          <div className={styles.stepFrame}>
+            <div className={styles.stepHead}>
+              <span className={styles.stepCounter}>
+                {content.stepCounter(stepIndex + 1, stepDefs.length)}
+              </span>
+              <Typography
+                as="h2"
+                id="eh-step-heading"
+                variant="display-md"
+                weight="bold"
+                tabIndex={-1}
+                className={styles.stepTitle}
+              >
+                {currentStep.title}
+              </Typography>
+              {currentStep.id === 'services' && (
+                <Typography as="p" id="eh-services-hint" variant="text-md" color="muted">
+                  {content.serviceStep.hint}
+                </Typography>
+              )}
+            </div>
 
-        <div className={styles.stepPanel}>
-          <Typography as="h2" id="eh-step-heading" variant="text-lg" weight="bold" tabIndex={-1}>
-            {currentStep.title}
-          </Typography>
+            <div className={styles.stepBody}>
+              <ApplicationErrorSummary title={messages.summaryTitle} items={summaryItems} />
 
-          {currentStep.id === 'services' && (
-            <ServiceSelection
-              schema={schema}
-              selected={services}
-              onToggle={handleToggleService}
-              content={content}
-              error={servicesError}
-            />
-          )}
+              {/* §5 — "Save Draft attempted, not logged in → always redirected to
+              login/account creation first". The entered data stays on screen. */}
+              {draftBlocked && (
+                <Alert
+                  tone="warning"
+                  role="alert"
+                  title={identityContent.guest.saveDraftBlockedTitle}
+                  action={
+                    <Button variant="secondary" size="sm" href={signInHref}>
+                      {identityContent.guest.signInAction}
+                    </Button>
+                  }
+                >
+                  {identityContent.guest.saveDraftBlockedBody}
+                </Alert>
+              )}
 
-          {currentSection != null && (
-            <div className={styles.sections}>
-              {/*
+              {currentStep.id === 'services' && (
+                <ServiceSelection
+                  schema={schema}
+                  selected={services}
+                  onToggle={handleToggleService}
+                  content={content}
+                  error={servicesError}
+                  describedBy="eh-services-hint"
+                />
+              )}
+
+              {currentPlanStep != null && (
+                <div className={styles.sections}>
+                  {/*
                 Said out loud when the Academy filled anything in — on the step
                 that holds those fields, not on all of them. Silence would
                 present its record as the applicant's own entry, and these are
                 fields they are about to put their name to.
               */}
-              {prefilledFields.some(
-                (id) =>
-                  schema.fields.find((field) => field.id === id)?.sectionId === currentSection.id
-              ) && (
-                <Alert tone="info" title={content.prefill.title} role="status">
-                  {content.prefill.body}
-                </Alert>
+                  {prefilledFields.some((id) =>
+                    currentPlanStep.sections.some(
+                      (section) =>
+                        schema.fields.find((field) => field.id === id)?.sectionId === section.id
+                    )
+                  ) && (
+                    <Alert tone="info" title={content.prefill.title} role="status">
+                      {content.prefill.body}
+                    </Alert>
+                  )}
+                  {currentPlanStep.rulesBefore.length > 0 && (
+                    <AttachmentSection
+                      schema={schema}
+                      rules={currentPlanStep.rulesBefore}
+                      services={services}
+                      files={uploadFiles}
+                      locale={locale}
+                      content={content}
+                      onSelect={handleSelectFiles}
+                      onRemove={handleRemoveFile}
+                    />
+                  )}
+                  {currentPlanStep.sections.map((currentSection) =>
+                    currentSection.repeatable != null ? (
+                      <RepeatableSection
+                        key={currentSection.id}
+                        schema={schema}
+                        section={currentSection}
+                        services={services}
+                        entries={entries[currentSection.id] ?? []}
+                        errors={fieldErrors}
+                        files={uploadFiles}
+                        locale={locale}
+                        content={content}
+                        onChange={(entryId, fieldId, value) =>
+                          handleEntryFieldChange(currentSection.id, entryId, fieldId, value)
+                        }
+                        onBlur={(entryId, fieldId) =>
+                          handleEntryFieldBlur(currentSection.id, entryId, fieldId)
+                        }
+                        onAdd={() => handleAddEntry(currentSection)}
+                        onRemove={(entryId) => handleRemoveEntry(currentSection, entryId)}
+                        onSelectFiles={(rule, entryId, selected) =>
+                          handleSelectFiles(rule, selected, entryId)
+                        }
+                        openEntryId={openEntries[currentSection.id] ?? null}
+                        onOpen={(entryId) => {
+                          setOpenEntries((current) => ({
+                            ...current,
+                            [currentSection.id]: entryId,
+                          }));
+                          setPendingFocus(`eh-entry-fields-${entryId}`);
+                        }}
+                        onRemoveFile={(ruleId, entryId, fileId) =>
+                          handleRemoveFile(ruleId, fileId, entryId)
+                        }
+                      />
+                    ) : (
+                      <ApplicationFormSection
+                        key={currentSection.id}
+                        schema={schema}
+                        section={currentSection}
+                        services={services}
+                        values={values}
+                        errors={fieldErrors}
+                        locale={locale}
+                        content={content}
+                        onChange={handleFieldChange}
+                        onBlur={handleFieldBlur}
+                      />
+                    )
+                  )}
+                  {currentPlanStep.rulesAfter.length > 0 && (
+                    <AttachmentSection
+                      schema={schema}
+                      rules={currentPlanStep.rulesAfter}
+                      services={services}
+                      files={uploadFiles}
+                      locale={locale}
+                      content={content}
+                      onSelect={handleSelectFiles}
+                      onRemove={handleRemoveFile}
+                    />
+                  )}
+                </div>
               )}
-              {currentSection.repeatable != null ? (
-                <RepeatableSection
+
+              {currentStep.id === 'attachments' && (
+                <AttachmentSection
                   schema={schema}
-                  section={currentSection}
+                  rules={plan.unhousedRules}
+                  intro
                   services={services}
-                  entries={entries[currentSection.id] ?? []}
-                  errors={fieldErrors}
                   files={uploadFiles}
                   locale={locale}
                   content={content}
-                  onChange={(entryId, fieldId, value) =>
-                    handleEntryFieldChange(currentSection.id, entryId, fieldId, value)
-                  }
-                  onBlur={(entryId, fieldId) =>
-                    handleEntryFieldBlur(currentSection.id, entryId, fieldId)
-                  }
-                  onAdd={() => handleAddEntry(currentSection)}
-                  onRemove={(entryId) => handleRemoveEntry(currentSection, entryId)}
-                  onSelectFiles={(rule, entryId, selected) =>
-                    handleSelectFiles(rule, selected, entryId)
-                  }
-                  onRemoveFile={(ruleId, entryId, fileId) =>
-                    handleRemoveFile(ruleId, fileId, entryId)
-                  }
+                  onSelect={handleSelectFiles}
+                  onRemove={handleRemoveFile}
                 />
-              ) : (
-                <ApplicationFormSection
-                  schema={schema}
-                  section={currentSection}
-                  services={services}
-                  values={values}
-                  errors={fieldErrors}
-                  locale={locale}
-                  content={content}
-                  onChange={handleFieldChange}
-                  onBlur={handleFieldBlur}
-                />
+              )}
+
+              {currentStep.id === 'review' && (
+                <>
+                  {/*
+                J-Review-Guest — a guest who passed the identity gate cannot
+                submit: the submit endpoint needs a session. Said before they
+                press the button, with the way to sign in.
+              */}
+                  {guestApplicant && (
+                    <Alert
+                      tone="warning"
+                      role="note"
+                      title={identityContent.guest.submitNeedsSignInTitle}
+                      action={
+                        <Button variant="secondary" size="sm" href={signInHref}>
+                          {identityContent.guest.submitSignInAction}
+                        </Button>
+                      }
+                    >
+                      {identityContent.guest.submitNeedsSignInBody}
+                    </Alert>
+                  )}
+                  {submitFailed && (
+                    <Alert tone="error" title={content.errors.submitFailedTitle}>
+                      {content.errors.submitFailedBody}
+                    </Alert>
+                  )}
+                  <ApplicationReview
+                    schema={schema}
+                    services={services}
+                    values={values}
+                    attachments={attachments}
+                    entries={entries}
+                    completeness={completeness}
+                    locale={locale}
+                    content={content}
+                    onEditStep={(id) => goToStep(resolveStepId(id))}
+                  />
+                </>
               )}
             </div>
-          )}
 
-          {currentStep.id === 'attachments' && (
-            <AttachmentSection
-              schema={schema}
-              services={services}
-              files={uploadFiles}
-              locale={locale}
-              content={content}
-              onSelect={handleSelectFiles}
-              onRemove={handleRemoveFile}
-            />
-          )}
-
-          {currentStep.id === 'review' && (
-            <>
-              {submitFailed && (
-                <Alert tone="error" title={content.errors.submitFailedTitle}>
-                  {content.errors.submitFailedBody}
-                </Alert>
+            <div className={styles.actionsBar}>
+              <div className={styles.actionsStart}>
+                {stepIndex > 0 && (
+                  <Button
+                    variant="tertiary"
+                    size="lg"
+                    onClick={() => goToStep(stepDefs[stepIndex - 1].id)}
+                  >
+                    {content.actions.back}
+                  </Button>
+                )}
+                <Button variant="secondary" size="lg" onClick={handleSaveDraft} disabled={saving}>
+                  {content.actions.saveDraft}
+                </Button>
+                <Typography
+                  as="p"
+                  variant="text-sm"
+                  color="muted"
+                  aria-live="polite"
+                  className={styles.saveNote}
+                  data-failed={(!saving && saveFailed) || undefined}
+                >
+                  {!saving && saveFailed && (
+                    <Icon name="alert-circle" size="sm" tone="inherit" decorative />
+                  )}
+                  <span>
+                    {saving
+                      ? content.draft.saving
+                      : saveFailed
+                        ? content.draft.saveFailed
+                        : savedTime != null
+                          ? `${content.draft.savedPrefix} ${savedTime}`
+                          : ''}
+                  </span>
+                </Typography>
+              </div>
+              {currentStep.id !== 'review' ? (
+                <Button variant="primary" size="lg" onClick={handleNext}>
+                  {content.actions.nextStep(stepDefs[stepIndex + 1].title)}
+                </Button>
+              ) : guestApplicant ? (
+                // P-395 (J-Review-Guest): a guest's submit can only fail (the
+                // endpoint needs a session), so the primary action is the
+                // sign-in that makes it possible.
+                <Button variant="primary" size="lg" href={signInHref}>
+                  {identityContent.guest.submitSignInAction}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={() => setConfirmOpen(true)}
+                  disabled={!completeness.valid || submitting}
+                >
+                  {content.actions.submit}
+                </Button>
               )}
-              <ApplicationReview
-                schema={schema}
-                services={services}
-                values={values}
-                attachments={attachments}
-                entries={entries}
-                completeness={completeness}
-                locale={locale}
-                content={content}
-                onEditStep={goToStep}
-              />
-            </>
-          )}
-        </div>
-
-        <div className={styles.actionsBar}>
-          <div className={styles.actionsStart}>
-            {stepIndex > 0 && (
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => goToStep(stepDefs[stepIndex - 1].id)}
-              >
-                {content.actions.back}
-              </Button>
-            )}
-            <Button variant="tertiary" size="md" onClick={handleSaveDraft} disabled={saving}>
-              {content.actions.saveDraft}
-            </Button>
-            <Typography as="p" variant="text-sm" color="muted" aria-live="polite">
-              {saving
-                ? content.draft.saving
-                : saveFailed
-                  ? content.draft.saveFailed
-                  : savedTime != null
-                    ? `${content.draft.savedPrefix} ${savedTime}`
-                    : ''}
-            </Typography>
+            </div>
           </div>
-          {currentStep.id !== 'review' ? (
-            <Button variant="primary" size="md" onClick={handleNext}>
-              {content.actions.next}
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => setConfirmOpen(true)}
-              disabled={!completeness.valid || submitting}
-            >
-              {content.actions.submit}
-            </Button>
-          )}
-        </div>
+        </Card>
 
         {/* `05` §0.5: submitting is state-changing → explicit confirmation. */}
         <Modal
           open={confirmOpen}
           onClose={() => setConfirmOpen(false)}
           title={content.confirm.title}
+          icon={<IconTile icon="task-done-01" size="lg" />}
           dismissLabel={content.confirm.dismissLabel}
           footer={
             <div className={styles.modalActions}>
@@ -1355,6 +1678,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
           open={blocker.state === 'blocked'}
           onClose={() => blocker.reset?.()}
           title={content.unsaved.title}
+          icon={<IconTile icon="alert-02" tone="warning" size="lg" />}
           dismissLabel={content.unsaved.dismissLabel}
           footer={
             <div className={styles.modalActions}>
