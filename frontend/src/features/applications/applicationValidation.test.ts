@@ -9,9 +9,11 @@ import {
   isAttachmentAccepted,
   isOtherTextField,
   liveFieldErrors,
+  multiSelectValue,
   normalizeEntries,
   otherAnswerText,
   splitEntryKey,
+  toggleChoice,
   validateAttachmentFile,
   validateCompleteness,
   validateFieldValue,
@@ -288,7 +290,8 @@ describe('applicationValidation (schema engine)', () => {
       'صباحًا',
       'ظهرًا',
       'مساءً',
-      'نهاية الأسبوع',
+      // BUG-069 (2026-11-10) — «نهاية الأسبوع» replaced.
+      'جميع الفترات المذكورة',
     ]);
     expect(fieldById('yearsOfExperience').options?.map((o) => o.labelEn)).toEqual([
       '1 to 5 years',
@@ -728,6 +731,31 @@ describe('applicationValidation (schema engine)', () => {
     expect(result.missingAttachmentRuleIds).toContain('cv');
     expect(result.missingAttachmentRuleIds).toContain('client-referrals');
     expect(result.valid).toBe(false);
+  });
+  it('BUG-069: «الفترات المفضلة» takes several periods, or «جميع الفترات المذكورة» alone', () => {
+    const periods = fieldById('preferredPeriods');
+    expect(periods.type).toBe('multi-select');
+    expect(periods.options?.map((o) => o.labelAr)).toEqual([
+      'صباحًا',
+      'ظهرًا',
+      'مساءً',
+      'جميع الفترات المذكورة',
+    ]);
+    // Several periods at once.
+    expect(toggleChoice(periods, ['morning'], 'evening')).toEqual(['morning', 'evening']);
+    // «all» replaces the picks, and a pick replaces «all».
+    expect(toggleChoice(periods, ['morning', 'evening'], 'all-periods')).toEqual(['all-periods']);
+    expect(toggleChoice(periods, ['all-periods'], 'noon')).toEqual(['noon']);
+    expect(toggleChoice(periods, ['all-periods'], 'all-periods')).toEqual([]);
+    const judge = (value: readonly string[]) =>
+      validateFieldValue(periods, value, ['trainer'], 'ar', messages);
+    expect(judge(['all-periods'])).toBeNull();
+    expect(judge(['morning', 'noon', 'evening'])).toBeNull();
+    expect(judge(['all-periods', 'morning'])).toBe(messages.invalidValue);
+    expect(judge(['weekend'])).toBe(messages.invalidValue);
+    // An answer from the single-choice days reads as a list — or as none.
+    expect(multiSelectValue(periods, 'evening')).toEqual(['evening']);
+    expect(multiSelectValue(periods, 'weekend')).toEqual([]);
   });
   it('BUG-006: a select answered «أخرى» reads as what the applicant wrote', () => {
     const select = fieldById('specializationDetail');

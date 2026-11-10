@@ -338,6 +338,73 @@ public sealed class ApplicationTests
     }
 
     [Fact]
+    public async Task A_carried_draft_keeps_a_single_preferred_period_as_a_list_and_drops_the_weekend()
+    {
+        // BUG-069 — «الفترات المفضلة» became a multi-select without «نهاية
+        // الأسبوع». An answer given on the single-choice form survives as a
+        // one-element list when it is still an option, and is dropped when not.
+        foreach (var (stored, expected) in new[] { ("morning", (string?)"morning"), ("weekend", null) })
+        {
+            await SignInApplicantAsync();
+            var started = await PostJsonAsync("/api/v1/me/applications/draft/start", null);
+            var draftId = Guid.Parse(started.GetProperty("draft").GetProperty("id").GetString()!);
+            await using (var db = _database.CreateContext())
+            {
+                var draft = await db.Applications.SingleAsync(a => a.ApplicationId == draftId);
+                draft.SchemaVersion = FormSchemaVersions.UatRetest;
+                db.ApplicationFieldValues.RemoveRange(
+                    db.ApplicationFieldValues.Where(v => v.ApplicationId == draftId && v.FieldCode == "preferredPeriods"));
+                db.ApplicationFieldValues.Add(new ApplicationFieldValue
+                {
+                    ValueId = Guid.NewGuid(),
+                    ApplicationId = draftId,
+                    FieldCode = "preferredPeriods",
+                    Value = JsonSerializer.Serialize(stored),
+                });
+                await db.SaveChangesAsync();
+            }
+
+            var resumed = (await PostJsonAsync("/api/v1/me/applications/draft/start", null))
+                .GetProperty("draft");
+
+            Assert.Equal(FormSchemaVersions.Current, resumed.GetProperty("schemaVersion").GetString());
+            var values = resumed.GetProperty("values");
+            if (expected is null)
+            {
+                Assert.False(values.TryGetProperty("preferredPeriods", out _), stored);
+            }
+            else
+            {
+                Assert.Equal([expected], values.GetProperty("preferredPeriods").EnumerateArray()
+                    .Select(v => v.GetString()));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task All_the_preferred_periods_is_the_whole_answer_never_one_of_several()
+    {
+        var schema = await GetJsonAsync("/api/v1/applications/schema");
+        var periods = schema.GetProperty("fields").EnumerateArray()
+            .Select(f => ApplicationFormLogic.Parse(f.GetRawText()))
+            .Single(f => f.Id == "preferredPeriods");
+        Assert.Equal("multi-select", periods.Type);
+        Assert.Equal(["morning", "noon", "evening", "all-periods"], periods.Options!.Select(o => o.Value));
+        Assert.True(periods.Options!.Single(o => o.Value == "all-periods").Exclusive);
+        static JsonElement List(params string[] codes) => JsonSerializer.SerializeToElement(codes);
+
+        Assert.True(ApplicationFormLogic.IsShapeValid(periods, List("all-periods")));
+        Assert.True(ApplicationFormLogic.IsShapeValid(periods, List("morning", "noon", "evening")));
+        Assert.False(ApplicationFormLogic.IsShapeValid(periods, List("all-periods", "morning")));
+        Assert.False(ApplicationFormLogic.IsShapeValid(periods, List("weekend")));
+
+        // The conversion the carry-over and the profile read share.
+        Assert.Equal("[\"noon\"]", ApplicationFormLogic.ConformToField(
+            periods, JsonSerializer.SerializeToElement("noon"))!.Value.GetRawText());
+        Assert.Null(ApplicationFormLogic.ConformToField(periods, JsonSerializer.SerializeToElement("weekend")));
+    }
+
+    [Fact]
     public async Task The_api_judges_the_kind_of_input_every_typed_field_holds()
     {
         // J-01/F1 AC-6, UAT BUG-014/BUG-015 — the API refuses what the form flags.

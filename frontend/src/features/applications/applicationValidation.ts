@@ -533,6 +533,11 @@ export function validateFieldValue(
     if (known.size > 0 && !value.every(allowed)) {
       return messages.invalidValue;
     }
+    // BUG-069 — «جميع الفترات المذكورة» is the whole answer, never one of several.
+    const exclusive = (field.options ?? []).filter((option) => option.exclusive === true);
+    if (value.length > 1 && exclusive.some((option) => value.includes(option.value))) {
+      return messages.invalidValue;
+    }
     return null;
   }
   // Length/pattern constraints apply to textual values only.
@@ -728,4 +733,48 @@ export function validateCompleteness(
     missingAttachmentRuleIds,
     valid: Object.keys(fieldErrors).length === 0 && missingAttachmentRuleIds.length === 0,
   };
+}
+
+/* ── multi-select choices (BUG-069) ──────────────────────────────────────── */
+
+/**
+ * A multi-select's answer as a list. A single string is an answer given while
+ * the field was still a single-choice select (`preferredPeriods` before
+ * `dm-gap-01.2026-11-10`): read as a one-element list when it is still one of
+ * the field's options, and as no answer when it is not («نهاية الأسبوع») —
+ * the same conversion the API's draft carry-over and profile read apply
+ * (`ApplicationFormLogic.ConformToField`), so a reader never shows an empty
+ * field where an answer exists.
+ */
+export function multiSelectValue(
+  field: ApplicationFieldSchema,
+  value: ApplicationFieldValue | undefined
+): readonly string[] {
+  if (typeof value === 'string') {
+    return (field.options ?? []).some((option) => option.value === value) ? [value] : [];
+  }
+  // A list is the only object an answer can be.
+  return typeof value === 'object' ? value : [];
+}
+
+/**
+ * The answer after ticking or unticking one option. An `exclusive` option
+ * («جميع الفترات المذكورة») stands for all the others: ticking it leaves it
+ * alone, and ticking another option takes it away (BUG-069).
+ */
+export function toggleChoice(
+  field: ApplicationFieldSchema,
+  selected: readonly string[],
+  optionValue: string
+): readonly string[] {
+  if (selected.includes(optionValue)) {
+    return selected.filter((candidate) => candidate !== optionValue);
+  }
+  const exclusive = new Set(
+    (field.options ?? []).filter((option) => option.exclusive === true).map((o) => o.value)
+  );
+  if (exclusive.has(optionValue)) {
+    return [optionValue];
+  }
+  return [...selected.filter((candidate) => !exclusive.has(candidate)), optionValue];
 }

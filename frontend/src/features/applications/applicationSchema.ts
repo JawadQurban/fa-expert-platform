@@ -143,6 +143,8 @@ import type { ApplicationService } from './application.types';
  * - BUG-066: the join request's documents (CV, both certificates, client
  *   referrals) are PDF only. A draft still holding a DOC/DOCX is asked to
  *   replace it, and the API refuses to submit it.
+ * - BUG-069: «الفترات المفضلة» is a multi-select of صباحًا، ظهرًا، مساءً and
+ *   «جميع الفترات المذكورة» (exclusive); «نهاية الأسبوع» is gone.
  *
  * Every earlier version keeps exactly what it published.
  *
@@ -1410,17 +1412,31 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
     {
       // TEMPORARY_TRANSLATION_REQUIRES_BUSINESS_REVIEW — English option labels.
       // Optional — REQUIRES REVIEW.
+      //
+      // BUG-069 (owner, 2026-11-10): «صباحًا، ظهرًا، مساءً، جميع الفترات
+      // المذكورة», several at once — «نهاية الأسبوع» is gone. Until this
+      // version a single choice; an answer given then is carried by the
+      // draft carry-over (P-381): morning/noon/evening become a one-element
+      // list, «weekend» is dropped. «جميع الفترات المذكورة» is `exclusive`:
+      // chosen alone it is the whole answer.
       id: 'preferredPeriods',
-      type: 'select',
+      type: 'multi-select',
       sectionId: 'availability',
       labelAr: 'الفترات المفضلة',
       labelEn: 'Preferred periods',
+      helpAr: 'اختر فترة أو أكثر، أو «جميع الفترات المذكورة».',
+      helpEn: 'Choose one or more periods, or “All of the periods above”.',
       requiredFor: [],
       options: [
         { value: 'morning', labelAr: 'صباحًا', labelEn: 'Morning' },
         { value: 'noon', labelAr: 'ظهرًا', labelEn: 'Noon' },
         { value: 'evening', labelAr: 'مساءً', labelEn: 'Evening' },
-        { value: 'weekend', labelAr: 'نهاية الأسبوع', labelEn: 'Weekend' },
+        {
+          value: 'all-periods',
+          labelAr: 'جميع الفترات المذكورة',
+          labelEn: 'All of the periods above',
+          exclusive: true,
+        },
       ],
       ownership: 'expert-hub',
       order: 7,

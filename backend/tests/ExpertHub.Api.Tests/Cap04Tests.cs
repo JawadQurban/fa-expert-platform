@@ -98,7 +98,7 @@ public sealed class Cap04Tests
         // BR-0404 / J-14/F1/AC-1 — the SAME application-form schema.
         Assert.Equal(FormSchemaVersions.Current,
             profile.GetProperty("formSchema").GetProperty("version").GetString());
-        Assert.Equal(60, profile.GetProperty("formSchema").GetProperty("fields").GetArrayLength());
+        Assert.Equal(61, profile.GetProperty("formSchema").GetProperty("fields").GetArrayLength());
         // The values came across from what they already answered.
         Assert.Equal("قيمة تجريبية",
             profile.GetProperty("fieldValues").GetProperty("responsibilities").GetString());
@@ -175,6 +175,47 @@ public sealed class Cap04Tests
             older.GetProperty("formSchema").GetProperty("version").GetString());
         Assert.Equal(39, older.GetProperty("formSchema").GetProperty("fields").GetArrayLength());
         Assert.Equal(39, older.GetProperty("fieldStates").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task A_single_preferred_period_stored_before_the_list_reads_as_a_list_on_the_profile()
+    {
+        // BUG-069 — «الفترات المفضلة» is a multi-select since dm-gap-01.2026-11-10.
+        // A value written as one code (the single-choice shape) shows as that
+        // one choice, never as an empty field; «weekend» is no longer an option
+        // and reads as unanswered. Nothing stored is rewritten.
+        using var applicant = await SignInAsync("cap04-periods", "مدرب الفترات", null);
+        var (trainerId, _) = await ActivatedTrainerAsync(applicant, "cap04-periods");
+
+        async Task<JsonElement> ProfileWith(string stored)
+        {
+            await using (var db = _database.CreateContext())
+            {
+                db.TrainerFieldValues.RemoveRange(db.TrainerFieldValues.Where(
+                    v => v.TrainerId == trainerId && v.FieldCode == "preferredPeriods"));
+                db.TrainerFieldValues.Add(new TrainerFieldValue
+                {
+                    ValueId = Guid.NewGuid(),
+                    TrainerId = trainerId,
+                    FieldCode = "preferredPeriods",
+                    Value = JsonSerializer.Serialize(stored),
+                });
+                await db.SaveChangesAsync();
+            }
+            return await GetAsync(applicant, "/api/v1/me/profile/");
+        }
+
+        var morning = await ProfileWith("morning");
+        Assert.Equal(FormSchemaVersions.Current,
+            morning.GetProperty("formSchema").GetProperty("version").GetString());
+        Assert.Equal(["morning"], morning.GetProperty("fieldValues").GetProperty("preferredPeriods")
+            .EnumerateArray().Select(v => v.GetString()));
+
+        var weekend = await ProfileWith("weekend");
+        Assert.False(weekend.GetProperty("fieldValues").TryGetProperty("preferredPeriods", out _));
+        await using var check = _database.CreateContext();
+        Assert.Equal("\"weekend\"", (await check.TrainerFieldValues.SingleAsync(
+            v => v.TrainerId == trainerId && v.FieldCode == "preferredPeriods")).Value);
     }
 
     /* ── BR-0408 / P-48 — file status never reaches the trainer ────────────── */

@@ -1176,6 +1176,26 @@ describe('EH-TP-05 — New Application', () => {
     await stepHeading('الخبرة التدريبية والمحتوى');
   }, 40000);
 
+  it('BUG-069: several preferred periods, or «جميع الفترات المذكورة» alone', async () => {
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, 'الجاهزية والإتاحة');
+    const box = (name: string) => screen.getByRole('checkbox', { name });
+    expect(screen.queryByRole('checkbox', { name: 'نهاية الأسبوع' })).not.toBeInTheDocument();
+    await user.click(box('صباحًا'));
+    await user.click(box('مساءً'));
+    expect(box('صباحًا')).toBeChecked();
+    expect(box('مساءً')).toBeChecked();
+    await user.click(box('جميع الفترات المذكورة'));
+    expect(box('جميع الفترات المذكورة')).toBeChecked();
+    expect(box('صباحًا')).not.toBeChecked();
+    expect(box('مساءً')).not.toBeChecked();
+    await user.click(box('ظهرًا'));
+    expect(box('جميع الفترات المذكورة')).not.toBeChecked();
+    expect(box('ظهرًا')).toBeChecked();
+  }, 30000);
+
   it('BUG-067: the long dropdowns can be searched by typing', async () => {
     const { user, container } = await renderFresh();
     await selectService(user, 'مدرب');

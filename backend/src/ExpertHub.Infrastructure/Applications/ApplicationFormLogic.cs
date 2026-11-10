@@ -45,7 +45,13 @@ public sealed record FieldValidation(
 
 /// <summary>One option. The labels travel too, so a reader can show the name
 /// a stored code stands for (BUG-004/BUG-005).</summary>
-public sealed record FieldOption(string Value, string? LabelAr = null, string? LabelEn = null);
+/// <param name="Value">The stored code.</param>
+/// <param name="LabelAr">The Arabic label.</param>
+/// <param name="LabelEn">The English label.</param>
+/// <param name="Exclusive">A multi-select option that stands for every other one
+/// («جميع الفترات المذكورة», BUG-069): it is never one of several.</param>
+public sealed record FieldOption(
+    string Value, string? LabelAr = null, string? LabelEn = null, bool? Exclusive = null);
 
 /// <summary>One entry of a repeatable section, as submitted —
 /// `ApplicationEntryDto`. A missing id is filled the way the form fills it.</summary>
@@ -497,6 +503,28 @@ public static partial class ApplicationFormLogic
         return owner is null ? ruleCode : $"{ruleCode}{EntryKeySeparator}{owner}";
     }
 
+    /// <summary>
+    /// An answer stored while <paramref name="field"/> had another shape, made
+    /// to fit the field as it is now — or <c>null</c> when it cannot. Today one
+    /// case: a single-choice answer to a field that became a multi-select
+    /// (`preferredPeriods`, BUG-069). It becomes a one-element list when the
+    /// code is still one of the field's options («morning»), and nothing when
+    /// it is not («weekend»). Any other answer is returned unchanged. The form's
+    /// `multiSelectValue` reads the same way.
+    /// </summary>
+    public static JsonElement? ConformToField(FieldDefinition field, JsonElement value)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        if (field.Type != "multi-select" || value.ValueKind is not JsonValueKind.String)
+        {
+            return value;
+        }
+        var code = value.GetString();
+        return field.Options?.Any(option => option.Value == code) == true
+            ? JsonSerializer.SerializeToElement(new[] { code }, WireJson)
+            : null;
+    }
+
     private static bool IsEmpty(FieldDefinition field, JsonElement value) =>
         field.Type switch
         {
@@ -536,10 +564,15 @@ public static partial class ApplicationFormLogic
         {
             // A static option — or, for a list fetched at runtime, a
             // well-formed snapshot of one (BUG-004).
-            return value.EnumerateArray().All(item =>
+            var known = value.EnumerateArray().All(item =>
                 item.ValueKind is JsonValueKind.String
                 && (field.Options.Any(option => option.Value == item.GetString())
                     || (field.OptionsSource is not null && Matches(item.GetString()!, RuntimeChoicePattern))));
+            // BUG-069 — «جميع الفترات المذكورة» is the whole answer, never one of several.
+            var exclusiveAmongOthers = value.GetArrayLength() > 1
+                && value.EnumerateArray().Any(item => field.Options.Any(option =>
+                    option.Exclusive == true && option.Value == item.GetString()));
+            return known && !exclusiveAmongOthers;
         }
         if (field.Type is "date")
         {

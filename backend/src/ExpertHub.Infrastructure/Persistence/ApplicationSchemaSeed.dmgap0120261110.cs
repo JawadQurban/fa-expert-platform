@@ -811,9 +811,9 @@ internal static class ApplicationSchemadmgap0120261110
             SectionCode = "availability",
             LabelAr = "الفترات المفضلة",
             LabelEn = "Preferred periods",
-            InputType = "select",
+            InputType = "multi-select",
             OrderIndex = 60,
-            Definition = "{\"id\":\"preferredPeriods\",\"type\":\"select\",\"sectionId\":\"availability\",\"labelAr\":\"الفترات المفضلة\",\"labelEn\":\"Preferred periods\",\"requiredFor\":[],\"options\":[{\"value\":\"morning\",\"labelAr\":\"صباحًا\",\"labelEn\":\"Morning\"},{\"value\":\"noon\",\"labelAr\":\"ظهرًا\",\"labelEn\":\"Noon\"},{\"value\":\"evening\",\"labelAr\":\"مساءً\",\"labelEn\":\"Evening\"},{\"value\":\"weekend\",\"labelAr\":\"نهاية الأسبوع\",\"labelEn\":\"Weekend\"}],\"ownership\":\"expert-hub\",\"order\":7}",
+            Definition = "{\"id\":\"preferredPeriods\",\"type\":\"multi-select\",\"sectionId\":\"availability\",\"labelAr\":\"الفترات المفضلة\",\"labelEn\":\"Preferred periods\",\"helpAr\":\"اختر فترة أو أكثر، أو «جميع الفترات المذكورة».\",\"helpEn\":\"Choose one or more periods, or “All of the periods above”.\",\"requiredFor\":[],\"options\":[{\"value\":\"morning\",\"labelAr\":\"صباحًا\",\"labelEn\":\"Morning\"},{\"value\":\"noon\",\"labelAr\":\"ظهرًا\",\"labelEn\":\"Noon\"},{\"value\":\"evening\",\"labelAr\":\"مساءً\",\"labelEn\":\"Evening\"},{\"value\":\"all-periods\",\"labelAr\":\"جميع الفترات المذكورة\",\"labelEn\":\"All of the periods above\",\"exclusive\":true}],\"ownership\":\"expert-hub\",\"order\":7}",
         },
         new
         {

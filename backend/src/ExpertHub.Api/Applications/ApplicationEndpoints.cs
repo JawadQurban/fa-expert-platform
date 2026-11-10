@@ -926,19 +926,35 @@ public static class ApplicationEndpoints
             .Where(v => v.ApplicationId == draft.ApplicationId && !currentCodes.Contains(v.FieldCode))
             .ToListAsync(ct);
         db.ApplicationFieldValues.RemoveRange(retired);
-        // An answer whose field became a list (BUG-004/BUG-005: typed cities,
-        // the old programme category) cannot be shown by the list or chosen
-        // again from it — dropped, so the applicant picks afresh.
-        var lists = await db.FormFields
-            .Where(f => f.SchemaVersion == FormSchemaVersions.Current && f.InputType == "multi-select")
-            .Select(f => f.FieldCode)
-            .ToListAsync(ct);
+        // An answer whose field became a list. One that is still one of the
+        // list's options becomes a one-element list (BUG-069: «صباحًا» given
+        // when «الفترات المفضلة» was single-choice); anything else — typed
+        // cities, the old programme category (BUG-004/BUG-005), «نهاية
+        // الأسبوع» — cannot be shown by the list or chosen again from it, and
+        // is dropped so the applicant picks afresh.
+        var lists = (await db.FormFields
+                .Where(f => f.SchemaVersion == FormSchemaVersions.Current && f.InputType == "multi-select")
+                .ToListAsync(ct))
+            .ToDictionary(f => f.FieldCode, f => ApplicationFormLogic.Parse(f.Definition), StringComparer.Ordinal);
+        var listCodes = lists.Keys.ToList();
         var reshaped = (await db.ApplicationFieldValues
-                .Where(v => v.ApplicationId == draft.ApplicationId && lists.Contains(v.FieldCode))
+                .Where(v => v.ApplicationId == draft.ApplicationId && listCodes.Contains(v.FieldCode))
                 .ToListAsync(ct))
             .Where(v => !v.Value.TrimStart().StartsWith('['))
             .ToList();
-        db.ApplicationFieldValues.RemoveRange(reshaped);
+        foreach (var row in reshaped)
+        {
+            var conformed = ApplicationFormLogic.ConformToField(
+                lists[row.FieldCode], JsonSerializer.Deserialize<JsonElement>(row.Value));
+            if (conformed is { } list && list.ValueKind is JsonValueKind.Array)
+            {
+                row.Value = list.GetRawText();
+            }
+            else
+            {
+                db.ApplicationFieldValues.Remove(row);
+            }
+        }
         draft.SchemaVersion = FormSchemaVersions.Current;
         draft.UpdatedAt = DateTime.UtcNow;
     }

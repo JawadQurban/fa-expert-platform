@@ -639,6 +639,43 @@ public static class ProfileEndpoints
             ApplicationEndpoints.Iso(syncedAt.Value));
     }
 
+    /// <summary>
+    /// BUG-069 — the profile's values made to fit the schema version it is
+    /// shown with. An answer stored while a field was single-choice
+    /// («الفترات المفضلة» = «صباحًا») reads as a one-element list once the field
+    /// is a multi-select, instead of an empty field; one that is no longer an
+    /// option («نهاية الأسبوع») reads as unanswered. The same conversion the
+    /// draft carry-over applies (`ApplicationFormLogic.ConformToField`). Read
+    /// only: nothing stored is rewritten.
+    /// </summary>
+    private static async Task<Dictionary<string, JsonElement>> ConformedValuesAsync(
+        ExpertHubDbContext db,
+        Dictionary<string, JsonElement> values,
+        string schemaVersion,
+        CancellationToken ct)
+    {
+        var lists = await db.FormFields
+            .Where(f => f.SchemaVersion == schemaVersion && f.InputType == "multi-select")
+            .Select(f => f.Definition)
+            .ToListAsync(ct);
+        foreach (var field in lists.Select(ExpertHub.Infrastructure.Applications.ApplicationFormLogic.Parse))
+        {
+            if (!values.TryGetValue(field.Id, out var stored))
+            {
+                continue;
+            }
+            if (ExpertHub.Infrastructure.Applications.ApplicationFormLogic.ConformToField(field, stored) is { } conformed)
+            {
+                values[field.Id] = conformed;
+            }
+            else
+            {
+                values.Remove(field.Id);
+            }
+        }
+        return values;
+    }
+
     private static async Task<List<ProfileFieldStateWire>> AcademyFieldStatesAsync(
         ExpertHubDbContext db,
         IReadOnlySet<string> fromAcademy,
@@ -842,7 +879,7 @@ public static class ProfileEndpoints
             // Nothing stored — this person has no trainer file — so every
             // value on the page comes from the Academy's record, and there are
             // no repeatable entries of their own to carry.
-            merged.Values,
+            await ConformedValuesAsync(db, merged.Values, FormSchemaVersions.Current, ct),
             Entries: null,
             await AcademyFieldStatesAsync(db, merged.FromAcademy, user.UserId, ct),
             new LockedFactsWire(null, null, null, null),
@@ -916,7 +953,7 @@ public static class ProfileEndpoints
             // The version the trainer applied on — the one their answers and
             // field states (`FieldStatesAsync`) belong to.
             await ApplicationEndpoints.BuildSchemaWireAsync(db, ct, application.SchemaVersion),
-            merged.Values,
+            await ConformedValuesAsync(db, merged.Values, application.SchemaVersion, ct),
             // Every qualification, certificate and past role the applicant was
             // approved with — `merged.Values` is only entry 0, and serving one
             // of three was the profile's half of the repeatable feature.
