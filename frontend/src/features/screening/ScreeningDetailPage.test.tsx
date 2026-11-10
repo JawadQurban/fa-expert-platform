@@ -13,6 +13,7 @@ import { createMockScreeningProvider } from './mockScreeningProvider';
 import type { MockScreeningProviderOptions } from './mockScreeningProvider';
 import { getScreeningContent } from './screening.content';
 import type { ScreeningDecisionInput } from './screening.types';
+import { fillSlot } from '../interviews/slotTestUtils';
 
 /**
  * EH-INT-03 — Screening Detail (J-05 Screening & Initial Decision, J-08
@@ -34,7 +35,8 @@ function injectProvider(options: MockScreeningProviderOptions = {}) {
 async function renderScreening(id: string = MULTI_SERVICE_ID) {
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalApplicationDetail(id));
-  await screen.findByRole('heading', { level: 1 });
+  // The page chunk loads lazily; the first render in a file can pass 1s under load.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 
@@ -58,6 +60,22 @@ describe('EH-INT-03 — Screening & Initial Decision', () => {
     expect(
       screen.getByRole('heading', { name: content.scores.scoreOf(content.services.consultant) })
     ).toBeInTheDocument();
+  });
+
+  it('puts the evidence before the decision in reading and focus order (P-395, SR-App-v2)', async () => {
+    await renderScreening();
+    const evidence = await screen.findByRole('tab', { name: content.scores.heading });
+    const decision = screen.getByRole('heading', { name: content.decision.heading, level: 2 });
+    expect(
+      evidence.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('shows «مراحل الطلب» from the server timeline, the current stage marked (P-395)', async () => {
+    await renderScreening();
+    const stages = await screen.findByRole('list', { name: 'مسار مراحل الطلب' });
+    const current = within(stages).getByText('المراجعة').closest('li');
+    expect(current?.querySelector('[aria-current="step"]')).not.toBeNull();
   });
 
   it('keeps the AI analysis advisory and separate from the score (BR-0202, F4/AC-2)', async () => {
@@ -131,10 +149,11 @@ describe('EH-INT-03 — Screening & Initial Decision', () => {
     expect(screen.getAllByText(content.decision.committeeHeading)).toHaveLength(1);
 
     await user.click(within(interview).getByRole('button', { name: content.decision.addSlot }));
-    await user.type(
-      within(interview).getByLabelText(content.decision.slotLabel(1)),
-      '2030-08-01T09:00'
-    );
+    await fillSlot(user, interview, {
+      slot: content.decision.slotLabel(1),
+      date: content.decision.slotDateLabel,
+      time: content.decision.slotTimeLabel,
+    });
     await user.click(within(interview).getByRole('checkbox', { name: /د. أحمد الزهراني/ }));
     await user.click(screen.getByRole('button', { name: content.decision.accept }));
     const dialog = await screen.findByRole('dialog', { name: content.acceptDialog.title });

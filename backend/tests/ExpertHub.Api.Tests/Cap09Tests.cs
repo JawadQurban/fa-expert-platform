@@ -141,6 +141,87 @@ public sealed class Cap09Tests
         Assert.Equal(3, dashboard.GetProperty("totalOpen").GetInt32());
     }
 
+    /* ── P-395 — «روابط سريعة» follow the caller's features ───────────────── */
+
+    [Fact]
+    public async Task The_quick_links_are_exactly_the_pages_the_callers_features_open()
+    {
+        (string Id, string[] Features)[] pages =
+        [
+            ("inbox", ["F-0407"]),
+            ("service-requests", ["F-0305"]),
+            ("assignments", ["F-0501", "F-0503"]),
+            ("submissions", ["F-0506"]),
+            ("agreements", ["F-0302"]),
+            ("trainers", ["F-0410"]),
+            ("directory", []),
+        ];
+        var roles = new (string Subject, RoleCode Role)[]
+        {
+            ("cap09-ql-staff", RoleCode.Staff),
+            ("cap09-ql-exec", RoleCode.Executive),
+        };
+        var seen = new List<string[]>();
+        foreach (var (subject, role) in roles)
+        {
+            using var client = await SignInAsync(subject, subject, role);
+            var links = (await GetAsync(client, "/api/v1/internal/dashboard"))
+                .GetProperty("quickLinks").EnumerateArray()
+                .Select(l => l.GetString()!).ToArray();
+
+            // Read independently from the matrix the endpoints gate on.
+            await using var db = _database.CreateContext();
+            var userId = (await db.Users.SingleAsync(u => u.ExternalIdentityId == subject)).UserId;
+            var held = await (
+                from userRole in db.UserRoles
+                join grant in db.RolePermissions on userRole.RoleId equals grant.RoleId
+                join permission in db.Permissions on grant.PermissionId equals permission.PermissionId
+                where userRole.UserId == userId
+                select permission.FeatureCode).ToListAsync();
+            Assert.Equal(
+                pages.Where(p => p.Features.Length == 0 || p.Features.Any(held.Contains))
+                    .Select(p => p.Id).ToArray(),
+                links);
+            // The public directory needs no feature, so it is always offered.
+            Assert.Contains("directory", links);
+            seen.Add(links);
+        }
+        // The staff member works the inbox; the executive's matrix decides theirs.
+        Assert.Contains("inbox", seen[0]);
+    }
+
+    /* ── P-395 — the inbox's status tabs carry a count each ───────────────── */
+
+    [Fact]
+    public async Task The_inbox_counts_each_status_under_the_lists_own_search_but_not_its_status_filter()
+    {
+        using var staff = await SignInAsync("cap09-inbox-staff", "موظف", RoleCode.Staff);
+        await SeedApplicationAsync("inbox-match-1", ApplicationStatuses.Submitted);
+        await SeedApplicationAsync("inbox-match-2", ApplicationStatuses.UnderReview);
+        await SeedApplicationAsync("inbox-match-2", ApplicationStatuses.UnderReview);
+        await SeedApplicationAsync("inbox-match-3", ApplicationStatuses.Rejected);
+        // Outside the search, and a draft nobody's queue holds (`BR-0107`).
+        await SeedApplicationAsync("cap09-elsewhere", ApplicationStatuses.UnderReview);
+        await SeedApplicationAsync("inbox-match-4", ApplicationStatuses.Draft);
+
+        var inbox = await GetAsync(staff,
+            "/api/v1/internal/applications?page=1&pageSize=20&status=submitted&search=inbox-match");
+
+        // The list honours both filters…
+        Assert.Equal(1, inbox.GetProperty("totalCount").GetInt32());
+        // …and the counts honour the search only, one entry per status held.
+        var counts = inbox.GetProperty("statusCounts").EnumerateArray().ToDictionary(
+            c => c.GetProperty("status").GetString()!, c => c.GetProperty("count").GetInt32());
+        Assert.Equal(
+            new Dictionary<string, int>
+            {
+                [ApplicationStatuses.Rejected] = 1,
+                [ApplicationStatuses.Submitted] = 1,
+                [ApplicationStatuses.UnderReview] = 2,
+            },
+            counts);
+    }
+
     [Fact]
     public async Task A_role_whose_metrics_nobody_defined_gets_an_empty_dashboard()
     {

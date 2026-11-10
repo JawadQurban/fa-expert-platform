@@ -193,13 +193,44 @@ export function ScreeningDecisionPanel({
     label: content.exemptionReasons[reason],
   }));
 
+  /** SR-App-Errors-v2 — the summary's message, repeated under its own field. */
+  const issueFor = (code: string, service: ApplicationService): string | undefined => {
+    const issue = issues.find(
+      (candidate) => candidate.code === code && candidate.service === service
+    );
+    return issue != null ? issueMessage(issue, content) : undefined;
+  };
+
   return (
     <Panel
       shape="inline"
       title={copy.heading}
       titleId={`${panelId}-heading`}
       description={copy.description}
+      icon="task-edit-01"
     >
+      {/* SR-App-Errors-v2 — the summary leads the card, where focus lands. */}
+      {issues.length > 0 && (
+        <div
+          ref={errorsRef}
+          className={styles.errors}
+          role="alert"
+          tabIndex={-1}
+          aria-labelledby={`${panelId}-errors-heading`}
+        >
+          <Typography as="h3" id={`${panelId}-errors-heading`} variant="text-md" weight="bold">
+            {copy.errorsHeading}
+          </Typography>
+          <ul className={styles.errorList}>
+            {issues.map((issue) => (
+              <li key={`${issue.code}-${issue.service ?? 'all'}`}>
+                {issueMessage(issue, content)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* AC-1 — the accepted subset. */}
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>
@@ -266,6 +297,7 @@ export function ScreeningDecisionPanel({
                     updateDecision(service, { exemptionReason: value as ExemptionReasonId })
                   }
                   requiredField
+                  errorText={issueFor('exemption-reason-missing', service)}
                 />
                 {decision.exemptionReason === 'other' && (
                   <Textarea
@@ -275,6 +307,7 @@ export function ScreeningDecisionPanel({
                       updateDecision(service, { exemptionReasonOther: event.target.value })
                     }
                     requiredField
+                    errorText={issueFor('exemption-reason-other-missing', service)}
                     rows={3}
                   />
                 )}
@@ -302,6 +335,7 @@ export function ScreeningDecisionPanel({
             <InterviewSlotsField
               slots={plan.slots}
               idPrefix={`${panelId}-interview`}
+              locale={locale}
               copy={{
                 heading: copy.slotsHeading,
                 hint: copy.slotsHint,
@@ -309,6 +343,10 @@ export function ScreeningDecisionPanel({
                 add: copy.addSlot,
                 remove: copy.removeSlot,
                 tooSoon: copy.slotTooSoon,
+                dateLabel: copy.slotDateLabel,
+                timeLabel: copy.slotTimeLabel,
+                incomplete: copy.slotIncomplete,
+                datePicker: content.datePicker,
               }}
               onChange={(slots) => setPlan((current) => ({ ...current, slots }))}
             />
@@ -338,34 +376,23 @@ export function ScreeningDecisionPanel({
         </section>
       )}
 
-      {issues.length > 0 && (
-        <div
-          ref={errorsRef}
-          className={styles.errors}
-          role="alert"
-          tabIndex={-1}
-          aria-labelledby={`${panelId}-errors-heading`}
-        >
-          <Typography as="h3" id={`${panelId}-errors-heading`} variant="text-md" weight="bold">
-            {copy.errorsHeading}
-          </Typography>
-          <ul className={styles.errorList}>
-            {issues.map((issue) => (
-              <li key={`${issue.code}-${issue.service ?? 'all'}`}>
-                {issueMessage(issue, content)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
+      {/* SR-App-Accept-v2 — accept full width, the whole-application
+          rejection under it as a destructive outline. */}
       <div className={styles.actions}>
-        <Button variant="primary" size="md" onClick={handleAcceptClick} disabled={submitting}>
+        <Button
+          variant="primary"
+          size="md"
+          fullWidth
+          onClick={handleAcceptClick}
+          disabled={submitting}
+        >
           {copy.accept}
         </Button>
         <Button
           variant="secondary"
+          destructive
           size="md"
+          fullWidth
           onClick={() => setRejectOpen(true)}
           disabled={submitting}
         >
@@ -415,7 +442,7 @@ export function ScreeningDecisionPanel({
         dismissLabel={content.rejectDialog.cancel}
         footer={
           <>
-            <Button variant="primary" size="md" onClick={handleRejectConfirm}>
+            <Button variant="primary" destructive size="md" onClick={handleRejectConfirm}>
               {content.rejectDialog.confirm}
             </Button>
             <Button variant="tertiary" size="md" onClick={() => setRejectOpen(false)}>

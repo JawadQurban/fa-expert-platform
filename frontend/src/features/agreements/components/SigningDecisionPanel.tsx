@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert, Modal } from '@ds/composite';
-import { Button, Textarea, Typography } from '@ds/primitives';
+import { Modal } from '@ds/composite';
+import { Button, Icon, Textarea, Typography } from '@ds/primitives';
 import { ESignatureField } from '../../../shared/components/ESignatureField';
 import type { AgreementsContent } from '../agreements.content';
 import { validateSigningDecision } from '../agreement.types';
@@ -79,6 +79,7 @@ export function SigningDecisionPanel({
       title={copy.heading}
       titleId="eh-agreement-decision"
       description={isSigner ? copy.signerDescription : copy.reviewerDescription}
+      icon="task-edit-01"
     >
       <Textarea
         label={copy.noteLabel}
@@ -92,6 +93,7 @@ export function SigningDecisionPanel({
           <Button
             variant="primary"
             size="md"
+            fullWidth
             onClick={() => setSignOpen(true)}
             disabled={submitting}
           >
@@ -101,6 +103,7 @@ export function SigningDecisionPanel({
           <Button
             variant="primary"
             size="md"
+            fullWidth
             onClick={() => setApproveOpen(true)}
             disabled={submitting}
           >
@@ -110,6 +113,7 @@ export function SigningDecisionPanel({
         <Button
           variant="secondary"
           size="md"
+          fullWidth
           onClick={() => setModificationOpen(true)}
           disabled={submitting}
         >
@@ -118,9 +122,12 @@ export function SigningDecisionPanel({
       </div>
 
       {/* F3/AC-6 — the absence of "reject" is explained, not left as a gap. */}
-      <Alert tone="info" surface="tinted" role="status">
-        {copy.noRejectNote}
-      </Alert>
+      <p className={styles.note} role="status">
+        <Icon name="information-circle" size="sm" tone="information" decorative />
+        <Typography as="span" variant="text-sm" color="muted">
+          {copy.noRejectNote}
+        </Typography>
+      </p>
 
       <Modal
         open={approveOpen}

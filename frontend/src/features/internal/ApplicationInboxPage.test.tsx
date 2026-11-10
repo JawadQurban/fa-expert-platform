@@ -13,6 +13,8 @@ import { setInternalServiceForTesting } from './internalService';
 import { createMockInternalProvider } from './mockInternalProvider';
 import type { MockInternalProviderOptions } from './mockInternalProvider';
 import { getInternalContent } from './internal.content';
+import { MOCK_INBOX } from './mockInternalProvider';
+import { formatNumber } from '../../shared/formatting';
 
 const content = getInternalContent('ar');
 const inbox = content.inbox;
@@ -63,6 +65,30 @@ describe('EH-INT-02 — Application Inbox', () => {
     expect(screen.queryByText(inbox.filters.activeHeading)).not.toBeInTheDocument();
   });
 
+  it('P-395: every status tab carries the API count; statuses outside the design subset appear only when they hold applications', async () => {
+    const [first, second, third] = MOCK_INBOX;
+    injectProvider({
+      seed: [
+        { ...first, status: 'submitted' },
+        { ...second, status: 'submitted' },
+        { ...third, status: 'active' },
+      ],
+    });
+    await renderInbox();
+    const tabs = await screen.findByRole('tablist', { name: inbox.filters.statusLabel });
+    const tab = (label: string, count: number) =>
+      within(tabs).findByRole('tab', { name: `${label} ${formatNumber(count, 'ar')}` });
+    expect(await tab(inbox.filters.allOption, 3)).toBeInTheDocument();
+    expect(await tab(content.statuses.submitted, 2)).toBeInTheDocument();
+    // The design's seven stay even when empty…
+    expect(await tab(content.statuses.rejected, 0)).toBeInTheDocument();
+    // …the rest appear while they hold applications, so none is unreachable.
+    expect(await tab(content.statuses.active, 1)).toBeInTheDocument();
+    expect(
+      within(tabs).queryByRole('tab', { name: new RegExp(content.statuses.closed) })
+    ).not.toBeInTheDocument();
+  });
+
   it('renders the incoming applications with applicant identity + status', async () => {
     await renderInbox();
     const table = await screen.findByRole('table', { name: inbox.list.caption });
@@ -70,10 +96,13 @@ describe('EH-INT-02 — Application Inbox', () => {
     expect(within(table).getByText('EH-2026-00212')).toBeInTheDocument();
   });
 
-  it('filters by status through the Filter Bar (P-11)', async () => {
+  it('filters by status through the status tab strip (SR-Requests-v2)', async () => {
     const { user } = await renderInbox();
-    await user.click(screen.getByRole('combobox', { name: inbox.filters.statusLabel }));
-    await user.click(await screen.findByRole('option', { name: content.statuses.approved }));
+    const tabs = screen.getByRole('tablist', { name: inbox.filters.statusLabel });
+    // The tab names carry their count once the API answers (P-395).
+    await user.click(
+      await within(tabs).findByRole('tab', { name: new RegExp(`^${content.statuses.approved} `) })
+    );
     const table = await screen.findByRole('table', { name: inbox.list.caption });
     // Only the approved applicant remains.
     expect(within(table).getByText('أ. طلال العنزي')).toBeInTheDocument();

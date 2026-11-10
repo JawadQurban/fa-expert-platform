@@ -92,6 +92,7 @@ export function MemberDecisionPanel({
       title={copy.heading}
       titleId="eh-committee-decision"
       description={copy.description}
+      icon="task-edit-01"
     >
       <Textarea
         label={copy.noteLabel}
@@ -101,31 +102,38 @@ export function MemberDecisionPanel({
         rows={3}
       />
 
+      {/* SR-Com-Vote-v2 — approval full width; a change request and the
+          rejection side by side under it, the rejection as a destructive
+          outline. */}
       <div className={styles.actions}>
         <Button
           variant="primary"
           size="md"
+          fullWidth
           onClick={() => setApproveOpen(true)}
           disabled={submitting}
         >
           {copy.approve}
         </Button>
-        <Button
-          variant="secondary"
-          size="md"
-          onClick={() => setRejectOpen(true)}
-          disabled={submitting}
-        >
-          {copy.reject}
-        </Button>
-        <Button
-          variant="tertiary"
-          size="md"
-          onClick={() => setModificationOpen(true)}
-          disabled={submitting}
-        >
-          {copy.requestModification}
-        </Button>
+        <div className={styles.secondaryActions}>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setModificationOpen(true)}
+            disabled={submitting}
+          >
+            {copy.requestModification}
+          </Button>
+          <Button
+            variant="secondary"
+            destructive
+            size="md"
+            onClick={() => setRejectOpen(true)}
+            disabled={submitting}
+          >
+            {copy.reject}
+          </Button>
+        </div>
       </div>
 
       <Modal
@@ -163,7 +171,7 @@ export function MemberDecisionPanel({
         dismissLabel={content.rejectDialog.cancel}
         footer={
           <>
-            <Button variant="primary" size="md" onClick={confirmReject}>
+            <Button variant="primary" destructive size="md" onClick={confirmReject}>
               {content.rejectDialog.confirm}
             </Button>
             <Button variant="tertiary" size="md" onClick={() => setRejectOpen(false)}>

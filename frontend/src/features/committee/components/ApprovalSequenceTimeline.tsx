@@ -78,7 +78,7 @@ export function ApprovalSequenceTimeline({
               {/* Obligation is part of the row: it defines what a rejection does. */}
               <Tag
                 variant={member.obligation === 'mandatory' ? 'information' : 'neutral'}
-                size="sm"
+                size="xs"
                 outline
               >
                 {content.formation.obligations[member.obligation]}

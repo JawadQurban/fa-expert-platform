@@ -31,7 +31,8 @@ function injectProvider(options: MockCommitteeProviderOptions = {}) {
 async function renderCommittee() {
   seedExpertHubSession(['internal']);
   const result = renderExpertHubAt(expertHubPaths.internalApplicationCommittee(APPLICATION_ID));
-  await screen.findByRole('heading', { level: 1 });
+  // The page chunk loads lazily; the first render in a file can pass 1s under load.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 

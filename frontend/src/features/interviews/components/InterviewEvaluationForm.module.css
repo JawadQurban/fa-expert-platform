@@ -30,8 +30,10 @@
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
   padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thick) solid var(--fads-sys-color-status-error);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-status-error);
+  border-inline-start-width: var(--fads-sys-border-width-thick);
   border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
 }
 
 .errorList {
@@ -42,6 +44,68 @@
   gap: var(--fads-ref-space-1);
   font: var(--fads-sys-typography-text-md);
   color: var(--fads-sys-color-text-default);
+}
+
+/* The scale legend (SR-Int-Evaluate-v2): what 1–5 mean, read once. */
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-xs);
+  padding: var(--fads-sys-space-inset-md);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-ref-primary-25);
+}
+
+.legendList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--fads-sys-space-stack-xs) var(--fads-sys-space-inline-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+.legendItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.legendScore {
+  flex: none;
+  color: var(--fads-sys-color-primary);
+  font-weight: var(--fads-ref-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.serviceHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.counter {
+  margin-inline-start: auto;
+}
+
+/* The card footer: notes on the start side, the actions on the end side. */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-stack-sm) var(--fads-sys-space-inline-md);
+  padding-block-start: var(--fads-sys-space-stack-sm);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.footerNotes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
 }
 
 .actions {
@@ -55,4 +119,22 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--fads-sys-space-inline-lg);
   }
+}
+
+/* SR-Int-Evaluate-v2 — the 1–5 rating as one inline row of DS radios. The
+   segmented button look is DS gap G11; until it exists the radios only wrap
+   onto one line. */
+.rating {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--fads-sys-space-inline-lg);
+}
+
+/* The criterion's description and weight, under its name in the legend. */
+.axisHint {
+  display: block;
+  margin-block-start: var(--fads-ref-space-1);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-regular);
 }

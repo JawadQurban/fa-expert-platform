@@ -48,6 +48,12 @@ export interface InternalContent {
       readonly label: string;
       readonly empty: string;
     };
+    /** SR-Home-v2 — the card that gathers reschedules and declined offers. */
+    readonly actionQueue: {
+      readonly heading: string;
+      /** P-395 — the fixed queue with nothing in it. */
+      readonly empty: string;
+    };
     /** BUG-047 — trainers who declined an offer, and where the seat went. */
     readonly declinedOffers: {
       readonly heading: string;
@@ -205,6 +211,10 @@ const ar: InternalContent = {
       label: 'توزّع الطلبات المفتوحة',
       empty: 'لا توجد طلبات مفتوحة.',
     },
+    actionQueue: {
+      heading: 'بانتظار إجرائك',
+      empty: 'لا يوجد ما ينتظر إجراءك الآن.',
+    },
     declinedOffers: {
       heading: 'اعتذارات عن عروض الإسناد',
       lead: 'مدربون اعتذروا عن عروض إسناد في طلبات تتابعها، وإلى أين انتقل الترشيح.',
@@ -357,6 +367,10 @@ const en: InternalContent = {
       heading: 'Applications by stage',
       label: 'Open applications by stage',
       empty: 'No open applications.',
+    },
+    actionQueue: {
+      heading: 'Awaiting your action',
+      empty: 'Nothing is waiting on you right now.',
     },
     declinedOffers: {
       heading: 'Declined assignment offers',

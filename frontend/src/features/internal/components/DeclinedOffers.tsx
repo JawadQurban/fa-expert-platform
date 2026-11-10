@@ -1,8 +1,8 @@
-import { Card, ItemIcon } from '@ds/composite';
-import { Button, Icon, Typography } from '@ds/primitives';
+import { Button } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { expertHubPaths } from '../../../app/router/paths';
 import { formatDate } from '../../../shared/formatting';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import type { InternalContent } from '../internal.content';
 import type { DashboardDeclinedOfferDto } from '../internal.types';
 import styles from '../InternalDashboardPage.module.css';
@@ -10,8 +10,10 @@ import styles from '../InternalDashboardPage.module.css';
 /**
  * BUG-047 (J-22) — trainers who declined an assignment offer on a request the
  * caller follows, and where the seat went: on to the next candidate, or back
- * to the matching engine. Shown only when there are some; each row opens the
- * request. Read-only, like `InterviewAgenda`.
+ * to the matching engine. Rows of the dashboard's «بانتظار إجرائك» card
+ * (SR-Home-v2); renders nothing when there are none. A seat with no candidate
+ * left is the urgent row (warning tint): somebody has to re-run the matching.
+ * Each row opens the request. Read-only, like `InterviewAgenda`.
  */
 export function DeclinedOffers({
   rows,
@@ -28,50 +30,43 @@ export function DeclinedOffers({
     formatDate(iso, locale, { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
-    <Card className={styles.panelCard}>
-      <div className={styles.sectionHead}>
-        <ItemIcon
-          contained
-          icon={<Icon name="alert-circle" size="md" tone="primary" decorative />}
-        />
-        <Typography as="h2" variant="text-lg" weight="bold">
-          {copy.heading}
-        </Typography>
-      </div>
-      <Typography as="p" variant="text-sm" color="muted">
-        {copy.lead}
-      </Typography>
-      <ul className={styles.recentList} aria-label={copy.heading}>
-        {rows.map((row) => (
+    <ul className={styles.actionList} aria-label={copy.heading}>
+      {rows.map((row) => {
+        const urgent = row.nextTrainerName == null;
+        return (
           <li
             key={`${row.requestId}-${String(row.slotNumber)}-${row.declinedAt}`}
-            className={styles.recentRow}
+            className={styles.actionRow}
+            data-urgent={urgent || undefined}
           >
-            <div className={styles.recentMain}>
-              <bdi className={styles.recentName}>{row.trainerName}</bdi>
-              <span className={styles.recentMeta}>
-                <bdi>{row.reference}</bdi> · {copy.seat(row.slotNumber)} ·{' '}
-                {copy.declinedAt(when(row.declinedAt))}
+            <IconTile icon="alert-circle" tone={urgent ? 'warning' : 'primary'} size="lg" />
+            <div className={styles.actionText}>
+              <span className={styles.actionKind}>{copy.heading}</span>
+              <span className={styles.actionName}>
+                <bdi>{row.trainerName}</bdi> — <bdi>{row.reference}</bdi> ·{' '}
+                {copy.seat(row.slotNumber)}
               </span>
-              <Typography as="p" variant="text-sm">
+              <span className={styles.actionMeta}>
+                {copy.declinedAt(when(row.declinedAt))} ·{' '}
                 {row.nextTrainerName != null ? (
                   <bdi>{copy.movedTo(row.nextTrainerName)}</bdi>
                 ) : (
-                  copy.rematch
+                  <span>{copy.rematch}</span>
                 )}
-              </Typography>
+              </span>
             </div>
             <Button
               variant="secondary"
               size="sm"
+              className={styles.actionButton}
               href={expertHubPaths.internalAssignmentMatching(row.requestId)}
               aria-label={copy.open(row.reference)}
             >
               {content.inbox.list.open}
             </Button>
           </li>
-        ))}
-      </ul>
-    </Card>
+        );
+      })}
+    </ul>
   );
 }

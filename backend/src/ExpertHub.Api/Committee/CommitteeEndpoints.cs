@@ -64,7 +64,8 @@ internal sealed record CommitteeDetailWire(
     IReadOnlyList<SequenceTemplateWire> Templates,
     OutcomeWire Outcome,
     BankDataWire BankData,
-    CommitteeViewerWire Viewer);
+    CommitteeViewerWire Viewer,
+    IReadOnlyList<TimelineStageWire> Timeline);
 
 internal sealed record FormationMemberInputWire(string? ApproverId, string? Obligation);
 
@@ -619,7 +620,9 @@ public static class CommitteeEndpoints
                         && s.MemberUserId == viewerUserId),
                 CanResubmit: sequence is not null
                     && sequence.Status == CommitteeSequenceStatuses.ModificationRequested
-                    && sequence.CreatedBy == viewerUserId));
+                    && sequence.CreatedBy == viewerUserId),
+            // «مراحل الطلب» (P-395) — derived on the server, never on the page.
+            await ApplicationEndpoints.TimelineAsync(db, application, ct));
     }
 
     /// <summary>J-09/F6's real state, from the `BANK_DATA` row.</summary>

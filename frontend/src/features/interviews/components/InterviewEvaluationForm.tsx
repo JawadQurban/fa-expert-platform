@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { Alert, Modal } from '@ds/composite';
-import { Button, Select, Textarea, Typography } from '@ds/primitives';
+import { Button, Radio, RadioGroup, Select, Tag, Textarea, Typography } from '@ds/primitives';
 import type { SelectOption } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { localized } from '../../../shared/types/localizedText';
@@ -125,10 +125,52 @@ export function InterviewEvaluationForm({
       title={copy.heading}
       titleId={`${formId}-heading`}
       description={copy.description}
+      icon="task-edit-01"
     >
+      {/* The summary leads the card, where focus lands. */}
+      {issues.length > 0 && (
+        <div
+          ref={errorsRef}
+          className={styles.errors}
+          role="alert"
+          tabIndex={-1}
+          aria-labelledby={`${formId}-errors-heading`}
+        >
+          <Typography as="h3" id={`${formId}-errors-heading`} variant="text-md" weight="bold">
+            {copy.errorsHeading}
+          </Typography>
+          <ul className={styles.errorList}>
+            {issues.map((issue) => (
+              <li key={`${issue.service}-${issue.code}-${issue.axisId ?? 'none'}`}>
+                {issueMessage(issue, model, content, locale)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <Typography as="p" variant="text-xs" color="muted">
         {copy.perServiceNote}
       </Typography>
+
+      {/* SR-Int-Evaluate-v2 — what each level means, once, above the services. */}
+      {model.ratingScale != null && model.ratingScale.length > 0 && (
+        <section className={styles.legend} aria-labelledby={`${formId}-scale`}>
+          <Typography as="h3" id={`${formId}-scale`} variant="text-sm" weight="bold">
+            {copy.scaleLegend}
+          </Typography>
+          <ul className={styles.legendList}>
+            {model.ratingScale.map((level) => (
+              <li key={level.score} className={styles.legendItem}>
+                <span className={styles.legendScore}>
+                  {numberFormatter(locale).format(level.score)}
+                </span>
+                <span>{localized(level.label, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {draft.map((entry) => (
         <section
@@ -136,9 +178,23 @@ export function InterviewEvaluationForm({
           className={styles.service}
           aria-label={copy.serviceHeading(content.services[entry.service])}
         >
-          <Typography as="h3" variant="text-sm" weight="bold">
-            {copy.serviceHeading(content.services[entry.service])}
-          </Typography>
+          <div className={styles.serviceHead}>
+            <Typography as="h3" variant="text-sm" weight="bold">
+              {copy.serviceHeading(content.services[entry.service])}
+            </Typography>
+            {/* Derived from the draft: how far through this service the
+                member is. Not announced — the summary names what is missing. */}
+            <span className={styles.counter}>
+              <Tag variant="neutral" size="sm">
+                {copy.ratedCount(
+                  numberFormatter(locale).format(
+                    entry.axisScores.filter((score) => score.score != null).length
+                  ),
+                  numberFormatter(locale).format(model.axes.length)
+                )}
+              </Tag>
+            </span>
+          </div>
 
           <div className={styles.axes}>
             {model.axes.map((axis) => {
@@ -146,34 +202,53 @@ export function InterviewEvaluationForm({
               const digits = numberFormatter(locale);
               // The model's named levels when it defines them (approved model:
               // 1 Very Poor … 5 Excellent); plain 1…max digits otherwise.
-              const options: SelectOption[] =
+              const levels =
                 model.ratingScale != null && model.ratingScale.length > 0
                   ? model.ratingScale.map((level) => ({
-                      value: String(level.score),
-                      label: copy.ratingOption(
+                      score: level.score,
+                      name: copy.ratingOption(
                         digits.format(level.score),
                         localized(level.label, locale)
                       ),
                     }))
                   : Array.from({ length: axis.maxScore }, (_value, index) => ({
-                      value: String(index + 1),
-                      label: digits.format(index + 1),
+                      score: index + 1,
+                      name: digits.format(index + 1),
                     }));
+              const axisLabel = localized(axis.label, locale);
               return (
                 <div key={axis.id} className={styles.axis}>
-                  <Select
-                    label={copy.axisScoreLabel(localized(axis.label, locale))}
-                    placeholder={copy.scorePlaceholder}
-                    helperText={
-                      axis.description == null
-                        ? copy.weightLabel(String(axis.weight))
-                        : `${localized(axis.description, locale)} · ${copy.weightLabel(String(axis.weight))}`
+                  {/*
+                    SR-Int-Evaluate-v2 (P-395) — the 1–5 rating as an inline
+                    radio row, same value as the old Select. The segmented look
+                    is DS gap G11; this is the interim DS `RadioGroup`. Each
+                    option shows its digit and is named by the scale's meaning.
+                  */}
+                  <RadioGroup
+                    legend={
+                      <>
+                        {copy.axisScoreLabel(axisLabel)}
+                        <span className={styles.axisHint}>
+                          {axis.description == null
+                            ? copy.weightLabel(String(axis.weight))
+                            : `${localized(axis.description, locale)} · ${copy.weightLabel(String(axis.weight))}`}
+                        </span>
+                      </>
                     }
-                    options={options}
+                    name={`${formId}-${entry.service}-${axis.id}`}
                     value={current?.score == null ? '' : String(current.score)}
                     onValueChange={(value) => setAxisScore(entry.service, axis.id, value)}
-                    requiredField
-                  />
+                    className={styles.rating}
+                  >
+                    {levels.map((level) => (
+                      <Radio
+                        key={level.score}
+                        value={String(level.score)}
+                        label={digits.format(level.score)}
+                        aria-label={level.name}
+                      />
+                    ))}
+                  </RadioGroup>
                 </div>
               );
             })}
@@ -202,48 +277,32 @@ export function InterviewEvaluationForm({
         </section>
       ))}
 
-      {issues.length > 0 && (
-        <div
-          ref={errorsRef}
-          className={styles.errors}
-          role="alert"
-          tabIndex={-1}
-          aria-labelledby={`${formId}-errors-heading`}
-        >
-          <Typography as="h3" id={`${formId}-errors-heading`} variant="text-md" weight="bold">
-            {copy.errorsHeading}
+      {/* The card footer: the notes on the start side, the two ways to file
+          on the end side — not attending, then the evaluation itself. */}
+      <div className={styles.footer}>
+        <div className={styles.footerNotes}>
+          <Typography as="p" variant="text-sm" color="muted">
+            {copy.didNotAttendHint}
           </Typography>
-          <ul className={styles.errorList}>
-            {issues.map((issue) => (
-              <li key={`${issue.service}-${issue.code}-${issue.axisId ?? 'none'}`}>
-                {issueMessage(issue, model, content, locale)}
-              </li>
-            ))}
-          </ul>
+          <Typography as="p" variant="text-xs" color="muted">
+            {copy.modelVersion(model.version)}
+          </Typography>
         </div>
-      )}
-
-      <div className={styles.actions}>
-        <Button variant="primary" size="md" onClick={handleSubmit} disabled={submitting}>
-          {copy.submit}
-        </Button>
-        {/* AC-3 — a real alternative to scoring, not an empty submission. */}
-        <Button
-          variant="secondary"
-          size="md"
-          onClick={() => setAbsenceOpen(true)}
-          disabled={submitting}
-        >
-          {copy.didNotAttend}
-        </Button>
+        <div className={styles.actions}>
+          {/* AC-3 — a real alternative to scoring, not an empty submission. */}
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setAbsenceOpen(true)}
+            disabled={submitting}
+          >
+            {copy.didNotAttend}
+          </Button>
+          <Button variant="primary" size="md" onClick={handleSubmit} disabled={submitting}>
+            {copy.submit}
+          </Button>
+        </div>
       </div>
-      <Typography as="p" variant="text-sm" color="muted">
-        {copy.didNotAttendHint}
-      </Typography>
-
-      <Typography as="p" variant="text-xs" color="muted">
-        {copy.modelVersion(model.version)}
-      </Typography>
 
       <Modal
         open={absenceOpen}

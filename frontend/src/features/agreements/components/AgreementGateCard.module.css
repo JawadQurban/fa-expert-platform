@@ -12,16 +12,19 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
 }
 
+/* SR-Agr-Gate-v2 — two ruled condition rows: label, then مكتمل / غير مكتمل. */
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--fads-sys-space-inline-sm);
-  padding: var(--fads-sys-space-inset-sm);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.row:first-child {
+  border-block-start: 0;
 }

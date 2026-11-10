@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Alert, Loading } from '@ds/composite';
+import { Alert, Loading, Steps } from '@ds/composite';
 import { Button, Typography } from '@ds/primitives';
 import { Breadcrumbs } from '@ds/shell';
 import { useLocale } from '@i18n/LocaleProvider';
@@ -32,6 +32,9 @@ import { formatDate } from '../../shared/formatting';
 import { WorkspacePage } from '../../shared/workspace/WorkspacePage';
 import { RecordHead } from '../../shared/workspace/RecordHead';
 import { Panel } from '../../shared/workspace/Panel';
+import { IconTile } from '../../shared/workspace/IconTile';
+import type { AgreementStage } from './agreement.types';
+import styles from './AgreementPreparationPage.module.css';
 
 /**
  * EH-INT-06a — **Agreement Preparation & Internal Approval**
@@ -43,15 +46,37 @@ import { Panel } from '../../shared/workspace/Panel';
  * from someone else's action in another browser, and a local step index would
  * quietly disagree with reality.
  *
- * Laid out as the approved Option B record screen: the applicant's head, then
- * whatever action this stage asks of the reader (sign/approve, form the
- * sequence, or fill the fields), then the signing sequence and the send gate —
- * which is the only thing anyone actually wants to know at a glance.
+ * Laid out as SR-Agr-*-v2 (P-395): the brand record hero, the banners (sent,
+ * modification, the applicant's request), the «خطوات الإعداد» steps, then the
+ * preparation, the document and the signing sequence. While the internal
+ * sequence runs, the reader's action (sign/approve) and the send gate sit in a
+ * side column beside that evidence — evidence first in the DOM, reversing the
+ * earlier action-first ruling. The cancelled earlier sequences are not listed
+ * (SR-Agr-Changes-v2).
+ *
+ * ⚠️ The steps are derived ONLY from the server `stage` (see `setupStep`) —
+ * never a local counter, for the reason above.
  *
  * Consumes only `agreementService` (mock now, Expert Hub API later).
  */
 
 type Phase = 'loading' | 'error' | 'not-found' | 'unauthorized' | 'session' | 'ready';
+
+type SetupStep = 'preparation' | 'formation' | 'approval';
+
+/** «خطوات الإعداد» — read off the server stage; `null` while the gate is shut. */
+function setupStep(stage: AgreementStage): SetupStep | null {
+  switch (stage) {
+    case 'blocked':
+      return null;
+    case 'preparation':
+      return 'preparation';
+    case 'formation':
+      return 'formation';
+    default:
+      return 'approval';
+  }
+}
 
 export default function AgreementPreparationPage() {
   const { locale } = useLocale();
@@ -154,6 +179,7 @@ export default function AgreementPreparationPage() {
       <PageLoadError
         title={copy.title}
         body={copy.body}
+        kind={phase === 'not-found' ? 'notFound' : 'error'}
         onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
         retryLabel={content.errors.retry}
         action={
@@ -170,9 +196,125 @@ export default function AgreementPreparationPage() {
   const modificationMember = sequence.find((member) => member.state === 'modification-requested');
   const blocked = stage === 'blocked';
   const prepared = detail.mergedData.length > 0;
+  const currentStep = setupStep(stage);
+
+  /** Split only while the internal sequence runs (SR-Agr-Track/Modification-v2). */
+  const split = stage === 'in-progress' || stage === 'modification-requested';
+  /** F3/AC-3+AC-4 — the reviewer approves, the designated signer signs. */
+  const action =
+    stage === 'in-progress' &&
+    (viewer.canDecide && active != null ? (
+      <SigningDecisionPanel
+        isSigner={active.isSigner}
+        content={content}
+        submitting={submitting}
+        onSubmit={handleDecision}
+      />
+    ) : (
+      <Panel title={content.decision.heading} titleId="eh-agreement-turn" icon="task-edit-01">
+        <div className={styles.gate} role="status">
+          <IconTile icon="task-daily-01" tone="info" size="lg" />
+          <div className={styles.gateText}>
+            <Typography as="p" variant="text-md" weight="bold">
+              {content.decision.notYourTurnTitle}
+            </Typography>
+            <Typography as="p" variant="text-sm" color="muted">
+              {content.decision.notYourTurnBody}
+            </Typography>
+          </div>
+        </div>
+      </Panel>
+    ));
+  /** The preparation, the document and the sequence — the evidence column. */
+  const evidence = (
+    <>
+      {/* F2 — form the signing sequence once the data is saved. */}
+      {prepared && sequence.length === 0 && viewer.isCreator && (
+        <SequenceFormation
+          approverPool={detail.approverPool}
+          templates={detail.templates}
+          copy={buildAgreementFormationCopy(content)}
+          locale={locale}
+          submitting={submitting}
+          designateSigners
+          onSubmit={handleFormation}
+        />
+      )}
+
+      {/*
+                F1 — editable fields first, merged data after. Editable only where
+                the server accepts a preparation — including while an internal
+                modification request is pending (F4), before re-submitting.
+              */}
+      {viewer.isCreator && canEditAgreement(stage) && (
+        <AgreementPreparationForm
+          schema={detail.fieldSchema}
+          initialValues={detail.fieldValues}
+          initialDocument={currentDocument(detail.document)}
+          approvedServices={detail.approvedServices}
+          saved={prepared}
+          content={content}
+          locale={locale}
+          submitting={submitting}
+          onSave={handlePrepare}
+        />
+      )}
+
+      {/*
+                F3/AC-2 — the complete frozen document, for EVERY reader: the
+                creator, and each reviewer and signer before they decide.
+              */}
+      {detail.document != null ? (
+        <Panel
+          shape="inline"
+          title={content.document.heading}
+          titleId="eh-agreement-document"
+          description={content.document.description}
+          icon="note-01"
+        >
+          <AgreementDocumentView document={detail.document} locale={locale} />
+        </Panel>
+      ) : (
+        !viewer.isCreator && (
+          <Panel title={content.document.heading} titleId="eh-agreement-document" icon="note-01">
+            <div className={styles.gate} role="status">
+              <IconTile icon="note-01" tone="info" size="lg" />
+              <Typography as="p" variant="text-sm" color="muted">
+                {content.document.notPrepared}
+              </Typography>
+            </div>
+          </Panel>
+        )
+      )}
+
+      {/* F3 — the running sequence, visible to everyone involved. */}
+      {sequence.length > 0 && (
+        <Panel title={content.sequence.heading} titleId="eh-agreement-sequence" icon="task-done-01">
+          <SigningSequenceTimeline
+            sequence={sequence}
+            viewerApproverId={viewer.approverId}
+            content={content}
+            locale={locale}
+          />
+        </Panel>
+      )}
+    </>
+  );
+  /** F3/AC-5 — the send gate: sequence complete AND signature attached. */
+  const sendCard = sequence.length > 0 && (
+    <SendStatusCard
+      sequenceComplete={detail.sequenceComplete}
+      signaturesAttached={detail.signaturesAttached}
+      sentAt={detail.sentToApplicantAt}
+      content={content}
+      locale={locale}
+    />
+  );
 
   return (
-    <WorkspacePage labelledBy="eh-agreement-title">
+    // The brand hero is itself a region named by the <h1>; the page region
+    // takes the stage name so the two landmarks stay distinct.
+    <WorkspacePage label={content.eyebrow}>
       <Breadcrumbs
         items={[
           { label: content.inboxCrumb, href: expertHubPaths.internalApplications },
@@ -186,11 +328,39 @@ export default function AgreementPreparationPage() {
       />
 
       <RecordHead
+        tone="brand"
         titleId="eh-agreement-title"
+        eyebrow={content.eyebrow}
         title={detail.applicantName}
         person={detail.applicantName}
-        meta={[<bdi>{detail.reference}</bdi>, content.eyebrow]}
+        facts={[
+          {
+            id: 'reference',
+            label: content.referenceLabel,
+            value: <bdi>{detail.reference}</bdi>,
+          },
+          {
+            id: 'services',
+            label: content.servicesLabel,
+            value: detail.approvedServices
+              .map((service) => content.services[service])
+              .join(locale === 'ar' ? '، ' : ', '),
+          },
+        ]}
       />
+
+      {/* SR-Agr-Sent-v2 — the outcome leads the page once it is sent. */}
+      {detail.sentToApplicantAt != null && (
+        <Alert tone="success" surface="tinted" title={content.send.sentTitle} role="status">
+          {content.send.sentBody}{' '}
+          {content.send.sentAt(
+            formatDate(new Date(detail.sentToApplicantAt), locale, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })
+          )}
+        </Alert>
+      )}
 
       {submitError && (
         <Alert tone="error" surface="tinted" title={content.errors.submitTitle} role="alert">
@@ -235,148 +405,53 @@ export default function AgreementPreparationPage() {
         </Alert>
       )}
 
+      {/* SR-Agr-Data-v2 — where the preparation is, from the server stage. */}
+      {currentStep != null && (
+        <Panel title={content.setupSteps.heading} titleId="eh-agreement-steps" icon="task-01">
+          <Steps
+            label={content.setupSteps.heading}
+            currentId={currentStep}
+            completedIds={
+              detail.sentToApplicantAt != null
+                ? ['preparation', 'formation', 'approval']
+                : undefined
+            }
+            steps={[
+              { id: 'preparation', label: content.setupSteps.preparation },
+              { id: 'formation', label: content.setupSteps.formation },
+              { id: 'approval', label: content.setupSteps.approval },
+            ]}
+          />
+        </Panel>
+      )}
+
       {/* F1/AC-1 — nothing else on the page matters while the gate is closed. */}
       {blocked ? (
         <AgreementGateCard gate={detail.gate} content={content} />
       ) : (
         <>
           {/*
-            F3/AC-3+AC-4 — reviewer approves, designated signer signs.
-
-            ⚠️ Action first: this sits ABOVE the data, the sequence and the send
-            gate (owner ruling — a detail page's action belongs at the top). The
-            sequence below is the context for the decision.
+            SR-Agr-Track-v2 [P] — while the internal sequence runs, the evidence
+            (document, sequence) takes the main column and the reader's action
+            and the send gate a side column. P-395 reverses the earlier
+            action-first ruling: evidence comes first in the DOM, so reading and
+            focus order reach it before the action. No CSS reordering; the
+            columns stack on a narrow screen. Before the sequence runs and once
+            it is sent, the page is one column.
           */}
-          {stage === 'in-progress' &&
-            (viewer.canDecide && active != null ? (
-              <SigningDecisionPanel
-                isSigner={active.isSigner}
-                content={content}
-                submitting={submitting}
-                onSubmit={handleDecision}
-              />
-            ) : (
-              <Panel shape="inline" title={content.decision.heading} titleId="eh-agreement-turn">
-                <Alert
-                  tone="info"
-                  surface="tinted"
-                  title={content.decision.notYourTurnTitle}
-                  role="status"
-                >
-                  {content.decision.notYourTurnBody}
-                </Alert>
-              </Panel>
-            ))}
-
-          {/* F2 — form the signing sequence once the data is saved. */}
-          {prepared && sequence.length === 0 && viewer.isCreator && (
-            <SequenceFormation
-              approverPool={detail.approverPool}
-              templates={detail.templates}
-              copy={buildAgreementFormationCopy(content)}
-              locale={locale}
-              submitting={submitting}
-              designateSigners
-              onSubmit={handleFormation}
-            />
-          )}
-
-          {/*
-            F1 — editable fields first, merged data after. Editable only where
-            the server accepts a preparation — including while an internal
-            modification request is pending (F4), before re-submitting.
-          */}
-          {viewer.isCreator && canEditAgreement(stage) && (
-            <AgreementPreparationForm
-              schema={detail.fieldSchema}
-              initialValues={detail.fieldValues}
-              initialDocument={currentDocument(detail.document)}
-              approvedServices={detail.approvedServices}
-              saved={prepared}
-              content={content}
-              locale={locale}
-              submitting={submitting}
-              onSave={handlePrepare}
-            />
-          )}
-
-          {/*
-            F3/AC-2 — the complete frozen document, for EVERY reader: the
-            creator, and each reviewer and signer before they decide.
-          */}
-          {detail.document != null ? (
-            <Panel
-              shape="inline"
-              title={content.document.heading}
-              titleId="eh-agreement-document"
-              description={content.document.description}
-            >
-              <AgreementDocumentView document={detail.document} locale={locale} />
-            </Panel>
+          {split ? (
+            <div className={styles.split}>
+              <div className={styles.mainColumn}>{evidence}</div>
+              <div className={styles.sideColumn}>
+                {action}
+                {sendCard}
+              </div>
+            </div>
           ) : (
-            !viewer.isCreator && (
-              <Panel
-                shape="inline"
-                title={content.document.heading}
-                titleId="eh-agreement-document"
-              >
-                <Alert tone="info" surface="tinted" role="status">
-                  {content.document.notPrepared}
-                </Alert>
-              </Panel>
-            )
-          )}
-
-          {/* F3 — the running sequence, visible to everyone involved. */}
-          {sequence.length > 0 && (
-            <Panel
-              title={content.sequence.heading}
-              titleId="eh-agreement-sequence"
-              icon="task-done-01"
-            >
-              <SigningSequenceTimeline
-                sequence={sequence}
-                viewerApproverId={viewer.approverId}
-                content={content}
-                locale={locale}
-              />
-            </Panel>
-          )}
-
-          {/* UAT RUN-015 — the cancelled chains, as the evidence they are. */}
-          {detail.previousSequences.length > 0 && (
-            <Panel
-              title={content.previousSequences.heading}
-              titleId="eh-agreement-previous-sequences"
-              icon="task-done-01"
-            >
-              {detail.previousSequences.map((previous) => (
-                <section key={previous.id} aria-label={content.previousSequences.heading}>
-                  {previous.voidedAt != null && (
-                    <Typography as="p" variant="text-sm" color="muted">
-                      {content.previousSequences.voidedAt(formatDate(previous.voidedAt, locale))}
-                    </Typography>
-                  )}
-                  <SigningSequenceTimeline
-                    sequence={previous.members}
-                    viewerApproverId={null}
-                    content={content}
-                    locale={locale}
-                  />
-                </section>
-              ))}
-            </Panel>
-          )}
-
-          {/* F3/AC-5 — the send gate: sequence complete AND signature attached. */}
-          {sequence.length > 0 && (
-            <SendStatusCard
-              sequenceComplete={detail.sequenceComplete}
-              signaturesAttached={detail.signaturesAttached}
-              sentAt={detail.sentToApplicantAt}
-              content={content}
-              locale={locale}
-            />
+            <>
+              {evidence}
+              {sendCard}
+            </>
           )}
         </>
       )}

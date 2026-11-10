@@ -1,16 +1,53 @@
-/* EH-INT-03 assistive analysis panel (J-05/F4) — layout-only, token-only (DC-04/DC-23). */
+/* EH-INT-03 assistive analysis card (J-05/F4, SR-App-v2 `.v2-srana`) —
+   layout-only, token-only (DC-04/DC-23). */
 
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-sm);
   block-size: 100%;
+  padding: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-card-border-stroke);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-card-bg);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.head h3 {
+  margin: 0;
+}
+
+.advisoryTag {
+  margin-inline-start: auto;
+}
+
+/* Strengths and considerations side by side, each on its own tint. */
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--fads-sys-space-stack-sm);
 }
 
 .group {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
+  padding: var(--fads-sys-space-inset-md);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.group[data-tone='ok'] {
+  background-color: var(--fads-sys-alert-bg-tinted-success);
+}
+
+.group[data-tone='warn'] {
+  background-color: var(--fads-sys-alert-bg-tinted-warning);
 }
 
 .list {
@@ -23,9 +60,21 @@
   color: var(--fads-sys-color-text-default);
 }
 
+/* No reading yet (SR-App-Low-v2): a ghost note in the card, not an alert. */
+.ghost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
 .meta {
   margin-block-start: auto;
   padding-block-start: var(--fads-sys-space-stack-xs);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);

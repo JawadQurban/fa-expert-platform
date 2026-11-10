@@ -1,4 +1,4 @@
-import { Tag, Typography } from '@ds/primitives';
+import { Avatar, Tag, Typography } from '@ds/primitives';
 import type { TagVariant } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { localized } from '../../../shared/types/localizedText';
@@ -16,6 +16,9 @@ import { formatDate } from '../../../shared/formatting';
  *
  * "Did not attend" is displayed as its own state, never as a zero score
  * (F1/AC-3): state is conveyed by text + Tag variant, never colour alone.
+ *
+ * SR-Int-*-v2 (`.v2-srmem2`): ruled rows — initials, name (with «أنت»), the
+ * role, then the state tag and «ردّ في …».
  */
 const STATE_VARIANT: Readonly<Record<MemberResponseState, TagVariant>> = {
   pending: 'warning',
@@ -47,6 +50,7 @@ export function CommitteeResponseList({
       <ul className={styles.list} aria-label={copy.heading}>
         {committee.map((member) => (
           <li key={member.memberId} className={styles.item}>
+            <Avatar name={member.name} size="sm" decorative />
             <span className={styles.identity}>
               <Typography as="span" variant="text-md" weight="medium">
                 {member.name}

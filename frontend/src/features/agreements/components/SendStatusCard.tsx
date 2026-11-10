@@ -34,51 +34,47 @@ export function SendStatusCard({
   const ready = readyToSendToApplicant({ sequenceComplete, signaturesAttached });
 
   return (
-    <Panel title={copy.heading} titleId="eh-agreement-send">
-      {sent ? (
-        <>
-          <Alert tone="success" surface="tinted" title={copy.sentTitle} role="status">
-            {copy.sentBody}
-          </Alert>
-          <Typography as="p" variant="text-xs" color="muted">
-            {copy.sentAt(
-              formatDate(new Date(sentAt), locale, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })
-            )}
+    <Panel title={copy.heading} titleId="eh-agreement-send" icon="upload-03">
+      {/* SR-Agr-Track-v2 — the two conditions as lines, met or pending. */}
+      <ul className={styles.conditions}>
+        <li className={styles.condition}>
+          <Typography as="span" variant="text-sm">
+            {copy.pendingSequence}
           </Typography>
-        </>
-      ) : (
-        <>
-          <ul className={styles.conditions}>
-            <li className={styles.condition}>
-              <Typography as="span" variant="text-sm">
-                {copy.pendingSequence}
-              </Typography>
-              <Tag variant={sequenceComplete ? 'success' : 'warning'} size="sm">
-                {sequenceComplete ? content.gate.met : content.gate.pending}
-              </Tag>
-            </li>
-            <li className={styles.condition}>
-              <Typography as="span" variant="text-sm">
-                {copy.pendingSignature}
-              </Typography>
-              <Tag variant={signaturesAttached ? 'success' : 'warning'} size="sm">
-                {signaturesAttached ? content.gate.met : content.gate.pending}
-              </Tag>
-            </li>
-          </ul>
+          <Tag variant={sequenceComplete ? 'success' : 'warning'} size="sm">
+            {sequenceComplete ? content.gate.met : content.gate.pending}
+          </Tag>
+        </li>
+        <li className={styles.condition}>
+          <Typography as="span" variant="text-sm">
+            {copy.pendingSignature}
+          </Typography>
+          <Tag variant={signaturesAttached ? 'success' : 'warning'} size="sm">
+            {signaturesAttached ? content.gate.met : content.gate.pending}
+          </Tag>
+        </li>
+      </ul>
 
-          <Alert
-            tone={ready ? 'success' : 'info'}
-            surface="tinted"
-            title={copy.pendingTitle}
-            role="status"
-          >
-            {copy.bothRequired}
-          </Alert>
-        </>
+      {/* SR-Agr-Sent-v2 — once sent, the page leads with the banner; the card
+          keeps the conditions and when it went. */}
+      {sent ? (
+        <Typography as="p" variant="text-xs" color="muted">
+          {copy.sentAt(
+            formatDate(new Date(sentAt), locale, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })
+          )}
+        </Typography>
+      ) : (
+        <Alert
+          tone={ready ? 'success' : 'info'}
+          surface="tinted"
+          title={copy.pendingTitle}
+          role="status"
+        >
+          {copy.bothRequired}
+        </Alert>
       )}
     </Panel>
   );

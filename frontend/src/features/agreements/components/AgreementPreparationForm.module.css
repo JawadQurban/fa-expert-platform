@@ -14,6 +14,7 @@
 .summary {
   margin: 0;
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: var(--fads-sys-space-stack-xs);
 }
 
@@ -21,6 +22,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
+  padding: var(--fads-sys-space-inset-sm);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
 .summaryRow dt,
@@ -33,8 +37,18 @@
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
   padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thick) solid var(--fads-sys-color-status-error);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-status-error);
+  border-inline-start-width: var(--fads-sys-border-width-thick);
   border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-alert-bg-tinted-error);
+}
+
+/* The card footer: the save action on the end side, under a rule. */
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--fads-sys-space-stack-sm);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
 .errorList {

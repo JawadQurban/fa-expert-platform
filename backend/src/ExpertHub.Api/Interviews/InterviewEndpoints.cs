@@ -109,6 +109,7 @@ internal sealed record InterviewDetailWire(
     InterviewViewerWire Viewer,
     PostInterviewDecisionWire? Decision,
     IReadOnlyList<string> ExemptedServices,
+    IReadOnlyList<TimelineStageWire> Timeline,
     RescheduleRequestWire? RescheduleRequest = null,
     string Status = InterviewPhases.AwaitingSelection);
 
@@ -1015,6 +1016,8 @@ public static class InterviewEndpoints
                 EvaluationBlockedReason: blocked),
             decision,
             await ExemptedServicesAsync(db, application.ApplicationId, ct),
+            // «مراحل الطلب» (P-395) — derived on the server, never on the page.
+            await ApplicationEndpoints.TimelineAsync(db, application, ct),
             interviewRow.RescheduleRequestedAt is { } requestedAt
                 ? new RescheduleRequestWire(ApplicationEndpoints.Iso(requestedAt), interviewRow.RescheduleNote)
                 : null,

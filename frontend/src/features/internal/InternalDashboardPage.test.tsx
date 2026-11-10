@@ -76,6 +76,37 @@ describe('EH-INT-01 — Internal Dashboard', () => {
     expect(within(list).getByText(content.interviews.ticket('INT-2026-0007'))).toBeInTheDocument();
   });
 
+  it('P-395: «بانتظار إجرائك» lists the applications awaiting screening, each opening its page', async () => {
+    await renderDashboard();
+    const list = await screen.findByRole('list', { name: content.metrics['awaiting-screening'] });
+    const row = within(list).getByText('د. سارة العتيبي').closest('li') as HTMLElement;
+    expect(
+      within(row).getByRole('link', { name: getInternalContent('ar').inbox.list.open })
+    ).toHaveAttribute('href', expertHubPaths.internalApplicationDetail('app-3001'));
+  });
+
+  it('P-395: «روابط سريعة» offers exactly the pages the API says the caller can open', async () => {
+    const base = createMockInternalProvider({ latencyMs: 0 });
+    setInternalServiceForTesting({
+      ...base,
+      getDashboard: async () => {
+        const result = await base.getDashboard();
+        return result.ok
+          ? { ok: true, value: { ...result.value, quickLinks: ['inbox', 'directory'] } }
+          : result;
+      },
+    });
+    await renderDashboard();
+    const links = await screen.findByRole('list', { name: content.quickLinks.heading });
+    expect(within(links).getAllByRole('link')).toHaveLength(2);
+    expect(
+      within(links).getByRole('link', { name: new RegExp(content.quickLinks.inboxTitle) })
+    ).toHaveAttribute('href', expertHubPaths.internalApplications);
+    expect(
+      within(links).queryByRole('link', { name: new RegExp(content.quickLinks.agreementsTitle) })
+    ).not.toBeInTheDocument();
+  });
+
   it('a metric tile drills into the inbox filtered by its status', async () => {
     await renderDashboard();
     const tile = await screen.findByRole('link', {
@@ -98,8 +129,9 @@ describe('EH-INT-01 — Internal Dashboard', () => {
 
   it('previews recent submissions and links to the full inbox', async () => {
     await renderDashboard();
-    // Newest submission in the mock pipeline.
-    expect(await screen.findByText('د. سارة العتيبي')).toBeInTheDocument();
+    // Newest submission in the mock pipeline, in «أحدث الطلبات».
+    const recent = await screen.findByRole('list', { name: content.recent.heading });
+    expect(within(recent).getByText('د. سارة العتيبي')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: content.recent.viewAll })).toHaveAttribute(
       'href',
       expertHubPaths.internalApplications
@@ -109,7 +141,7 @@ describe('EH-INT-01 — Internal Dashboard', () => {
   it('J-02: offers NO nominate action — it opened the self-service form under the staff member’s own identity', async () => {
     await renderDashboard();
     // Loaded, so the whole page — not just its head — is what is checked.
-    expect(await screen.findByText('د. سارة العتيبي')).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: content.recent.heading })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /ترشيح/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /ترشيح/ })).not.toBeInTheDocument();
     expect(
@@ -164,7 +196,7 @@ describe('EH-INT-01 — Internal Dashboard', () => {
 
   it('has no automatically-detectable accessibility violations', async () => {
     const { container } = await renderDashboard();
-    await screen.findByText('د. سارة العتيبي');
+    await screen.findByRole('list', { name: content.recent.heading });
     await expectNoA11yViolations(container);
   });
 

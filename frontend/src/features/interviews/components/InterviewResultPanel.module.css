@@ -1,23 +1,20 @@
-/* EH-INT-04 consolidated result (J-07/F2) — layout-only, token-only (DC-04/DC-23). */
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-}
+/* EH-INT-04 consolidated result (J-07/F2, SR-Int-Result-v2) — layout-only,
+   token-only (DC-04/DC-23). */
 
 .grid {
   display: grid;
   gap: var(--fads-sys-space-stack-sm);
 }
 
+/* One tile per service. */
 .result {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-ref-space-1);
-  padding: var(--fads-sys-space-inset-md);
-  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
-  border-radius: var(--fads-sys-radius-md);
+  gap: var(--fads-ref-space-2);
+  padding: var(--fads-ref-space-5);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-card-border-stroke);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
 }
 
 .score {
@@ -28,9 +25,29 @@
 }
 
 .scoreValue {
-  font: var(--fads-sys-typography-display-md);
+  font-size: var(--fads-sys-typography-display-md);
   font-weight: var(--fads-ref-font-weight-bold);
-  color: var(--fads-sys-color-primary);
+  line-height: var(--fads-ref-line-height-tight);
+  color: var(--fads-sys-color-text-default);
+  font-variant-numeric: tabular-nums;
+}
+
+/* «النتيجة غير محتسبة بعد» — an empty state naming who is pending. */
+.pending {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-sys-space-inline-md);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.pendingText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
 }
 
 @media (min-width: 48rem) {

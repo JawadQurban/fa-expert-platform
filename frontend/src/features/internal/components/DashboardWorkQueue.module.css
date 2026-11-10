@@ -1,106 +1,70 @@
-/* EH-INT-01 dashboard work queue — layout-only, token-only (DC-04/DC-23).
-   A filterable peek into the staff inbox (getInbox), as identity-first action
-   rows, inside a Card. */
+/* EH-INT-01 dashboard fixed queues (SR-Home-v2, P-395) — layout-only,
+   token-only (DC-04/DC-23). The action rows and the ruled recent rows reuse
+   the dashboard page's classes; only the links are drawn here. */
 
-.queue {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  min-inline-size: 0; /* lets the rows wrap instead of the page scrolling */
+/* «أحدث الطلبات» — each row's name and reference open the application. */
+.recentLink {
+  color: var(--fads-sys-color-text-default);
+  font-weight: var(--fads-ref-font-weight-medium);
+  text-decoration: none;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+.recentLink:hover {
+  text-decoration: underline;
 }
 
-.count {
-  margin-inline-start: auto;
-  color: var(--fads-sys-color-text-muted);
-  font-size: var(--fads-sys-typography-text-sm);
-  font-variant-numeric: tabular-nums;
+.recentLink:focus-visible {
+  outline: var(--fads-sys-focus-ring-width) solid var(--fads-sys-focus-ring-color);
+  outline-offset: var(--fads-sys-focus-ring-offset);
+  border-radius: var(--fads-sys-radius-sm);
 }
 
-/* P-11 filter bar: search + status + clear. */
-.filters {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--fads-sys-space-inline-md);
-  flex-wrap: wrap;
-}
-
-.search {
-  flex: 1 1 16rem;
-  min-inline-size: 0;
-}
-
-.select {
-  flex: 0 1 14rem;
-  min-inline-size: 0;
-}
-
-.clear {
-  display: flex;
-  align-items: center;
-}
-
-.list {
-  min-inline-size: 0;
-}
-
-/* Identity-first action rows. */
-.rows {
-  display: flex;
-  flex-direction: column;
+/* «روابط سريعة» — one link per page, icon tile beside the name and its line. */
+.quickLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: var(--fads-sys-space-stack-sm);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.row {
+.quickLink {
   display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-md);
-  flex-wrap: wrap;
-  padding-block: var(--fads-sys-space-stack-sm);
-  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  align-items: flex-start;
+  gap: var(--fads-sys-space-inline-sm);
+  block-size: 100%;
+  padding: var(--fads-sys-space-inset-sm);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--fads-sys-motion-duration-fast)
+    var(--fads-sys-motion-easing-standard);
 }
 
-.row:last-child {
-  border-block-end: 0;
-  padding-block-end: 0;
+.quickLink:hover {
+  background-color: var(--fads-ref-primary-25);
 }
 
-.main {
+.quickLink:focus-visible {
+  outline: var(--fads-sys-focus-ring-width) solid var(--fads-sys-focus-ring-color);
+  outline-offset: var(--fads-sys-focus-ring-offset);
+}
+
+.quickText {
   display: flex;
-  flex: 1 1 12rem;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
   min-inline-size: 0;
 }
 
-.name {
+.quickTitle {
+  color: var(--fads-sys-color-text-default);
   font-weight: var(--fads-ref-font-weight-semibold);
 }
 
-.meta {
+.quickDesc {
   color: var(--fads-sys-color-text-muted);
   font-size: var(--fads-sys-typography-text-sm);
-}
-
-.age {
-  color: var(--fads-sys-color-text-muted);
-  font-size: var(--fads-sys-typography-text-sm);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.open {
-  flex: 0 0 auto;
-}
-
-.foot {
-  display: flex;
 }

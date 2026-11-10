@@ -1,3 +1,4 @@
+import type { TimelineStageDto } from '../applications/applicationDetail.types';
 import type { LocalizedText } from '../../shared/types/localizedText';
 import type { ApplicationService } from '../applications/application.types';
 import type { RejectionReasonId } from '../screening/screening.types';
@@ -242,6 +243,12 @@ export interface InterviewDetailDto {
    */
   readonly exemptedServices: readonly ApplicationService[];
   /**
+   * «مراحل الطلب» (P-395) — the application's stages as the server derives them
+   * from its status and stage records (exempted and rejected stages included).
+   * Never mapped on the page.
+   */
+  readonly timeline: readonly TimelineStageDto[];
+  /**
    * J-06/F1/AC-3 + F3 — the applicant asked for a different time. `null` when
    * there is no pending request (cleared once staff propose new slots).
    */
@@ -377,59 +384,32 @@ export function validateEvaluation(
   return issues;
 }
 
-export type DecisionValidationCode = 'decision-missing' | 'reason-missing' | 'reason-other-missing';
-
-export interface DecisionValidationIssue {
-  readonly code: DecisionValidationCode;
-  readonly service: ApplicationService;
-}
-
-/** A per-service draft while the decision-maker is still choosing. */
-export interface ServiceDecisionDraft {
-  readonly kind: PostInterviewDecisionKind | null;
-  readonly reason: RejectionReasonId | null;
-  readonly reasonOther: string;
-}
-
 /**
- * J-07/F3/AC-2 + P-384 — every covered service needs a decision, and every
- * rejection a reason from the unified list (`BR-0219`). Returns every issue,
- * per service, so the panel can name them all at once.
+ * SR-Int-Result-v2 (P-395) — the post-interview decision is taken for the
+ * whole request. The server still records it per covered service (P-384), so
+ * the one decision is sent as the same decision for every service, in one call.
  */
-export function validatePostInterviewDecision(
-  services: readonly ApplicationService[],
-  drafts: Readonly<Partial<Record<ApplicationService, ServiceDecisionDraft>>>
-): readonly DecisionValidationIssue[] {
-  const issues: DecisionValidationIssue[] = [];
-  for (const service of services) {
-    const draft = drafts[service];
-    if (draft?.kind == null) {
-      issues.push({ code: 'decision-missing', service });
-    } else if (draft.kind === 'reject' && draft.reason == null) {
-      issues.push({ code: 'reason-missing', service });
-    } else if (
-      draft.kind === 'reject' &&
-      draft.reason === 'other' &&
-      draft.reasonOther.trim() === ''
-    ) {
-      issues.push({ code: 'reason-other-missing', service });
-    }
-  }
-  return issues;
-}
-
-/** The validated drafts as the API takes them — call only when there are no issues. */
-export function toDecisionInput(
-  services: readonly ApplicationService[],
-  drafts: Readonly<Partial<Record<ApplicationService, ServiceDecisionDraft>>>
+export function forwardEveryService(
+  services: readonly ApplicationService[]
 ): PostInterviewDecisionInput {
   return {
-    services: services.map((service): ServiceDecisionInput => {
-      const draft = drafts[service];
-      return draft?.kind === 'reject' && draft.reason != null
-        ? { service, kind: 'reject', reason: draft.reason, reasonOther: draft.reasonOther }
-        : { service, kind: 'forward' };
-    }),
+    services: services.map((service): ServiceDecisionInput => ({ service, kind: 'forward' })),
+  };
+}
+
+/** J-07/F3/AC-2 + `BR-0219` — one reason from the unified list, for every covered service. */
+export function rejectEveryService(
+  services: readonly ApplicationService[],
+  reason: RejectionReasonId,
+  reasonOther: string
+): PostInterviewDecisionInput {
+  return {
+    services: services.map((service): ServiceDecisionInput => ({
+      service,
+      kind: 'reject',
+      reason,
+      reasonOther,
+    })),
   };
 }
 

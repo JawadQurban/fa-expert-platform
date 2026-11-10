@@ -15,12 +15,32 @@ import { arNumber, formatNumber } from '../../shared/formatting';
  */
 
 export interface AgreementsContent {
+  /** P-395 — the DS DatePicker's control labels. */
+  readonly datePicker: {
+    readonly placeholder: string;
+    readonly todayLabel: string;
+    readonly previousMonthLabel: string;
+    readonly nextMonthLabel: string;
+    readonly yearDropdownLabel: string;
+  };
   readonly documentTitle: (reference: string) => string;
   readonly backToInbox: string;
   /** The breadcrumb's first level — the inbox, named as the header names it. */
   readonly inboxCrumb: string;
   readonly eyebrow: string;
   readonly servicesLabel: string;
+  /** SR-Agr-*-v2 — the label of the reference in the record hero. */
+  readonly referenceLabel: string;
+  /**
+   * SR-Agr-Data-v2 — «خطوات الإعداد», derived ONLY from the server `stage`
+   * (preparation → 1, formation → 2, in-progress / modification / sent → 3).
+   */
+  readonly setupSteps: {
+    readonly heading: string;
+    readonly preparation: string;
+    readonly formation: string;
+    readonly approval: string;
+  };
   readonly gate: {
     readonly blockedTitle: string;
     readonly blockedBody: string;
@@ -190,11 +210,25 @@ export interface AgreementsContent {
 }
 
 const ar: AgreementsContent = {
+  datePicker: {
+    placeholder: 'اختر تاريخًا',
+    todayLabel: 'اليوم',
+    previousMonthLabel: 'الشهر السابق',
+    nextMonthLabel: 'الشهر التالي',
+    yearDropdownLabel: 'اختر السنة',
+  },
   documentTitle: (reference) => `إعداد اتفاقية ${reference} — منصة الخبراء والمدربين`,
   backToInbox: 'العودة إلى صندوق الطلبات',
   inboxCrumb: 'صندوق الطلبات',
   eyebrow: 'إعداد الاتفاقية',
   servicesLabel: 'الخدمات المعتمدة',
+  referenceLabel: 'رقم الطلب',
+  setupSteps: {
+    heading: 'خطوات الإعداد',
+    preparation: 'بيانات الاتفاقية',
+    formation: 'تشكيل تسلسل التوقيع الداخلي',
+    approval: 'تسلسل التوقيع والإرسال',
+  },
   gate: {
     blockedTitle: 'لا يمكن بدء إعداد الاتفاقية بعد',
     blockedBody: 'يتطلب البدء اكتمال شرطين معًا من مرحلة لجنة الاعتماد.',
@@ -383,11 +417,25 @@ const ar: AgreementsContent = {
 };
 
 const en: AgreementsContent = {
+  datePicker: {
+    placeholder: 'Select a date',
+    todayLabel: 'Today',
+    previousMonthLabel: 'Previous month',
+    nextMonthLabel: 'Next month',
+    yearDropdownLabel: 'Select year',
+  },
   documentTitle: (reference) => `Agreement ${reference} — Expert Hub`,
   backToInbox: 'Back to the application inbox',
   inboxCrumb: 'Application inbox',
   eyebrow: 'Agreement preparation',
   servicesLabel: 'Approved services',
+  referenceLabel: 'Application number',
+  setupSteps: {
+    heading: 'Preparation steps',
+    preparation: 'Agreement data',
+    formation: 'Form the internal signing sequence',
+    approval: 'Signing sequence and sending',
+  },
   gate: {
     blockedTitle: 'Agreement preparation cannot start yet',
     blockedBody: 'Two conditions from the approval committee stage must both be complete.',

@@ -1,6 +1,6 @@
 import { Card, Table } from '@ds/composite';
 import type { TableColumn } from '@ds/composite';
-import { Button, Typography } from '@ds/primitives';
+import { Avatar, Button, Icon, Tag, Typography } from '@ds/primitives';
 import { useMediaQuery } from '@hooks/useMediaQuery';
 import type { Locale } from '@/types';
 import { expertHubPaths } from '../../../app/router/paths';
@@ -15,6 +15,10 @@ import { formatDate as formatLocaleDate, formatNumber } from '../../../shared/fo
  * mobile (`05` §17, same data, no horizontal scroll). Staff columns add the
  * applicant identity the trainer list omits; the single row action opens the
  * application for screening (EH-INT-03). Reuses the approved `ApplicationStatusBadge`.
+ *
+ * SR-Requests-v2 cells: the reference led by a file icon, the applicant with
+ * initials, one tag per service, and a primary «فتح» on a row still waiting
+ * to be screened (`submitted`) — the rows that need someone now.
  */
 function serviceLabels(
   item: InboxApplicationDto,
@@ -53,7 +57,11 @@ function formatDate(iso: string, locale: Locale): string {
 
 function OpenAction({ item, content }: { item: InboxApplicationDto; content: InternalContent }) {
   return (
-    <Button variant="secondary" size="sm" href={expertHubPaths.internalApplicationDetail(item.id)}>
+    <Button
+      variant={item.status === 'submitted' ? 'primary' : 'secondary'}
+      size="sm"
+      href={expertHubPaths.internalApplicationDetail(item.id)}
+    >
       {content.inbox.list.open}
     </Button>
   );
@@ -115,17 +123,37 @@ export function InboxList({
     {
       key: 'reference',
       header: headers.reference,
-      render: (item) => <bdi className={styles.reference}>{item.reference}</bdi>,
+      render: (item) => (
+        <span className={styles.ref}>
+          <Icon name="note-01" size="sm" tone="primary" decorative />
+          <bdi className={styles.reference}>{item.reference}</bdi>
+        </span>
+      ),
     },
     {
       key: 'applicant',
       header: headers.applicant,
-      render: (item) => item.applicantName,
+      render: (item) => (
+        <span className={styles.who}>
+          {/* Initials only — `G26` blocks photo upload. Decorative: the name
+              beside it is the identity. */}
+          <Avatar name={item.applicantName} size="sm" decorative />
+          <span className={styles.name}>{item.applicantName}</span>
+        </span>
+      ),
     },
     {
       key: 'services',
       header: headers.services,
-      render: (item) => serviceLabels(item, content, locale),
+      render: (item) => (
+        <span className={styles.services}>
+          {item.services.map((service) => (
+            <Tag key={service} variant="neutral" size="sm">
+              {content.services[service]}
+            </Tag>
+          ))}
+        </span>
+      ),
     },
     {
       key: 'status',

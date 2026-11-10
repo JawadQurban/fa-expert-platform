@@ -217,6 +217,15 @@ export function createMockCommitteeProvider(
       templates,
       outcome,
       bankData,
+      // The server derives this (P-395); the mock serves the approval stage.
+      timeline: [
+        { id: 'submitted', state: 'complete' },
+        { id: 'under-review', state: 'complete' },
+        { id: 'interview', state: 'complete' },
+        { id: 'approval', state: 'current' },
+        { id: 'agreement', state: 'upcoming' },
+        { id: 'active', state: 'upcoming' },
+      ],
       viewer: {
         isCreator: viewerOverride?.isCreator ?? true,
         approverId: viewerApproverId,

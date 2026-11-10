@@ -4,7 +4,6 @@ import { getMyApplicationsContent } from '../applications/myApplications.content
 import { getScreeningContent } from '../screening/screening.content';
 import type { RejectionReasonId } from '../screening/screening.types';
 import type {
-  DecisionValidationCode,
   EvaluationBlockedReason,
   EvaluationValidationCode,
   InterviewPhase,
@@ -23,11 +22,21 @@ import { arNumber, formatNumber } from '../../shared/formatting';
  */
 
 export interface InterviewsContent {
+  /** P-395 — the DS DatePicker's control labels. */
+  readonly datePicker: {
+    readonly placeholder: string;
+    readonly todayLabel: string;
+    readonly previousMonthLabel: string;
+    readonly nextMonthLabel: string;
+    readonly yearDropdownLabel: string;
+  };
   readonly documentTitle: (reference: string) => string;
   readonly backToInbox: string;
   /** The breadcrumb's first level — the inbox, named as the header names it. */
   readonly inboxCrumb: string;
   readonly eyebrow: string;
+  /** SR-Int-*-v2 — the label of the reference in the record hero. */
+  readonly referenceLabel: string;
   readonly ticket: {
     readonly heading: string;
     readonly numberLabel: string;
@@ -67,6 +76,10 @@ export interface InterviewsContent {
     readonly weightLabel: (weight: string) => string;
     /** One option of a model's named rating scale, e.g. «4 — Good». */
     readonly ratingOption: (score: string, label: string) => string;
+    /** SR-Int-Evaluate-v2 — names the scale legend above the services. */
+    readonly scaleLegend: string;
+    /** SR-Int-Evaluate-v2 — «٣ من ١٠»: criteria rated so far in a service. */
+    readonly ratedCount: (rated: string, total: string) => string;
     readonly recommendationLabel: string;
     readonly recommendationPlaceholder: string;
     readonly recommendationHint: string;
@@ -121,17 +134,9 @@ export interface InterviewsContent {
     readonly heading: string;
     readonly description: string;
     readonly authorityNote: string;
-    /** P-384 — the decision is taken per covered service. */
-    readonly serviceHeading: (service: string) => string;
-    readonly choiceLegend: string;
+    /** SR-Int-Result-v2 (P-395) — one decision for the whole request. */
     readonly forward: string;
-    readonly reject: string;
-    readonly reasonLabel: string;
-    readonly reasonPlaceholder: string;
-    readonly otherLabel: string;
-    readonly submit: string;
-    readonly errorsHeading: string;
-    readonly errors: Readonly<Record<DecisionValidationCode, (service: string) => string>>;
+    readonly rejectDirect: string;
     readonly blockedTitle: string;
     readonly blockedBody: string;
     readonly noPassTitle: string;
@@ -143,14 +148,26 @@ export interface InterviewsContent {
     readonly rejectOnlyTitle: string;
     readonly rejectOnlyBody: string;
   };
-  /** P-384 — restates, per service, what the decision will do before it is recorded. */
-  readonly decisionDialog: {
+  /** SR-Int-Refer-v2 — «تأكيد التحويل إلى لجنة الاعتماد». */
+  readonly referDialog: {
     readonly title: string;
-    readonly forwarded: (services: string) => string;
+    readonly body: string;
+    readonly notPassedNote: (services: string) => string;
+    readonly confirm: string;
+    readonly cancel: string;
+  };
+  /** SR-Int-Reject-v2 — «تأكيد الرفض المباشر», with the reason inside it. */
+  readonly rejectDialog: {
+    readonly title: string;
+    readonly body: string;
+    /** Exempted services keep the application going to the committee (J-08). */
     readonly rejected: (services: string) => string;
     readonly exemptedStay: (services: string) => string;
-    readonly notPassedNote: (services: string) => string;
-    readonly wholeRejection: string;
+    readonly reasonLabel: string;
+    readonly reasonPlaceholder: string;
+    readonly otherLabel: string;
+    readonly reasonRequired: string;
+    readonly otherRequired: string;
     readonly confirm: string;
     readonly cancel: string;
   };
@@ -160,6 +177,10 @@ export interface InterviewsContent {
     readonly slotsHeading: string;
     readonly slotsHint: string;
     readonly slotLabel: (index: number) => string;
+    /** P-395 — a slot is a DS DatePicker day plus a time. */
+    readonly slotDateLabel: string;
+    readonly slotTimeLabel: string;
+    readonly slotIncomplete: string;
     readonly addSlot: string;
     readonly removeSlot: string;
     readonly noteLabel: string;
@@ -177,6 +198,8 @@ export interface InterviewsContent {
     readonly rejectBody: string;
     /** P-384 — one line per covered service. */
     readonly servicesLabel: string;
+    /** Exempted services went on to the committee with the application (J-08). */
+    readonly exemptedForwarded: (services: string) => string;
     readonly serviceForwarded: (service: string) => string;
     readonly serviceRejected: (service: string, reason: string) => string;
     readonly reasonLabel: string;
@@ -202,10 +225,18 @@ export interface InterviewsContent {
 }
 
 const ar: InterviewsContent = {
+  datePicker: {
+    placeholder: 'اختر تاريخًا',
+    todayLabel: 'اليوم',
+    previousMonthLabel: 'الشهر السابق',
+    nextMonthLabel: 'الشهر التالي',
+    yearDropdownLabel: 'اختر السنة',
+  },
   documentTitle: (reference) => `تقييم مقابلة ${reference} — منصة الخبراء والمدربين`,
   backToInbox: 'العودة إلى صندوق الطلبات',
   inboxCrumb: 'صندوق الطلبات',
   eyebrow: 'تقييم المقابلة',
+  referenceLabel: 'رقم الطلب',
   ticket: {
     heading: 'تذكرة المقابلة',
     numberLabel: 'رقم المقابلة',
@@ -254,6 +285,8 @@ const ar: InterviewsContent = {
     scorePlaceholder: 'اختر الدرجة',
     weightLabel: (weight) => `الوزن ${weight}%`,
     ratingOption: (score, label) => `${score} — ${label}`,
+    scaleLegend: 'سلّم التقييم',
+    ratedCount: (rated, total) => `${rated} من ${total}`,
     recommendationLabel: 'التوصية',
     recommendationPlaceholder: 'اختر التوصية',
     recommendationHint: 'اختياري.',
@@ -318,28 +351,15 @@ const ar: InterviewsContent = {
     thresholdMet: (threshold) => `ناجح — بلغ حد النجاح (${threshold} فأكثر)`,
     thresholdNotMet: (threshold) => `لم يجتز — دون حد النجاح (${threshold})`,
     thresholdNote:
-      'حد النجاح استرشادي: تُحوَّل كل خدمة أو تُرفض بقرار منفصل، ولجنة الاعتماد تبقى صاحبة القرار في الخدمات المحوَّلة.',
+      'حد النجاح استرشادي: تُحوَّل الخدمات مع نتيجتها، ولجنة الاعتماد تبقى صاحبة القرار.',
   },
   decision: {
     heading: 'قرار ما بعد المقابلة',
-    description:
-      'المقابلة واحدة للطلب، والقرار لكل خدمة على حدة: حوِّل الخدمة إلى لجنة الاعتماد، أو ارفضها مع ذكر السبب.',
+    description: 'حوِّل الطلب إلى لجنة الاعتماد، أو ارفضه رفضًا مباشرًا مع ذكر السبب.',
     authorityNote:
       'هذا القرار محصور بمن شكّل لجنة المقابلة واتخذ قرار القبول الأولي في مرحلة الفرز.',
-    serviceHeading: (service) => `قرار خدمة ${service}`,
-    choiceLegend: 'القرار لهذه الخدمة',
     forward: 'تحويل إلى لجنة الاعتماد',
-    reject: 'رفض الخدمة',
-    reasonLabel: 'سبب الرفض',
-    reasonPlaceholder: 'اختر السبب',
-    otherLabel: 'اذكر السبب',
-    submit: 'تسجيل القرار',
-    errorsHeading: 'أكمل ما يلي قبل تسجيل القرار',
-    errors: {
-      'decision-missing': (service) => `اختر القرار لخدمة ${service}.`,
-      'reason-missing': (service) => `اختر سبب رفض خدمة ${service}.`,
-      'reason-other-missing': (service) => `اذكر سبب رفض خدمة ${service}.`,
-    },
+    rejectDirect: 'رفض مباشر',
     blockedTitle: 'القرار غير متاح الآن',
     blockedBody: 'يتاح اتخاذ القرار بعد رد جميع أعضاء اللجنة واحتساب النتيجة.',
     noPassTitle: 'لا توجد خدمة ناجحة',
@@ -352,17 +372,26 @@ const ar: InterviewsContent = {
     rejectOnlyBody:
       'يتاح التحويل إلى لجنة الاعتماد بعد انعقاد المقابلة واحتساب النتيجة، ويبقى الرفض المباشر متاحًا في أي وقت.',
   },
-  decisionDialog: {
-    title: 'تأكيد قرار ما بعد المقابلة',
-    forwarded: (services) =>
-      `تُحوَّل إلى لجنة الاعتماد مع نتيجة الفرز ونتيجة المقابلة: ${services}.`,
+  referDialog: {
+    title: 'تأكيد التحويل إلى لجنة الاعتماد',
+    body: 'سيُحوَّل الطلب إلى لجنة الاعتماد مرفقًا بنتيجة الفرز ونتيجة المقابلة المجمّعة.',
+    notPassedNote: (services) =>
+      `الخدمات التالية لم تبلغ حد النجاح، وستُحوَّل مع نتيجتها إلى لجنة الاعتماد: ${services}.`,
+    confirm: 'تأكيد التحويل',
+    cancel: 'إلغاء',
+  },
+  rejectDialog: {
+    title: 'تأكيد الرفض المباشر',
+    body: 'هذا الإجراء يرفض الطلب بالكامل دون عرضه على لجنة الاعتماد.',
     rejected: (services) => `تُرفض دون عرضها على لجنة الاعتماد: ${services}.`,
     exemptedStay: (services) =>
       `الخدمات المستثناة من المقابلة تبقى في طريقها إلى لجنة الاعتماد: ${services}.`,
-    notPassedNote: (services) =>
-      `الخدمات التالية لم تبلغ حد النجاح، وستُحوَّل مع نتيجتها إلى لجنة الاعتماد: ${services}.`,
-    wholeRejection: 'لا تبقى أي خدمة للجنة الاعتماد، فيُرفض الطلب بالكامل.',
-    confirm: 'تأكيد القرار',
+    reasonLabel: 'سبب الرفض',
+    reasonPlaceholder: 'اختر السبب',
+    otherLabel: 'اذكر السبب',
+    reasonRequired: 'اختر سبب الرفض.',
+    otherRequired: 'اذكر سبب الرفض.',
+    confirm: 'تأكيد الرفض',
     cancel: 'إلغاء',
   },
   rescheduleDialog: {
@@ -371,6 +400,9 @@ const ar: InterviewsContent = {
     slotsHeading: 'المواعيد المقترحة الجديدة',
     slotsHint: 'أضف موعدًا واحدًا على الأقل ليختار منه المتقدم.',
     slotLabel: (index) => `الموعد ${arNumber(index)}`,
+    slotDateLabel: 'التاريخ',
+    slotTimeLabel: 'الوقت',
+    slotIncomplete: 'حدّد التاريخ والوقت معًا.',
     addSlot: 'إضافة موعد',
     removeSlot: 'حذف الموعد',
     noteLabel: 'ملاحظة (اختيارية)',
@@ -386,6 +418,8 @@ const ar: InterviewsContent = {
     rejectTitle: 'تم تسجيل الرفض المباشر',
     rejectBody: 'رُفض الطلب بالكامل دون عرضه على لجنة الاعتماد.',
     servicesLabel: 'القرار لكل خدمة',
+    exemptedForwarded: (services) =>
+      `حُوّلت مع الطلب إلى لجنة الاعتماد لاستثنائها من المقابلة: ${services}`,
     serviceForwarded: (service) => `${service}: حُوّلت إلى لجنة الاعتماد`,
     serviceRejected: (service, reason) => `${service}: رُفضت — ${reason}`,
     reasonLabel: 'سبب الرفض',
@@ -410,10 +444,18 @@ const ar: InterviewsContent = {
 };
 
 const en: InterviewsContent = {
+  datePicker: {
+    placeholder: 'Select a date',
+    todayLabel: 'Today',
+    previousMonthLabel: 'Previous month',
+    nextMonthLabel: 'Next month',
+    yearDropdownLabel: 'Select year',
+  },
   documentTitle: (reference) => `Interview evaluation ${reference} — Expert Hub`,
   backToInbox: 'Back to the application inbox',
   inboxCrumb: 'Application inbox',
   eyebrow: 'Interview evaluation',
+  referenceLabel: 'Application number',
   ticket: {
     heading: 'Interview ticket',
     numberLabel: 'Interview number',
@@ -466,6 +508,8 @@ const en: InterviewsContent = {
     scorePlaceholder: 'Select a score',
     weightLabel: (weight) => `Weight ${weight}%`,
     ratingOption: (score, label) => `${score} — ${label}`,
+    scaleLegend: 'Rating scale',
+    ratedCount: (rated, total) => `${rated} of ${total} rated`,
     recommendationLabel: 'Recommendation',
     recommendationPlaceholder: 'Select a recommendation',
     recommendationHint: 'Optional.',
@@ -536,28 +580,16 @@ const en: InterviewsContent = {
     thresholdMet: (threshold) => `Passed — meets the pass mark (${threshold} or above)`,
     thresholdNotMet: (threshold) => `Did not pass — below the pass mark (${threshold})`,
     thresholdNote:
-      'The pass mark is advisory: each service is forwarded or rejected by its own decision, and the approval committee still decides the forwarded ones.',
+      'The pass mark is advisory: services are forwarded with their result, and the approval committee still decides.',
   },
   decision: {
     heading: 'Post-interview decision',
     description:
-      'The application has one interview, and the decision is taken per service: forward the service to the approval committee, or reject it with a reason.',
+      'Forward the application to the approval committee, or reject it directly with a reason.',
     authorityNote:
       'This decision is restricted to the person who formed the interview committee and made the initial screening acceptance.',
-    serviceHeading: (service) => `${service} decision`,
-    choiceLegend: 'Decision for this service',
     forward: 'Forward to the approval committee',
-    reject: 'Reject the service',
-    reasonLabel: 'Rejection reason',
-    reasonPlaceholder: 'Select a reason',
-    otherLabel: 'State the reason',
-    submit: 'Record the decision',
-    errorsHeading: 'Complete the following before recording the decision',
-    errors: {
-      'decision-missing': (service) => `Choose the decision for ${service}.`,
-      'reason-missing': (service) => `Select the rejection reason for ${service}.`,
-      'reason-other-missing': (service) => `State the rejection reason for ${service}.`,
-    },
+    rejectDirect: 'Reject directly',
     blockedTitle: 'The decision is not available yet',
     blockedBody:
       'The decision becomes available once every committee member has responded and the result is calculated.',
@@ -571,18 +603,26 @@ const en: InterviewsContent = {
     rejectOnlyBody:
       'Forwarding to the approval committee becomes available once the interview takes place and the result is calculated. Direct rejection stays available at any time.',
   },
-  decisionDialog: {
-    title: 'Confirm the post-interview decision',
-    forwarded: (services) =>
-      `Forwarded to the approval committee with the screening and interview results: ${services}.`,
+  referDialog: {
+    title: 'Confirm forwarding to the approval committee',
+    body: 'The application is forwarded to the approval committee with the screening result and the consolidated interview result.',
+    notPassedNote: (services) =>
+      `These services did not reach the pass mark and are forwarded to the approval committee with their result: ${services}.`,
+    confirm: 'Confirm forwarding',
+    cancel: 'Cancel',
+  },
+  rejectDialog: {
+    title: 'Confirm direct rejection',
+    body: 'This rejects the whole application without it going to the approval committee.',
     rejected: (services) => `Rejected without going to the approval committee: ${services}.`,
     exemptedStay: (services) =>
       `Services exempted from the interview stay on their way to the approval committee: ${services}.`,
-    notPassedNote: (services) =>
-      `These services did not reach the pass mark and are forwarded to the approval committee with their result: ${services}.`,
-    wholeRejection:
-      'No service is left for the approval committee, so the whole application is rejected.',
-    confirm: 'Confirm the decision',
+    reasonLabel: 'Rejection reason',
+    reasonPlaceholder: 'Select a reason',
+    otherLabel: 'State the reason',
+    reasonRequired: 'Select the rejection reason.',
+    otherRequired: 'State the rejection reason.',
+    confirm: 'Confirm rejection',
     cancel: 'Cancel',
   },
   rescheduleDialog: {
@@ -591,6 +631,9 @@ const en: InterviewsContent = {
     slotsHeading: 'New proposed slots',
     slotsHint: 'Add at least one slot for the applicant to choose from.',
     slotLabel: (index) => `Slot ${formatNumber(index, 'en')}`,
+    slotDateLabel: 'Date',
+    slotTimeLabel: 'Time',
+    slotIncomplete: 'Set both the date and the time.',
     addSlot: 'Add a slot',
     removeSlot: 'Remove slot',
     noteLabel: 'Note (optional)',
@@ -606,6 +649,8 @@ const en: InterviewsContent = {
     rejectTitle: 'Direct rejection recorded',
     rejectBody: 'The application was rejected in full without going to the approval committee.',
     servicesLabel: 'Decision per service',
+    exemptedForwarded: (services) =>
+      `Forwarded with the application, as exempted from the interview: ${services}`,
     serviceForwarded: (service) => `${service}: forwarded to the approval committee`,
     serviceRejected: (service, reason) => `${service}: rejected — ${reason}`,
     reasonLabel: 'Rejection reason',

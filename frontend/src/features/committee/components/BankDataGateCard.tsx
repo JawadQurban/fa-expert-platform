@@ -71,6 +71,21 @@ export function BankDataGateCard({
           {copy.states[bankData.state]}
         </Tag>
       }
+      footer={
+        /* Once the gate opens, J-10 is the next stop — linked so the chain
+           stays walkable rather than reachable only by typing a URL.
+           SR-Com-BankReady-v2: the card's footer action, full width. */
+        ready && applicationId != null ? (
+          <Button
+            variant="primary"
+            size="md"
+            fullWidth
+            href={expertHubPaths.internalApplicationAgreement(applicationId)}
+          >
+            {copy.goToAgreement}
+          </Button>
+        ) : undefined
+      }
     >
       <Typography as="p" variant="text-sm" color="muted">
         {copy.description}
@@ -88,20 +103,6 @@ export function BankDataGateCard({
       <Alert tone={ready ? 'success' : 'warning'} surface="tinted" role="status">
         {ready ? copy.gateReady : copy.gateBlocked}
       </Alert>
-
-      {/* Once the gate opens, J-10 is the next stop — linked so the chain stays
-          walkable rather than reachable only by typing a URL. */}
-      {ready && applicationId != null && (
-        <div>
-          <Button
-            variant="primary"
-            size="md"
-            href={expertHubPaths.internalApplicationAgreement(applicationId)}
-          >
-            {copy.goToAgreement}
-          </Button>
-        </div>
-      )}
     </Panel>
   );
 }

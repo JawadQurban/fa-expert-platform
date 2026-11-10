@@ -1,3 +1,4 @@
+import type { TimelineStageDto } from '../applications/applicationDetail.types';
 import type { LocalizedText } from '../../shared/types/localizedText';
 import { validateSequenceFormation } from '../../shared/types/sequence';
 import type {
@@ -180,6 +181,12 @@ export interface CommitteeDetailDto {
   /** F6 — runs in parallel with the approval sequence; gates J-10 with it. */
   readonly bankData: BankDataStatusDto;
   readonly viewer: CommitteeViewerDto;
+  /**
+   * «مراحل الطلب» (P-395) — the application's stages as the server derives them
+   * from its status and stage records (exempted and rejected stages included).
+   * Never mapped on the page.
+   */
+  readonly timeline: readonly TimelineStageDto[];
 }
 
 /* ------------------------------------------------------------------ *

@@ -20,6 +20,10 @@ import styles from './NominationsPage.module.css';
  * application is for, by user id, name or email (owner ruling, 2026-10-13:
  * «the internal staff should be able to link it with user id»). Step 2 is the
  * application form itself, on `NominationFormPage`.
+ *
+ * SR-Nominations-v2: breadcrumbs above the brand page hero, then one card with
+ * the search field over the results. An approved trainer reads as `success` —
+ * they are already in, which is good news, not a warning.
  */
 export default function NominationsPage() {
   const { locale } = useLocale();
@@ -83,7 +87,7 @@ export default function NominationsPage() {
       key: 'userId',
       header: copy.search.columns.userId,
       render: (row) => (
-        <Typography as="span" variant="text-sm" color="muted">
+        <Typography as="span" variant="text-sm" color="muted" className={styles.userId}>
           <bdi>{row.userId}</bdi>
         </Typography>
       ),
@@ -97,7 +101,16 @@ export default function NominationsPage() {
             {copy.search.select}
           </Button>
         ) : (
-          <Tag variant={row.blocked === 'self' ? 'neutral' : 'warning'} size="sm">
+          <Tag
+            variant={
+              row.blocked === 'self'
+                ? 'neutral'
+                : row.blocked === 'approved-trainer'
+                  ? 'success'
+                  : 'warning'
+            }
+            size="sm"
+          >
             {copy.search.blocked[row.blocked]}
           </Tag>
         ),
@@ -112,6 +125,7 @@ export default function NominationsPage() {
   return (
     <WorkspacePage labelledBy="eh-nominations-title">
       <PageHead
+        tone="brand"
         titleId="eh-nominations-title"
         title={copy.search.title}
         lead={copy.search.lead}
@@ -158,7 +172,7 @@ export default function NominationsPage() {
           <Loading variant="skeleton" lines={4} label={copy.search.resultsLabel} />
         ) : result.length === 0 ? (
           <EmptyState
-            icon={<Icon name="search-remove" size="featured" tone="primary" decorative />}
+            icon={<Icon name="search-remove" size="featured" tone="neutral" decorative />}
             title={copy.search.noResultsTitle}
             description={copy.search.noResultsBody(term)}
           />

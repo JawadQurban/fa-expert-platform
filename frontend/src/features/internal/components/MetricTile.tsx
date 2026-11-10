@@ -1,6 +1,5 @@
-import { Icon } from '@ds/primitives';
-import { ItemIcon } from '@ds/composite';
 import type { IconName } from '@ds/primitives';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './MetricTile.module.css';
 
 /**
@@ -9,6 +8,11 @@ import styles from './MetricTile.module.css';
  * anchor whose accessible name is the value + label (composition-only; the
  * `Metric` DS component is Missing, `G15`). Not colour-only: the number and label
  * carry the meaning.
+ *
+ * SR-Home-v2 (`.v2-kpis li`): one cell of the joined KPI strip in the page
+ * hero — icon tile, then the figure over its label and the week's change. The
+ * strip (the list) draws the card and the rules between cells; the tile draws
+ * none of its own.
  */
 export function MetricTile({
   icon,
@@ -30,14 +34,12 @@ export function MetricTile({
 }) {
   return (
     <a className={styles.tile} href={href}>
-      {/* Icon and label on one line — the tile says what it counts, then how
-          many (Option B KPI tile, EH-INT-01). */}
-      <span className={styles.head}>
-        <ItemIcon contained icon={<Icon name={icon} size="md" tone="primary" decorative />} />
+      <IconTile icon={icon} size="lg" />
+      <span className={styles.text}>
+        <span className={styles.value}>{value}</span>
         <span className={styles.label}>{label}</span>
+        {delta != null && <span className={styles.delta}>{delta}</span>}
       </span>
-      <span className={styles.value}>{value}</span>
-      {delta != null && <span className={styles.delta}>{delta}</span>}
     </a>
   );
 }

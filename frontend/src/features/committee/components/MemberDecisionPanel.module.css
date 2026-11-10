@@ -1,18 +1,31 @@
-/* J-09/F4/F7/F8 member decision — layout-only, token-only (DC-04/DC-23). */
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
-}
+/* J-09/F4/F7/F8 member decision («قرارك», SR-Com-Vote-v2) — layout-only,
+   token-only (DC-04/DC-23). */
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--fads-sys-space-inline-md);
-  margin-block-start: var(--fads-sys-space-stack-xs);
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding-block-start: var(--fads-sys-space-stack-sm);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+/* Two equal halves: request changes, then reject. */
+.secondaryActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fads-sys-space-inline-sm);
+}
+
+.secondaryActions > * {
+  inline-size: 100%;
 }
 
 .dialogField {
   margin-block-start: var(--fads-sys-space-stack-sm);
+}
+
+@media (max-width: 30rem) {
+  .secondaryActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

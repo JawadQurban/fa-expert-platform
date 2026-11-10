@@ -1,0 +1,44 @@
+/* EH-INT-06a Agreement Preparation (J-10, SR-Agr-*-v2) — layout-only,
+   token-only (DC-04/DC-23). */
+
+/* «ليس دورك حاليًا» and the unprepared document: empty states, not alerts. */
+.gate {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-sys-space-inline-md);
+  padding: var(--fads-sys-space-inset-md);
+  border: var(--fads-sys-border-width-thin) dashed var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.gateText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+/* SR-Agr-Track-v2 [P] — the evidence in the main column, the action and the
+   send gate in a side column on the end side. DOM order is evidence first;
+   nothing is reordered by CSS, and the columns stack on a narrow screen. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--fads-sys-space-stack-md);
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mainColumn,
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  min-inline-size: 0;
+}
