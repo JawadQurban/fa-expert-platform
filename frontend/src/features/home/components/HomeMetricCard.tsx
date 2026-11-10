@@ -1,12 +1,12 @@
-import { Card, ItemIcon } from '@ds/composite';
-import { Icon, Typography } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import styles from './HomeMetricCard.module.css';
 
 /**
- * P-22 Metric Tile (personal) — a labelled figure composed from Card/Icon/
- * Typography (the DS `Metric` component is Missing, `G15`). Read as a
- * figure+label, never colour-only (`§18`).
+ * P-22 Metric Tile (personal) — one labelled figure in the home's stats card
+ * (redesign `.v2-stats`): an icon tile, the figure, then what it counts. Read
+ * as a figure+label, never colour-only (`§18`). The cells are ruled off from
+ * each other by the list that holds them (`PortalHomePage.module.css`).
  */
 export function HomeMetricCard({
   icon,
@@ -18,21 +18,11 @@ export function HomeMetricCard({
   readonly label: string;
 }) {
   return (
-    <Card className={styles.card}>
-      {/*
-        Icon and label on one line, the figure beneath — the same KPI tile the
-        staff dashboard uses (EH-INT-01), so a metric reads identically on both
-        sides of the product. The tile says what it counts, then how many.
-      */}
-      <div className={styles.head}>
-        <ItemIcon contained icon={<Icon name={icon} size="md" tone="primary" decorative />} />
-        <Typography as="p" variant="text-sm" color="muted" className={styles.label}>
-          {label}
-        </Typography>
-      </div>
-      <Typography as="p" variant="display-lg" weight="bold" className={styles.value}>
-        {value}
-      </Typography>
-    </Card>
+    <div className={styles.cell}>
+      <IconTile icon={icon} />
+      {/* The figure is ink, not brand green: four green numbers read as links. */}
+      <span className={styles.value}>{value}</span>
+      <span className={styles.label}>{label}</span>
+    </div>
   );
 }

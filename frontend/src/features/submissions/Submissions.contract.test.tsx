@@ -132,15 +132,22 @@ describe('J-20 contract — pages against the real API responses', () => {
 
   it('trainer: a changes_requested submission shows the upload control and its round', async () => {
     serve({ 'v1/me/submissions': meSubmissions });
-    const { container } = await renderPortal();
+    const { container, user } = await renderPortal();
 
     expect(container.querySelectorAll('input[type="file"]')).toHaveLength(1);
     expect(screen.getByRole('button', { name: content.uploadAction })).toBeInTheDocument();
+    // F2/AC-4 — the note is in view beside the upload control, log folded or not.
+    expect(screen.getByText(round.note)).toBeInTheDocument();
+    // P-395 — the review log is folded under «سجل المراجعة» on the trainer's page.
+    const log = screen.getByRole('button', { name: content.roundsHeading });
+    expect(log).toHaveAttribute('aria-expanded', 'false');
+    await user.click(log);
     expect(screen.getByText(round.fileName)).toBeInTheDocument();
     expect(
       screen.getByText(content.roundOutcomes[SUBMISSION_STATUS.changesRequested])
     ).toBeInTheDocument();
-    expect(screen.getByText(round.note)).toBeInTheDocument();
+    // The round keeps its own note too: once beside the upload, once in the log.
+    expect(screen.getAllByText(round.note)).toHaveLength(2);
   });
 
   it('trainer: an awaiting_upload submission uploads the FILE (multipart) to the upload path', async () => {

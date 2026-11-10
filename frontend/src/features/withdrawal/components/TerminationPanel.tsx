@@ -21,9 +21,10 @@ import styles from './TerminationPanel.module.css';
  * and both ACs describe the option as *Other (free text)*.
  *
  * Redesign (`TR-Eng-Withdraw`): an icon-led head, each reason a bordered
- * option tile (`.v2-radio-opt`), the warning as a tinted box. The design draws
- * this as a dialog; it stays inline here (owner decision), and the danger
- * confirm button waits for a design-system variant (redesign gap G3).
+ * option tile (`.v2-radio-opt`), the warning as a tinted box. The trainer's
+ * withdrawal opens it in a DS `Modal` (`layout="dialog"`, P-395); staff
+ * de-linking keeps the inline card, the default. The danger confirm button
+ * waits for a design-system variant (redesign gap G3).
  */
 export function TerminationPanel({
   heading,
@@ -41,7 +42,14 @@ export function TerminationPanel({
   busy,
   onConfirm,
   onCancel,
+  layout = 'card',
 }: {
+  /**
+   * `card` (default) — the inline card with its own heading, as staff
+   * de-linking uses it. `dialog` — the trainer's withdrawal (P-395): the body
+   * only, inside a DS `Modal` whose title already carries the heading.
+   */
+  readonly layout?: 'card' | 'dialog';
   readonly heading: string;
   readonly intro: string;
   /** An extra statement shown before the choices (F2/AC-3's "not a FAST cancellation"). */
@@ -81,19 +89,8 @@ export function TerminationPanel({
     onConfirm(reason, note);
   };
 
-  return (
-    <Card effect="stroke" className={styles.panel}>
-      <div className={styles.head}>
-        <IconTile icon="logout-03" tone="error" />
-        <div className={styles.headText}>
-          <Typography as="h2" variant="text-lg" weight="bold">
-            {heading}
-          </Typography>
-          <Typography as="p" variant="text-sm" color="muted">
-            {intro}
-          </Typography>
-        </div>
-      </div>
+  const body = (
+    <>
       {before}
 
       <RadioGroup
@@ -143,6 +140,34 @@ export function TerminationPanel({
           {cancelLabel}
         </Button>
       </div>
+    </>
+  );
+
+  if (layout === 'dialog') {
+    return (
+      <div className={styles.dialogBody}>
+        <Typography as="p" variant="text-md">
+          {intro}
+        </Typography>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card effect="stroke" className={styles.panel}>
+      <div className={styles.head}>
+        <IconTile icon="logout-03" tone="error" />
+        <div className={styles.headText}>
+          <Typography as="h2" variant="text-lg" weight="bold">
+            {heading}
+          </Typography>
+          <Typography as="p" variant="text-sm" color="muted">
+            {intro}
+          </Typography>
+        </div>
+      </div>
+      {body}
     </Card>
   );
 }

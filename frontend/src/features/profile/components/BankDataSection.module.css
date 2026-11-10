@@ -47,6 +47,15 @@
   color: var(--fads-sys-color-text-default);
 }
 
+/* The form card's footer row (redesign `TR-Profile-BankData-v2`). */
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--fads-sys-space-stack-sm);
+  padding-block-start: var(--fads-ref-space-4);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
 @media (min-width: 48rem) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,10 +1,16 @@
-/* EH-TP-08 material & content submission — layout-only, token-only (DC-04/DC-23). */
+/* EH-TP-08 material & content submission (redesign `TR-Subs-*`) — layout-only,
+   token-only (DC-04/DC-23). The hero is the shared brand `PageHead`. Tints come
+   from the Tag tokens (redesign gap G15). */
 
-.header {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-ref-space-2);
-  margin-block: var(--fads-sys-space-stack-md) var(--fads-sys-space-stack-lg);
+  gap: var(--fads-sys-space-stack-lg);
+}
+
+.emptyCard {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
 }
 
 .list {
@@ -16,10 +22,12 @@
   list-style: none;
 }
 
+/* One submission card: a ruled header row, then the body. */
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-default);
+  box-shadow: var(--fads-sys-card-shadow);
 }
 
 .head {
@@ -27,14 +35,117 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fads-sys-space-inline-md);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
 .headings {
   display: flex;
+  flex: 1 1 14rem;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
-  flex: 1 1 14rem;
   min-inline-size: 0;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  padding: var(--fads-ref-space-5);
+}
+
+/* ── State box ───────────────────────────────────────────────────────────── */
+
+.stateBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fads-ref-space-2);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-information-border-light);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-tag-information-bg);
+}
+
+.stateBox[data-tone='warning'] {
+  border-color: var(--fads-sys-tag-warning-border-light);
+  background-color: var(--fads-sys-tag-warning-bg);
+}
+
+.stateBox[data-tone='success'] {
+  border-color: var(--fads-sys-tag-success-border-light);
+  background-color: var(--fads-sys-tag-success-bg);
+}
+
+/* The reviewer's note, quoted above the upload panel (`TR-Subs-Changes-v2`). */
+.reviewerNote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-2);
+  padding-inline: var(--fads-ref-space-3);
+  border-inline-start: var(--fads-sys-border-width-thick) solid
+    var(--fads-sys-alert-border-tinted-warning);
+  border-radius: var(--fads-sys-radius-sm);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.reviewerNote > p {
+  margin: 0;
+}
+
+.stateText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  min-inline-size: 0;
+}
+
+/* ── Upload panel (`.v2-upload`) ─────────────────────────────────────────── */
+
+.upload {
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.uploadHead {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-4);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-start-start-radius: var(--fads-sys-radius-md);
+  border-start-end-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.uploadBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-sm);
+  padding: var(--fads-ref-space-4);
+}
+
+/* File errors as a list under the upload row (`.v2-errs`). */
+.errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  margin: 0;
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-error-border-light);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-tag-error-bg);
+  color: var(--fads-sys-tag-error-text);
+  list-style: none;
+  font-size: var(--fads-sys-typography-text-sm);
+}
+
+.errors li {
+  display: flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
 }
 
 .actions {

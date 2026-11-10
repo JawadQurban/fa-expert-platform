@@ -1,27 +1,28 @@
-/* P-06 Ratings — layout-only, token-only (DC-04/DC-23). */
+/* P-06 Ratings (redesign `TR-Profile-Ratings-v2`, `.v2-rate`) — layout-only,
+   token-only (DC-04/DC-23). The big score, its stars and label on one line,
+   then the per-programme rows ruled off from each other. */
 
 .wrap {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-lg);
+  gap: var(--fads-sys-space-stack-md);
 }
 
-/* Prominent overall tile. */
 .overall {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--fads-sys-space-stack-xs);
-  padding: var(--fads-sys-space-inset-lg);
-  border-radius: var(--fads-sys-radius-lg);
-  background-color: var(--fads-ref-primary-25);
-  max-inline-size: 20rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-ref-space-3);
+  padding-block-end: var(--fads-ref-space-4);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
 }
 
+/* Ink, not brand green — the stars carry the colour. */
 .overallScore {
-  color: var(--fads-sys-color-primary);
+  color: var(--fads-sys-color-text-default);
   font-size: var(--fads-sys-typography-display-lg);
   font-weight: var(--fads-ref-font-weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 .overallLabel {
@@ -38,7 +39,6 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -50,8 +50,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--fads-sys-space-inline-md);
-  padding-block-end: var(--fads-sys-space-stack-sm);
-  border-block-end: 1px solid var(--fads-sys-color-border-default);
+  padding-block: var(--fads-ref-space-3);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+}
+
+.row:first-child {
+  border-block-start: 0;
 }
 
 .program {
@@ -65,7 +69,7 @@
 }
 
 .rowScore {
-  color: var(--fads-sys-color-text-muted);
+  color: var(--fads-sys-color-text-default);
   font-size: var(--fads-sys-typography-text-sm);
   font-weight: var(--fads-ref-font-weight-bold);
 }

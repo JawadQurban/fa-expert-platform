@@ -1,28 +1,59 @@
-/* J-11/F1 applicant decision panel — layout-only, token-only (DC-04/DC-23). */
+/* J-11/F1 applicant decision panel (redesign action card) — layout-only,
+   token-only (DC-04/DC-23). The page draws the card's edge. */
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
 }
 
 .head {
   display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-start-start-radius: var(--fads-sys-radius-lg);
+  border-start-end-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-25);
 }
 
-/* The three decisions stack, so no option is visually subordinate to the point
-   of being missed — J-11/F1 gives them equal standing. */
+.head h2:focus {
+  outline: none;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fads-ref-space-2);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.dot {
+  inline-size: var(--fads-ref-space-2);
+  block-size: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-sys-color-primary);
+}
+
+/* The three decisions side by side in the footer band, none subordinate to
+   the point of being missed — J-11/F1 gives them equal standing. */
 .actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
 }
 
 .dialogActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--fads-sys-space-inline-sm);
 }
 

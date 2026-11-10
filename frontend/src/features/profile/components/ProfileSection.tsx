@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
-import { Icon, Typography } from '@ds/primitives';
-import { ItemIcon } from '@ds/composite';
+import { Typography } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
+import { Panel } from '../../../shared/workspace/Panel';
 import styles from './ProfileSection.module.css';
 
 /**
- * Shared section shell for the profile tabs — an icon-badge lead-in + `h2` title
- * (+ optional description and a trailing action slot). Keeps a consistent, polished
- * section rhythm across every tab (composition-only, DS parts only).
+ * Shared section card for the profile tabs (redesign `.v2-card` + `.v2-sec-h`):
+ * an icon-led `h2` header row with an optional trailing action, ruled off from
+ * the body, which opens on the optional one-line description. The card itself
+ * is the shared workspace `Panel`, so every profile section has the same edge,
+ * header and rhythm as the rest of the portal.
  */
 export function ProfileSection({
   id,
@@ -15,6 +17,7 @@ export function ProfileSection({
   title,
   description,
   action,
+  className,
   children,
 }: {
   readonly id: string;
@@ -22,25 +25,23 @@ export function ProfileSection({
   readonly title: string;
   readonly description?: string;
   readonly action?: ReactNode;
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
-    <section className={styles.section} aria-labelledby={`${id}-heading`}>
-      <div className={styles.head}>
-        <ItemIcon contained icon={<Icon name={icon} size="md" tone="primary" decorative />} />
-        <div className={styles.headText}>
-          <Typography as="h2" id={`${id}-heading`} variant="text-lg" weight="bold">
-            {title}
-          </Typography>
-          {description != null && (
-            <Typography as="p" variant="text-sm" color="muted">
-              {description}
-            </Typography>
-          )}
-        </div>
-        {action != null && <div className={styles.action}>{action}</div>}
-      </div>
+    <Panel
+      title={title}
+      titleId={`${id}-heading`}
+      icon={icon}
+      actions={action}
+      className={className}
+    >
+      {description != null && (
+        <Typography as="p" variant="text-sm" color="muted" className={styles.description}>
+          {description}
+        </Typography>
+      )}
       {children}
-    </section>
+    </Panel>
   );
 }

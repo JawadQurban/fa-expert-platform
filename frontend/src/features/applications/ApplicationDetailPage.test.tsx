@@ -97,9 +97,30 @@ describe('EH-TP-03 — Application Details', () => {
     expect(screen.queryByText(content.sync.synchronizedBody)).not.toBeInTheDocument();
   });
 
-  it('shows the post-sign synchronization banner (Synchronized) on an active application', async () => {
+  it('P-395: the post-sign sync state sits inside the action card on an active application', async () => {
     await renderDetail('app-004'); // active → sync synchronized
-    expect(screen.getByText(content.sync.synchronizedBody)).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: content.sync.heading });
+    expect(within(card).getByText(content.sync.labels.synchronized)).toBeInTheDocument();
+    expect(within(card).getByText(content.sync.synchronizedBody)).toBeInTheDocument();
+    // Still apart from the business badge, which stays in the hero.
+    expect(within(card).queryByText(content.statuses.approved)).not.toBeInTheDocument();
+  });
+
+  it('P-395: no «إضافة خدمة» on the detail page — its entry is My applications', async () => {
+    await renderDetail('app-004');
+    expect(
+      screen.queryByRole('link', { name: content.summary.addService })
+    ).not.toBeInTheDocument();
+  });
+
+  it('P-395 TR-App-Draft-v2: a draft opens its own page whose one action resumes the form', async () => {
+    await renderDetail('app-012');
+    expect(screen.getAllByText(content.summary.draftReference).length).toBeGreaterThan(0);
+    expect(screen.getByText(content.summary.notSubmitted)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: content.action.draftCta })).toHaveAttribute(
+      'href',
+      expertHubPaths.applicationsNew
+    );
   });
 
   /* ── J-06 Interview Scheduling & Confirmation (applicant half) ─────────── */

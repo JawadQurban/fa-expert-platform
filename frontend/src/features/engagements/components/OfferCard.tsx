@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Card, ItemIcon, Modal } from '@ds/composite';
+import { Alert, Card, Modal } from '@ds/composite';
 import { Button, Icon, Tag, Typography } from '@ds/primitives';
 import type { Locale } from '@/types';
 import { SlaBadge } from '../../../shared/components/SlaBadge';
@@ -36,18 +36,27 @@ function slaLabel(sla: SlaDto, content: EngagementsContent): string {
     : content.offers.slaRemaining(sla.daysRemaining);
 }
 
+/**
+ * Redesign (`TR-Eng-Offers-v2`, `.v2-offer`): a two-column card. The main
+ * column carries the offer's number, its request index, the response clock,
+ * the fee, the programme and the plan facts; the side column the warning that
+ * the answer is final and the two answers.
+ */
 export function OfferCard({
   offer,
   content,
   locale,
   busy,
   onRespond,
+  position,
 }: {
   readonly offer: AssignmentOfferDto;
   readonly content: EngagementsContent;
   readonly locale: Locale;
   readonly busy: boolean;
   readonly onRespond: (offerId: string, response: OfferResponse) => void;
+  /** Its place in the list of open offers, drawn as the number badge. */
+  readonly position?: number;
 }) {
   const copy = content.offers;
   const [confirming, setConfirming] = useState<OfferResponse | null>(null);
@@ -58,61 +67,70 @@ export function OfferCard({
 
   return (
     <Card effect="shadow" className={styles.card}>
-      <div className={styles.head}>
-        <ItemIcon
-          contained
-          icon={<Icon name="note-01" size="featured" tone="inherit" decorative />}
-        />
-        <div className={styles.headings}>
+      <div className={styles.offer}>
+        <div className={styles.offerMain}>
+          <div className={styles.top}>
+            {position != null && (
+              <span className={styles.number} aria-hidden="true">
+                {formatNumber(position, locale)}
+              </span>
+            )}
+            <Typography as="span" variant="text-sm" color="muted">
+              <bdi>{`${offer.details?.reference ?? offer.requestId} — ${copy.slotLabel(offer.slotNumber)}`}</bdi>
+            </Typography>
+            {offer.responseSla != null && (
+              <SlaBadge
+                state={offer.responseSla.state}
+                label={slaLabel(offer.responseSla, content)}
+              />
+            )}
+            <Tag variant="information" size="sm">
+              {`${copy.priceLabel}: ${price}`}
+            </Tag>
+          </div>
+
           <Typography as="h3" variant="text-lg" weight="bold">
             <bdi>{offer.details?.programName ?? offer.details?.reference ?? offer.requestId}</bdi>
           </Typography>
+
           <Typography as="p" variant="text-sm" color="muted">
-            <bdi>{`${offer.details?.reference ?? offer.requestId} — ${copy.slotLabel(offer.slotNumber)}`}</bdi>
+            {copy.windowNote}
           </Typography>
-        </div>
-        <div className={styles.tags}>
-          {offer.responseSla != null && (
-            <SlaBadge
-              state={offer.responseSla.state}
-              label={slaLabel(offer.responseSla, content)}
-            />
+
+          <Typography as="h4" variant="text-md" weight="bold">
+            {copy.detailsHeading}
+          </Typography>
+          <PlanDetailsList details={offer.details} content={content} locale={locale} columns={2} />
+          {/* J-18/F1/AC-3 (`BUG-042`) — the request's prospectus, before the answer. */}
+          {offer.details?.prospectus != null && (
+            <ProspectusFile prospectus={offer.details.prospectus} content={content} />
           )}
-          <Tag variant="information" size="sm">
-            {`${copy.priceLabel}: ${price}`}
-          </Tag>
         </div>
-      </div>
 
-      <Typography as="p" variant="text-sm" color="muted">
-        {copy.windowNote}
-      </Typography>
+        <div className={styles.offerSide}>
+          <Alert tone="warning" role="note">
+            {copy.irreversibleNote}
+          </Alert>
 
-      <Typography as="h4" variant="text-md" weight="bold">
-        {copy.detailsHeading}
-      </Typography>
-      <PlanDetailsList details={offer.details} content={content} locale={locale} />
-      {/* J-18/F1/AC-3 (`BUG-042`) — the request's prospectus, before the answer. */}
-      {offer.details?.prospectus != null && (
-        <ProspectusFile prospectus={offer.details.prospectus} content={content} />
-      )}
-
-      <Alert tone="warning" role="note">
-        {copy.irreversibleNote}
-      </Alert>
-
-      <div className={styles.actions}>
-        <Button variant="primary" size="md" disabled={busy} onClick={() => setConfirming('accept')}>
-          {copy.accept}
-        </Button>
-        <Button
-          variant="secondary"
-          size="md"
-          disabled={busy}
-          onClick={() => setConfirming('reject')}
-        >
-          {copy.reject}
-        </Button>
+          <div className={styles.answers}>
+            <Button
+              variant="primary"
+              size="md"
+              disabled={busy}
+              onClick={() => setConfirming('accept')}
+            >
+              {copy.accept}
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={busy}
+              onClick={() => setConfirming('reject')}
+            >
+              {copy.reject}
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* UAT `BUG-044` — the answer is final, so it is confirmed before it is sent. */}
@@ -121,8 +139,18 @@ export function OfferCard({
         onClose={() => setConfirming(null)}
         title={confirming == null ? '' : copy.confirmDialog[confirming].title}
         dismissLabel={copy.confirmCancel}
+        icon={
+          confirming === 'reject' ? (
+            <Icon name="cancel-circle" size="sm" tone="error" decorative />
+          ) : (
+            <Icon name="task-done-01" size="sm" decorative />
+          )
+        }
         footer={
           <>
+            <Button variant="secondary" size="md" onClick={() => setConfirming(null)}>
+              {copy.confirmCancel}
+            </Button>
             <Button
               variant="primary"
               size="md"
@@ -135,9 +163,6 @@ export function OfferCard({
               }}
             >
               {confirming == null ? '' : copy.confirmDialog[confirming].confirm}
-            </Button>
-            <Button variant="tertiary" size="md" onClick={() => setConfirming(null)}>
-              {copy.confirmCancel}
             </Button>
           </>
         }

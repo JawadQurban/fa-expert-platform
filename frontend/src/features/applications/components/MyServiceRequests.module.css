@@ -1,30 +1,14 @@
-/* BUG-019 «طلبات إضافة الخدمة» — layout-only, token-only, logical properties. */
+/* BUG-019 «طلبات إضافة الخدمة» (redesign `.v2-srq.is-grid`) — layout-only,
+   token-only, logical properties. */
 
 .section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
-  margin-block-start: var(--fads-sys-space-stack-lg);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
-}
-
-.headText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-xs);
+  margin-block-start: 0;
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--fads-ref-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -32,10 +16,19 @@
 
 .item {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--fads-ref-space-3);
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-default);
+}
+
+.itemTop {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--fads-sys-space-inline-md);
+  gap: var(--fads-sys-space-inline-sm);
 }
 
 .itemMain {
@@ -43,4 +36,8 @@
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
   min-inline-size: 0;
+}
+
+.reason {
+  color: var(--fads-sys-tag-error-text);
 }

@@ -1,5 +1,8 @@
 import type { TrainerClassification } from '../directory/directory.types';
 import type { RatingState } from '../profile/profile.types';
+import type { SlaDto } from '../../shared/types/sla';
+import type { ApplicationService } from '../applications/application.types';
+import type { TrainingMaterialStatus } from '../engagements/offer.types';
 
 /**
  * EH-TP-01 (Portal Home) contracts — CAP-09 (personal), flow entry surface. A
@@ -56,6 +59,36 @@ export interface PortalHomeDto {
   readonly hasActivity: boolean;
   /** BUG-028 — the caller's next interview (J-06), `null` when none is ahead. */
   readonly upcomingInterview: HomeInterviewDto | null;
+  /**
+   * «بانتظارك» (`TR-Home-v2`, P-395) — what the caller owes a move on, offers
+   * first. Read server-side from the tables the linked pages read; the page
+   * never assembles it. Absent from an older API, which the page reads as none.
+   */
+  readonly todos?: readonly HomeTodoDto[];
+}
+
+/** The kinds of item on the home to-do list, in the order the API sends them. */
+export type HomeTodoKind = 'offer' | 'agreement' | 'interview' | 'material' | 'draft';
+
+/**
+ * One to-do item. `targetId` keys the page it opens: the application for an
+ * agreement, an interview or a draft; the submission for material; the offer
+ * for an offer. `reference` is the application's, or the assignment request's
+ * for an offer or material; `null` on a draft, which has none yet.
+ */
+export interface HomeTodoDto {
+  readonly kind: HomeTodoKind;
+  readonly targetId: string;
+  readonly reference: string | null;
+  readonly programName: string | null;
+  readonly slotNumber: number | null;
+  readonly services: readonly ApplicationService[];
+  /** Material only: `awaiting_upload` or `changes_requested`. */
+  readonly status: TrainingMaterialStatus | null;
+  /** Offer only — the response window, the countdown the offers page shows. */
+  readonly sla: SlaDto | null;
+  /** Draft only — when it was last saved. */
+  readonly updatedAt: string | null;
 }
 
 /**

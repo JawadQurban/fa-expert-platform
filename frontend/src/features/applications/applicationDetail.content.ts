@@ -45,6 +45,9 @@ export interface ApplicationDetailContent {
   readonly action: {
     readonly heading: string;
     readonly readOnly: string;
+    /** TR-App-Draft-v2 — a draft's one action. */
+    readonly draftTitle: string;
+    readonly draftCta: string;
   };
   /** J-06 — the applicant's half of interview scheduling (F1, F2, F4). */
   readonly interview: {
@@ -241,6 +244,8 @@ const ar: ApplicationDetailContent = {
   action: {
     heading: 'الإجراء المطلوب',
     readOnly: 'لا يوجد إجراء مطلوب منك في هذه المرحلة. سنُعلمك عند أي تحديث على حالة طلبك.',
+    draftTitle: 'أكمل الطلب',
+    draftCta: 'أكمل الطلب',
   },
   interview: {
     heading: 'موعد المقابلة',
@@ -430,6 +435,8 @@ const en: ApplicationDetailContent = {
     heading: 'Required action',
     readOnly:
       'No action is required from you at this stage. We will notify you of any status update.',
+    draftTitle: 'Complete your application',
+    draftCta: 'Complete the application',
   },
   interview: {
     heading: 'Interview time',

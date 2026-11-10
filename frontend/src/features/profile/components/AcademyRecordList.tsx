@@ -24,12 +24,15 @@ export function AcademyRecordList({
   syncedAt,
   content,
   locale,
+  titled = true,
 }: {
   readonly education: readonly AcademyEducationDto[];
   readonly certifications: readonly AcademyCertificationDto[];
   readonly syncedAt: string | null;
   readonly content: ProfileContent;
   readonly locale: Locale;
+  /** `false` inside a card whose own heading already names the list. */
+  readonly titled?: boolean;
 }) {
   const copy = content.academyRecords;
 
@@ -47,9 +50,11 @@ export function AcademyRecordList({
             section title two levels up — an `<h4>` here skips a level, which
             `heading-order` caught. A bold label says the same thing to a
             sighted reader without lying about the document outline. */}
-        <Typography as="p" variant="text-sm" weight="bold">
-          {copy.heading}
-        </Typography>
+        {titled && (
+          <Typography as="p" variant="text-sm" weight="bold">
+            {copy.heading}
+          </Typography>
+        )}
         <Typography as="p" variant="text-xs" color="muted">
           {syncedAt == null ? copy.description : copy.dated(formatDate(syncedAt, locale))}
         </Typography>

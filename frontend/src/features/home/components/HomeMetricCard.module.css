@@ -1,35 +1,27 @@
-/* P-22 personal metric tile — layout-only, token-only (DC-04/DC-23).
-   Mirrors the staff dashboard's KPI tile (EH-INT-01): icon + label on one line,
-   the figure beneath, so a metric reads identically on both sides of the
-   product. */
+/* P-22 personal metric cell (redesign `.v2-stats a`) — layout-only,
+   token-only (DC-04/DC-23). */
 
-.card {
+.cell {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-sm);
+  align-items: flex-start;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
   block-size: 100%;
 }
 
-/* ⚠️ The icon was a hand-rolled badge on `--fads-ref-primary-25` — a T1
-   reference token, which products must not use. `ItemIcon` carries the same
-   treatment on the system token. The earlier sweep of these missed this one
-   because the class was called `.icon` rather than `.badge`. */
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
-  min-inline-size: 0;
+.value {
+  margin-block-start: var(--fads-ref-space-2);
+  color: var(--fads-sys-color-text-default);
+  font-size: var(--fads-sys-typography-display-md);
+  font-weight: var(--fads-ref-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--fads-sys-typography-line-height-lg);
 }
 
 .label {
-  min-inline-size: 0;
-}
-
-/* ⚠️ The figure is INK, not the brand green. Four green numbers in a row read
-   as four links, and the tile's colour already lives in the icon. The kit sets
-   no colour here, and it is right. */
-.value {
-  margin-block-start: auto;
-  font-variant-numeric: tabular-nums;
-  line-height: var(--fads-ref-line-height-tight);
+  color: var(--fads-sys-color-text-muted);
+  font-size: var(--fads-sys-typography-text-sm);
+  line-height: var(--fads-sys-typography-line-height-sm);
 }

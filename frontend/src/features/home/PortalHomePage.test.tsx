@@ -16,6 +16,7 @@ import { createMockHomeProvider, MOCK_HOME, MOCK_HOME_EMPTY } from './mockHomePr
 import type { MockHomeProviderOptions } from './mockHomeProvider';
 import { getHomeContent } from './home.content';
 import type { PortalHomeDto } from './home.types';
+import { getEngagementsContent } from '../engagements/engagements.content';
 
 const content = getHomeContent('ar');
 const NAME = MOCK_HOME.displayName;
@@ -159,6 +160,43 @@ describe('EH-TP-01 — Portal Home', () => {
     ).toHaveAttribute('href', expertHubPaths.profile);
   });
 
+  it('P-395: lists what waits on the trainer, each with the way to act on it', async () => {
+    await renderHome();
+    const region = await screen.findByRole('region', { name: content.todo.heading });
+    const items = within(region).getAllByRole('listitem');
+    expect(items).toHaveLength(4);
+
+    // The offer: its countdown as the server phrased it, and the way to answer.
+    expect(within(items[0]).getByText(content.todo.kinds.offer)).toBeInTheDocument();
+    expect(within(items[0]).getByText('برنامج القيادة')).toBeInTheDocument();
+    expect(
+      within(items[0]).getByText(getEngagementsContent('ar').offers.slaRemaining(3))
+    ).toBeInTheDocument();
+    expect(within(items[0]).getByRole('link', { name: content.todo.offerCta })).toHaveAttribute(
+      'href',
+      expertHubPaths.engagements
+    );
+    expect(within(items[1]).getByRole('link', { name: content.todo.detailsCta })).toHaveAttribute(
+      'href',
+      expertHubPaths.applicationDetail('app-004')
+    );
+    expect(within(items[2]).getByRole('link', { name: content.todo.uploadCta })).toHaveAttribute(
+      'href',
+      expertHubPaths.submissions
+    );
+    expect(within(items[3]).getByRole('link', { name: content.todo.draftCta })).toHaveAttribute(
+      'href',
+      expertHubPaths.applicationsNew
+    );
+  });
+
+  it('P-395: nothing waiting means no to-do card at all', async () => {
+    injectProvider({ seed: { ...MOCK_HOME, todos: [] } });
+    await renderHome();
+    await screen.findByText(content.metrics.total);
+    expect(screen.queryByRole('region', { name: content.todo.heading })).not.toBeInTheDocument();
+  });
+
   it('shows the "no activity yet" empty state for a brand-new trainer', async () => {
     injectProvider({ seed: MOCK_HOME_EMPTY });
     seedExpertHubSession(['trainer']);
@@ -174,6 +212,10 @@ describe('EH-TP-01 — Portal Home', () => {
     );
     // No metric tiles in the empty state.
     expect(screen.queryByText(content.metrics.total)).not.toBeInTheDocument();
+    // P-395 — and no quick links under it: its own action is the way forward.
+    expect(
+      screen.queryByRole('region', { name: content.shortcuts.heading })
+    ).not.toBeInTheDocument();
   });
 
   it('shows an error state with retry on load failure, and recovers', async () => {

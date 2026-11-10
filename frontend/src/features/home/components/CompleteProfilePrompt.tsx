@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '@ds/composite';
-import { Button, Typography } from '@ds/primitives';
+import { Button, Icon, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { expertHubPaths } from '../../../app/router/paths';
 import { getProfileService } from '../../profile/profileService';
@@ -74,7 +74,12 @@ export function CompleteProfilePrompt() {
   };
 
   return (
-    <Modal open={open} onClose={close} title={content.title}>
+    <Modal
+      open={open}
+      onClose={close}
+      title={content.title}
+      icon={<Icon name="information-circle" size="sm" decorative />}
+    >
       <div className={styles.body}>
         <Typography as="p" variant="text-sm">
           {content.body}
@@ -85,11 +90,12 @@ export function CompleteProfilePrompt() {
         </Typography>
 
         <div className={styles.actions}>
+          {/* Redesign order: «لاحقًا» first, the primary action at the end. */}
+          <Button variant="secondary" onClick={close}>
+            {content.later}
+          </Button>
           <Button variant="primary" href={expertHubPaths.profile}>
             {content.complete}
-          </Button>
-          <Button variant="tertiary" onClick={close}>
-            {content.later}
           </Button>
         </div>
       </div>

@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { Card, EmptyState, ItemIcon, Loading } from '@ds/composite';
-import { Avatar, Button, Icon, Tag, Typography } from '@ds/primitives';
+import { EmptyState, Loading } from '@ds/composite';
+import { Button, Icon, Typography } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import { Container, Section } from '@ds/layout';
 import { useLocale } from '@i18n/LocaleProvider';
 import type { Locale } from '@/types';
 import { expertHubPaths } from '../../app/router/paths';
+import { useExpertHubAuth } from '../../app/auth/AuthProvider';
 import { getHomeService } from './homeService';
 import { getHomeContent } from './home.content';
+import type { HomeContent } from './home.content';
 import type { PortalHomeDto } from './home.types';
 import { HomeMetricCard } from './components/HomeMetricCard';
 import { RatingSummary } from './components/RatingSummary';
 import { NotificationsPreview } from './components/NotificationsPreview';
 import { CompleteProfilePrompt } from './components/CompleteProfilePrompt';
+import { TodoList } from './components/TodoList';
 import styles from './PortalHomePage.module.css';
 import { PageLoadError } from '../../shared/components/PageLoadError';
+import { PageHead } from '../../shared/workspace/PageHead';
+import type { PageHeadStat } from '../../shared/workspace/PageHead';
+import { Panel } from '../../shared/workspace/Panel';
 import { formatDate, formatNumber } from '../../shared/formatting';
 
 /**
@@ -23,6 +28,18 @@ import { formatDate, formatNumber } from '../../shared/formatting';
  * (`BR-0902`) personal overview: derived application metrics + the calculated
  * overall rating (P-06) + quick links + a notifications preview (P-09). Consumes
  * **only** `homeService` (mock now, Expert Hub summary API later). No writes.
+ *
+ * Redesign (`TR-Home-v2`): the brand page hero carries the greeting, the
+ * in-progress line and a status strip (classification · rating · directory
+ * visibility). Under it a two-column grid — the stats and the notifications in
+ * the main column, the next interview and the rating at the side — and the
+ * quick links as a full-width tile card last.
+ *
+ * The «بانتظارك» to-do list (P-395) leads the main column: offers, an agreement
+ * awaiting the trainer's decision, interview times to pick, material to upload
+ * and a draft to finish, each from `PortalHomeDto.todos` — the server reads them
+ * under the same ownership as the pages they link to. An empty home shows the
+ * empty state alone, without the quick links (P-395).
  *
  * Role note: the spec role-resolves `/expert-hub` (trainer → this, staff →
  * EH-INT-01); implemented at `/expert-hub/home` behind the trainer guard for now
@@ -32,49 +49,56 @@ function formatCount(value: number, locale: Locale): string {
   return formatNumber(value, locale);
 }
 
-/**
- * One figure in the identity band.
- *
- * Deliberately plain: the band is already the loudest thing on the page, and a
- * second decorated element inside it would compete with the person's own name.
- */
-function BandStat({ value, label }: { readonly value: string; readonly label: string }) {
-  return (
-    <div className={styles.bandStat}>
-      <Typography as="span" variant="display-md" weight="bold" color="inverse">
-        {value}
-      </Typography>
-      <Typography as="span" variant="text-sm" color="inverse">
-        {label}
-      </Typography>
-    </div>
-  );
-}
+const TITLE_ID = 'eh-home-title';
 
-/** Icon-badge + heading — a consistent section lead-in. */
-function SectionHead({
-  icon,
-  id,
-  children,
-}: {
-  readonly icon: IconName;
-  readonly id?: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className={styles.sectionHead}>
-      <ItemIcon contained icon={<Icon name={icon} size="md" tone="primary" decorative />} />
-      <Typography as="h2" id={id} variant="text-lg" weight="bold">
-        {children}
-      </Typography>
-    </div>
-  );
+/** The hero's status strip — what a trainer opens this page to check. */
+function statusStrip(home: PortalHomeDto, content: HomeContent): PageHeadStat[] {
+  const rated = home.ratingState === 'calculated';
+  return [
+    {
+      id: 'classification',
+      icon: 'task-done-02',
+      label: content.band.classification,
+      /*
+        ⚠️ A classification is shown ONLY to a trainer. Everybody else is named
+        by the role they actually hold. Telling a person their standing with a
+        government body is something it is not was the bug this replaced — the
+        page used to greet anyone without a trainer file as «مدرب معتمد».
+      */
+      value:
+        home.classification == null
+          ? content.individualStanding
+          : content.classifications[home.classification],
+    },
+    {
+      id: 'rating',
+      icon: 'give-star',
+      label: content.band.rating,
+      value:
+        rated && home.overallRating != null
+          ? content.rating.outOf(home.overallRating)
+          : content.band.notRated,
+    },
+    {
+      id: 'visibility',
+      icon: 'discover-circle',
+      label: content.visibility.heading,
+      value: (
+        <>
+          {home.visibilityConsent ? content.visibility.on : content.visibility.off}
+          {' · '}
+          <a href={expertHubPaths.profile}>{content.visibility.manage}</a>
+        </>
+      ),
+    },
+  ];
 }
 
 export default function PortalHomePage() {
   const { locale } = useLocale();
   const content = useMemo(() => getHomeContent(locale), [locale]);
   const service = getHomeService();
+  const { session } = useExpertHubAuth();
 
   const [home, setHome] = useState<PortalHomeDto | null>(null);
   const [phase, setPhase] = useState<'loading' | 'error' | 'session' | 'ready'>('loading');
@@ -110,7 +134,7 @@ export default function PortalHomePage() {
   useEffect(() => {
     if (phase === 'ready' && !loadedOnce.current) {
       loadedOnce.current = true;
-      document.getElementById('eh-home-title')?.focus();
+      document.getElementById(TITLE_ID)?.focus();
     }
   }, [phase]);
 
@@ -154,26 +178,23 @@ export default function PortalHomePage() {
     },
   ];
 
+  /* Quick links — a full-width tile card (`.v2-tiles.is-wide`). */
   const renderShortcuts = () => (
-    <section className={styles.shortcuts} aria-labelledby="eh-home-shortcuts">
-      <SectionHead icon="co-present" id="eh-home-shortcuts">
-        {content.shortcuts.heading}
-      </SectionHead>
+    <Panel title={content.shortcuts.heading} titleId="eh-home-shortcuts" headingLevel={2}>
       <ul className={styles.shortcutGrid}>
         {shortcuts.map((link) => (
           <li key={link.id} className={styles.shortcutItem}>
             <a className={styles.shortcutCard} href={link.href}>
-              <ItemIcon
-                contained
-                icon={<Icon name={link.icon} size="md" tone="primary" decorative />}
-              />
+              <span className={styles.shortcutIcon} aria-hidden="true">
+                <Icon name={link.icon} size="sm" tone="inherit" decorative />
+              </span>
               <span className={styles.shortcutTitle}>{link.title}</span>
               <span className={styles.shortcutDesc}>{link.desc}</span>
             </a>
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 
   if (phase === 'loading') {
@@ -191,14 +212,43 @@ export default function PortalHomePage() {
       phase === 'session'
         ? { title: content.errors.sessionTitle, body: content.errors.sessionBody }
         : { title: content.errors.loadTitle, body: content.errors.loadBody };
+    /*
+      TR-Home-v2-Error — the hero stays (eyebrow and greeting, the name from
+      the session the person signed in with, no new fetch) and the failure is
+      a card under it. With no session there is no name to greet.
+    */
+    if (session == null) {
+      return (
+        <PageLoadError
+          title={copy.title}
+          body={copy.body}
+          onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
+          retryLabel={content.errors.retry}
+          size="prose"
+        />
+      );
+    }
     return (
-      <PageLoadError
-        title={copy.title}
-        body={copy.body}
-        onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
-        retryLabel={content.errors.retry}
-        size="prose"
-      />
+      <Section aria-labelledby={TITLE_ID}>
+        <Container>
+          <div className={styles.page}>
+            <PageHead
+              tone="brand"
+              titleId={TITLE_ID}
+              eyebrow={content.eyebrow}
+              title={content.greeting(session.displayName)}
+              lead={content.subtitle}
+            />
+            <PageLoadError
+              inPage
+              title={copy.title}
+              body={copy.body}
+              onRetry={phase === 'error' ? () => setReloadKey((key) => key + 1) : undefined}
+              retryLabel={content.errors.retry}
+            />
+          </div>
+        </Container>
+      </Section>
     );
   }
 
@@ -229,8 +279,11 @@ export default function PortalHomePage() {
     },
   ];
 
+  const interview = home.upcomingInterview;
+  const todos = home.todos ?? [];
+
   return (
-    <Section aria-labelledby="eh-home-title">
+    <Section aria-labelledby={TITLE_ID}>
       {/*
         ⚠️ Only ever renders for a trainer whose role came from the Academy
         and who has no Expert Hub file — it decides that itself, from the
@@ -238,205 +291,164 @@ export default function PortalHomePage() {
       */}
       <CompleteProfilePrompt />
 
-      {/*
-        The identity band — full-bleed dark green, and the one high-emphasis
-        moment on the page (FADS Expert Hub UI kit, EH-TP-01). It sits OUTSIDE
-        the container so the colour runs edge to edge; the content inside is
-        still contained, so nothing loses its measure.
-      */}
-      <div className={styles.band}>
-        <Container>
-          <div className={styles.bandInner}>
-            <div className={styles.bandIdentity}>
-              <Avatar name={home.displayName} size="3xl" border decorative />
-              <div className={styles.identity}>
-                <Typography as="p" variant="text-sm" weight="bold" color="inverse">
-                  {content.eyebrow}
-                </Typography>
-                <Typography
-                  as="h1"
-                  id="eh-home-title"
-                  variant="display-lg"
-                  color="inverse"
-                  tabIndex={-1}
-                >
-                  {content.greeting(home.displayName)}
-                </Typography>
-                <div className={styles.heroMeta}>
-                  {/*
-                  ⚠️ A classification is shown ONLY to a trainer. Everybody else
-                  is named by the role they actually hold. Telling a person
-                  their standing with a government body is something it is not
-                  was the bug this replaced — the page used to greet anyone
-                  without a trainer file as «مدرب معتمد».
-                */}
-                  <Tag variant="onColor" size="md">
-                    {home.classification == null
-                      ? content.individualStanding
-                      : content.classifications[home.classification]}
-                  </Tag>
+      <Container>
+        <div className={styles.page}>
+          <PageHead
+            tone="brand"
+            titleId={TITLE_ID}
+            eyebrow={content.eyebrow}
+            title={content.greeting(home.displayName)}
+            lead={content.subtitle}
+            stats={statusStrip(home, content)}
+            statsLayout="status"
+            summary={
+              home.hasActivity ? (
+                <>
+                  {content.summaryLine(home.applications.inProgress)}{' '}
+                  <a href={expertHubPaths.applications}>{content.primaryCta}</a>
+                </>
+              ) : undefined
+            }
+          />
+
+          {home.hasActivity ? (
+            <>
+              <div className={styles.grid}>
+                <div className={styles.mainColumn}>
+                  {/* «بانتظارك» (P-395) — the server's list of moves owed; no
+                      card at all when nothing is waiting. */}
+                  {todos.length > 0 && (
+                    <Panel title={content.todo.heading} titleId="eh-home-todo" flush>
+                      <TodoList todos={todos} content={content} locale={locale} />
+                    </Panel>
+                  )}
+
+                  <Panel label={content.metricsLabel} flush>
+                    <ul className={styles.metrics} aria-label={content.metricsLabel}>
+                      {metrics.map((metric) => (
+                        <li key={metric.id} className={styles.metricItem}>
+                          <HomeMetricCard
+                            icon={metric.icon}
+                            value={formatCount(metric.value, locale)}
+                            label={metric.label}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </Panel>
+
+                  <Panel
+                    title={content.notifications.heading}
+                    titleId="eh-home-notifications"
+                    flush
+                    actions={
+                      <Button variant="tertiary" size="sm" href={expertHubPaths.notifications}>
+                        {content.notifications.viewAll}
+                      </Button>
+                    }
+                  >
+                    <NotificationsPreview
+                      notifications={home.notifications}
+                      content={content}
+                      locale={locale}
+                    />
+                  </Panel>
+                </div>
+
+                <div className={styles.sideColumn}>
+                  {/* BUG-028 — the next interview, first: it is the one dated commitment. */}
+                  {interview != null && (
+                    <Panel
+                      title={content.interview.heading}
+                      titleId="eh-home-interview"
+                      headingLevel={3}
+                      actions={
+                        /* Picking a time is the one thing the applicant must do,
+                           so the card says it as the action. */
+                        <Button
+                          variant={
+                            interview.state === 'awaiting-selection' ? 'secondary' : 'tertiary'
+                          }
+                          size="sm"
+                          href={expertHubPaths.applicationDetail(interview.applicationId)}
+                        >
+                          {interview.state === 'awaiting-selection'
+                            ? content.interview.choose
+                            : content.interview.open}
+                        </Button>
+                      }
+                    >
+                      <div className={styles.next}>
+                        {interview.startsAt != null && (
+                          <span className={styles.dateTile} aria-hidden="true">
+                            <span className={styles.dateDay}>
+                              {formatDate(interview.startsAt, locale, { day: 'numeric' })}
+                            </span>
+                            <span className={styles.dateMonth}>
+                              {formatDate(interview.startsAt, locale, { month: 'long' })}
+                            </span>
+                          </span>
+                        )}
+                        <div className={styles.nextText}>
+                          <Typography as="p" variant="text-md" weight="semibold">
+                            <bdi>{content.interview.reference(interview.reference)}</bdi>
+                          </Typography>
+                          {interview.startsAt != null ? (
+                            <Typography as="p" variant="text-sm" color="muted">
+                              <time dateTime={interview.startsAt}>
+                                {formatDate(interview.startsAt, locale, {
+                                  dateStyle: 'full',
+                                  timeStyle: 'short',
+                                })}
+                              </time>
+                            </Typography>
+                          ) : (
+                            <Typography as="p" variant="text-sm">
+                              {interview.state === 'awaiting-selection'
+                                ? content.interview.awaitingSelection
+                                : content.interview.reschedulePending}
+                            </Typography>
+                          )}
+                          {interview.state === 'in-progress' && (
+                            <Typography as="p" variant="text-sm" weight="bold">
+                              {content.interview.inProgress}
+                            </Typography>
+                          )}
+                          {interview.ticketNumber != null && (
+                            <Typography as="p" variant="text-sm" color="muted">
+                              <bdi>{content.interview.ticket(interview.ticketNumber)}</bdi>
+                            </Typography>
+                          )}
+                        </div>
+                      </div>
+                    </Panel>
+                  )}
+
+                  <Panel title={content.rating.heading} titleId="eh-home-rating" headingLevel={3}>
+                    <RatingSummary home={home} content={content} locale={locale} />
+                  </Panel>
                 </div>
               </div>
-            </div>
 
-            {/*
-              The two figures a trainer opens this page to see, read at a
-              glance from the band rather than hunted for among the tiles.
-              The rating is omitted rather than shown as a zero when there is
-              nothing to average — `ratingState` says so.
-            */}
-            <div className={styles.bandFacts}>
-              <BandStat
-                value={formatCount(home.applications.inProgress, locale)}
-                label={content.band.inProgress}
+              {renderShortcuts()}
+            </>
+          ) : (
+            /* TR-Home-v2-Empty (P-395) — the empty state alone: its one action
+               is the way forward, and the quick links no longer sit under it. */
+            <Panel label={content.empty.title}>
+              <EmptyState
+                icon={<Icon name="note-add" size="featured" tone="primary" decorative />}
+                title={content.empty.title}
+                description={content.empty.body}
+                action={
+                  <Button variant="primary" size="md" href={expertHubPaths.applicationsNew}>
+                    {content.empty.cta}
+                  </Button>
+                }
               />
-              {home.overallRating != null && (
-                <>
-                  <span aria-hidden="true" className={styles.bandRule} />
-                  <BandStat
-                    value={formatCount(home.overallRating, locale)}
-                    label={content.band.rating}
-                  />
-                </>
-              )}
-              <Button variant="primary" size="lg" onColor href={expertHubPaths.applications}>
-                {content.primaryCta}
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </div>
-
-      <Container>
-        {home.hasActivity ? (
-          <>
-            <ul className={styles.metrics} aria-label={content.metricsLabel}>
-              {metrics.map((metric) => (
-                <li key={metric.id} className={styles.metricItem}>
-                  <HomeMetricCard
-                    icon={metric.icon}
-                    value={formatCount(metric.value, locale)}
-                    label={metric.label}
-                  />
-                </li>
-              ))}
-            </ul>
-
-            <div className={styles.grid}>
-              {/*
-                Quick links first, then the rating (FADS Expert Hub kit,
-                EH-TP-01). The order is the difference between a page that
-                offers a trainer their next action and one that opens with a
-                score: what they came to do belongs above how they are doing.
-              */}
-              <div className={styles.mainColumn}>
-                {renderShortcuts()}
-                <Card effect="stroke" className={styles.card}>
-                  <SectionHead icon="task-done-01">{content.rating.heading}</SectionHead>
-                  <RatingSummary home={home} content={content} locale={locale} />
-                </Card>
-              </div>
-
-              <div className={styles.sideColumn}>
-                {/* BUG-028 — the next interview, first: it is the one dated commitment. */}
-                {home.upcomingInterview != null && (
-                  <Card effect="stroke" className={styles.card}>
-                    <SectionHead icon="co-present">{content.interview.heading}</SectionHead>
-                    {home.upcomingInterview.startsAt != null ? (
-                      <Typography as="p" variant="text-lg" weight="bold">
-                        <time dateTime={home.upcomingInterview.startsAt}>
-                          {formatDate(home.upcomingInterview.startsAt, locale, {
-                            dateStyle: 'full',
-                            timeStyle: 'short',
-                          })}
-                        </time>
-                      </Typography>
-                    ) : (
-                      <Typography as="p" variant="text-md">
-                        {home.upcomingInterview.state === 'awaiting-selection'
-                          ? content.interview.awaitingSelection
-                          : content.interview.reschedulePending}
-                      </Typography>
-                    )}
-                    {home.upcomingInterview.state === 'in-progress' && (
-                      <Typography as="p" variant="text-md" weight="bold">
-                        {content.interview.inProgress}
-                      </Typography>
-                    )}
-                    <Typography as="p" variant="text-sm" color="muted">
-                      <bdi>{content.interview.reference(home.upcomingInterview.reference)}</bdi>
-                      {home.upcomingInterview.ticketNumber != null && (
-                        <>
-                          {' · '}
-                          <bdi>{content.interview.ticket(home.upcomingInterview.ticketNumber)}</bdi>
-                        </>
-                      )}
-                    </Typography>
-                    <div>
-                      {/* Picking a time is the one thing the applicant must do,
-                          so the card says it as the action. */}
-                      <Button
-                        variant={
-                          home.upcomingInterview.state === 'awaiting-selection'
-                            ? 'secondary'
-                            : 'tertiary'
-                        }
-                        size="sm"
-                        href={expertHubPaths.applicationDetail(
-                          home.upcomingInterview.applicationId
-                        )}
-                      >
-                        {home.upcomingInterview.state === 'awaiting-selection'
-                          ? content.interview.choose
-                          : content.interview.open}
-                      </Button>
-                    </div>
-                  </Card>
-                )}
-
-                <Card effect="stroke" className={styles.card}>
-                  <SectionHead icon="note-01">{content.notifications.heading}</SectionHead>
-                  <NotificationsPreview
-                    notifications={home.notifications}
-                    content={content}
-                    locale={locale}
-                  />
-                  <div>
-                    <Button variant="tertiary" size="sm" href={expertHubPaths.notifications}>
-                      {content.notifications.viewAll}
-                    </Button>
-                  </div>
-                </Card>
-
-                <Card effect="stroke" className={styles.card}>
-                  <SectionHead icon="co-present">{content.visibility.heading}</SectionHead>
-                  <div className={styles.visibilityRow}>
-                    <Tag variant={home.visibilityConsent ? 'success' : 'neutral'} size="sm">
-                      {home.visibilityConsent ? content.visibility.on : content.visibility.off}
-                    </Tag>
-                    <Button variant="tertiary" size="sm" href={expertHubPaths.profile}>
-                      {content.visibility.manage}
-                    </Button>
-                  </div>
-                </Card>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <EmptyState
-              icon={<Icon name="note-add" size="featured" tone="primary" decorative />}
-              title={content.empty.title}
-              description={content.empty.body}
-              action={
-                <Button variant="primary" size="md" href={expertHubPaths.applicationsNew}>
-                  {content.empty.cta}
-                </Button>
-              }
-            />
-            {renderShortcuts()}
-          </>
-        )}
+            </Panel>
+          )}
+        </div>
       </Container>
     </Section>
   );

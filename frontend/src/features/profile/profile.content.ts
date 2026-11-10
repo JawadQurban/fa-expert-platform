@@ -45,6 +45,8 @@ export interface ProfileContent {
     readonly notAccredited: string;
     readonly notAccreditedTitle: string;
     readonly notAccreditedBody: string;
+    /** Redesign (TR-Profile-Not-Accredited-v2) — the page-level notice's body. */
+    readonly notAccreditedPageBody: string;
   };
   /**
    * **J-14/F1** — the self-service form. Field *labels* deliberately live in the
@@ -124,6 +126,8 @@ export interface ProfileContent {
   };
   /** `P-331` — the short bio: AI-drafted from the CV, confirmed, then approved. */
   readonly bio: {
+    /** Redesign — the label beside the status tag. */
+    readonly statusLabel: string;
     readonly heading: string;
     readonly description: string;
     readonly label: string;
@@ -252,6 +256,9 @@ const ar: ProfileContent = {
       'صلاحيتك كمدرب جاءت من سجلك في الأكاديمية، ولم تُستكمل بعد إجراءات ' +
       'الاعتماد في هذه المنصة. الحقول المعبّأة أدناه مصدرها سجل الأكاديمية، ' +
       'وما تبقّى فارغًا هو ما تحتاج المنصة إلى استكماله.',
+    notAccreditedPageBody:
+      'صلاحيتك كمدرب جاءت من سجلك في الأكاديمية، ولم تُستكمل بعد إجراءات ' +
+      'الاعتماد في هذه المنصة. الحقول المعبّأة من سجل الأكاديمية مقفلة.',
   },
   fields: {
     heading: 'بياناتك',
@@ -332,6 +339,7 @@ const ar: ProfileContent = {
     empty: 'لا توجد تقييمات بعد.',
   },
   bio: {
+    statusLabel: 'الحالة',
     heading: 'النبذة المختصرة',
     description:
       'نبذة قصيرة عنك تظهر في ملفك بدليل الخبراء العام بعد أن يعتمدها فريق إدارة المدربين، إن كان ملفك ظاهرًا.',
@@ -503,6 +511,10 @@ const en: ProfileContent = {
       'accreditation has not been completed. The fields filled in below come ' +
       'from that record, and whatever is still empty is what this platform ' +
       'needs.',
+    notAccreditedPageBody:
+      'Your trainer access comes from your record at the Academy, and this ' +
+      'platform’s accreditation has not been completed yet. Fields filled ' +
+      'from the Academy’s record are locked.',
   },
   fields: {
     heading: 'Your details',
@@ -584,6 +596,7 @@ const en: ProfileContent = {
     empty: 'No ratings yet.',
   },
   bio: {
+    statusLabel: 'Status',
     heading: 'Short bio',
     description:
       'A short bio of you, shown on your public directory profile once the trainer management team approves it, if your profile is visible.',

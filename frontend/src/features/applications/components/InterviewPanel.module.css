@@ -1,15 +1,52 @@
-/* J-06 applicant interview panel — layout-only, token-only (DC-04/DC-23). */
+/* J-06 applicant interview panel (redesign action card `.v2-card.is-act`) —
+   layout-only, token-only (DC-04/DC-23). The page draws the card's edge; this
+   draws its header band, body and footer band. */
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--fads-sys-space-stack-md);
 }
 
+/* Tinted header: «الإجراء المطلوب» over the step. */
 .head {
   display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding-block: var(--fads-ref-space-4);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-end: var(--fads-sys-border-width-thin) solid var(--fads-ref-primary-100);
+  border-start-start-radius: var(--fads-sys-radius-lg);
+  border-start-end-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-ref-primary-25);
+}
+
+.head h2:focus {
+  outline: none;
+}
+
+.label {
+  display: inline-flex;
   align-items: center;
-  gap: var(--fads-sys-space-inline-sm);
+  gap: var(--fads-ref-space-2);
+  color: var(--fads-ref-primary-700);
+  font-size: var(--fads-sys-typography-text-xs);
+  font-weight: var(--fads-ref-font-weight-semibold);
+  line-height: var(--fads-sys-typography-line-height-xs);
+}
+
+.dot {
+  inline-size: var(--fads-ref-space-2);
+  block-size: var(--fads-ref-space-2);
+  border-radius: var(--fads-sys-radius-full);
+  background-color: var(--fads-sys-color-primary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-space-stack-md);
+  padding-block: var(--fads-ref-space-5);
+  padding-inline: var(--fads-ref-space-5);
 }
 
 /* P-J4 — the badge and its sentence read together; state is never colour alone. */
@@ -18,6 +55,18 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--fads-sys-space-inline-sm);
+}
+
+.slots {
+  padding: var(--fads-ref-space-4);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-radius: var(--fads-sys-radius-md);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-ref-space-2);
 }
 
 .ticketRow {
@@ -34,20 +83,52 @@
   font-weight: var(--fads-ref-font-weight-bold);
 }
 
-/* F4 sits with the primary choice, separated by a rule rather than demoted out
-   of sight — it is an alternative to selecting, not a fallback. */
-.rescheduleBlock {
+/* «ملاحظتك» — the applicant's own words, quoted back. */
+.noteBox {
   display: flex;
   flex-direction: column;
+  gap: var(--fads-ref-space-1);
+  padding: var(--fads-ref-space-4);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.info {
+  display: flex;
   align-items: flex-start;
-  gap: var(--fads-sys-space-stack-sm);
-  padding-block-start: var(--fads-sys-space-stack-md);
-  border-block-start: 1px solid var(--fads-sys-color-border-default);
+  gap: var(--fads-ref-space-2);
+  padding: var(--fads-ref-space-3);
+  border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-information-border-light);
+  border-radius: var(--fads-sys-radius-md);
+  background-color: var(--fads-sys-tag-information-bg);
+}
+
+/* Footer band: the F4 alternative at the start, the confirm at the end. */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fads-sys-space-inline-md);
+  padding-block: var(--fads-ref-space-3);
+  padding-inline: var(--fads-ref-space-5);
+  border-block-start: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-border-default);
+  border-end-start-radius: var(--fads-sys-radius-lg);
+  border-end-end-radius: var(--fads-sys-radius-lg);
+  background-color: var(--fads-sys-color-background-subtle);
+}
+
+.rescheduleBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fads-sys-space-inline-sm);
 }
 
 .dialogActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--fads-sys-space-inline-sm);
 }
 

@@ -78,6 +78,8 @@ export interface EngagementsContent {
   readonly prospectus: {
     readonly heading: string;
     readonly description: string;
+    /** On the engagement, once the offer is answered. */
+    readonly engagementDescription: string;
     readonly preview: string;
     readonly download: string;
     readonly previewLabel: (fileName: string) => string;
@@ -106,6 +108,18 @@ export interface EngagementsContent {
     readonly pastEmptyBody: string;
     /** The way into J-21's follow-up page. */
     readonly followUpAction: string;
+  };
+
+  /** P-395 — the page's three sections as tabs; past engagements as a table. */
+  readonly sections: {
+    readonly tabsLabel: string;
+    readonly pastTable: {
+      readonly caption: string;
+      readonly programme: string;
+      readonly status: string;
+      readonly schedule: string;
+      readonly action: string;
+    };
   };
 
   readonly tracking: {
@@ -199,6 +213,7 @@ const ar: EngagementsContent = {
   prospectus: {
     heading: 'النشرة التعريفية',
     description: 'النشرة التعريفية المرفقة بطلب الإسناد. استعرضها قبل الرد على العرض.',
+    engagementDescription: 'النشرة التعريفية المرفقة بطلب الإسناد.',
     preview: 'استعراض',
     download: 'تنزيل',
     previewLabel: (fileName) => `استعراض النشرة التعريفية ${fileName} (تُفتح في نافذة جديدة)`,
@@ -231,6 +246,17 @@ const ar: EngagementsContent = {
     pastEmptyBody:
       'ينتقل الارتباط إلى هنا تلقائيًا عند انتهاء موعد تنفيذه، أو عند إنهائه قبل موعده أو إلغائه.',
     followUpAction: 'متابعة التنفيذ',
+  },
+
+  sections: {
+    tabsLabel: 'أقسام ارتباطاتي',
+    pastTable: {
+      caption: 'الارتباطات السابقة',
+      programme: 'البرنامج',
+      status: 'الحالة',
+      schedule: 'الموعد',
+      action: 'الإجراء',
+    },
   },
 
   tracking: {
@@ -336,6 +362,7 @@ const en: EngagementsContent = {
     heading: 'Programme prospectus',
     description:
       'The prospectus attached to the assignment request. Review it before answering the offer.',
+    engagementDescription: 'The prospectus attached to the assignment request.',
     preview: 'Preview',
     download: 'Download',
     previewLabel: (fileName) => `Preview the prospectus ${fileName} (opens in a new window)`,
@@ -368,6 +395,17 @@ const en: EngagementsContent = {
     pastEmptyBody:
       'An engagement moves here automatically once its delivery window ends, or as soon as it is ended early or cancelled.',
     followUpAction: 'Follow up on delivery',
+  },
+
+  sections: {
+    tabsLabel: 'My engagements sections',
+    pastTable: {
+      caption: 'Past engagements',
+      programme: 'Programme',
+      status: 'Status',
+      schedule: 'Dates',
+      action: 'Action',
+    },
   },
 
   tracking: {

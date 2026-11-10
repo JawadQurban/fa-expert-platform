@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, ItemIcon, Modal } from '@ds/composite';
+import { Alert, Modal } from '@ds/composite';
 import { Button, Checkbox, Icon, Textarea, Typography } from '@ds/primitives';
 import { ESignatureField } from '../../../shared/components/ESignatureField';
 import { validateApplicantAgreementDecision } from '../applicationDetail.types';
@@ -64,19 +64,20 @@ export function AgreementDecisionPanel({
 
   return (
     <section className={styles.panel} aria-labelledby="eh-action-heading">
+      {/* Redesign action card: tinted header with the guidance, the three
+          decisions in the footer band. */}
       <div className={styles.head}>
-        <ItemIcon
-          contained
-          icon={<Icon name="task-done-01" size="md" tone="primary" decorative />}
-        />
+        <span className={styles.label}>
+          <span className={styles.dot} aria-hidden="true" />
+          {content.action.heading}
+        </span>
         <Typography as="h2" id="eh-action-heading" variant="text-lg" weight="bold" tabIndex={-1}>
           {copy.heading}
         </Typography>
+        <Typography as="p" variant="text-md" color="muted">
+          {copy.description}
+        </Typography>
       </div>
-
-      <Typography as="p" variant="text-md" color="muted">
-        {copy.description}
-      </Typography>
 
       <div className={styles.actions}>
         <Button variant="primary" size="md" disabled={busy} onClick={() => setSignOpen(true)}>
@@ -101,17 +102,18 @@ export function AgreementDecisionPanel({
         onClose={() => setSignOpen(false)}
         title={copy.signDialog.title}
         dismissLabel={copy.signDialog.dismiss}
+        icon={<Icon name="note-edit" size="sm" decorative />}
         footer={
           <div className={styles.dialogActions}>
+            <Button variant="secondary" size="md" onClick={() => setSignOpen(false)}>
+              {copy.signDialog.cancel}
+            </Button>
             <Button
               variant="primary"
               size="md"
               onClick={() => submit({ kind: 'sign', signatureName }, () => setSignOpen(false))}
             >
               {copy.signDialog.confirm}
-            </Button>
-            <Button variant="tertiary" size="md" onClick={() => setSignOpen(false)}>
-              {copy.signDialog.cancel}
             </Button>
           </div>
         }
@@ -141,8 +143,12 @@ export function AgreementDecisionPanel({
         onClose={() => setRejectOpen(false)}
         title={copy.rejectDialog.title}
         dismissLabel={copy.rejectDialog.dismiss}
+        icon={<Icon name="alert-02" size="sm" tone="error" decorative />}
         footer={
           <div className={styles.dialogActions}>
+            <Button variant="secondary" size="md" onClick={() => setRejectOpen(false)}>
+              {copy.rejectDialog.cancel}
+            </Button>
             <Button
               variant="primary"
               size="md"
@@ -152,9 +158,6 @@ export function AgreementDecisionPanel({
               }
             >
               {copy.rejectDialog.confirm}
-            </Button>
-            <Button variant="tertiary" size="md" onClick={() => setRejectOpen(false)}>
-              {copy.rejectDialog.cancel}
             </Button>
           </div>
         }
@@ -189,8 +192,12 @@ export function AgreementDecisionPanel({
         onClose={() => setModificationOpen(false)}
         title={copy.modificationDialog.title}
         dismissLabel={copy.modificationDialog.dismiss}
+        icon={<Icon name="task-edit-01" size="sm" decorative />}
         footer={
           <div className={styles.dialogActions}>
+            <Button variant="secondary" size="md" onClick={() => setModificationOpen(false)}>
+              {copy.modificationDialog.cancel}
+            </Button>
             <Button
               variant="primary"
               size="md"
@@ -201,9 +208,6 @@ export function AgreementDecisionPanel({
               }
             >
               {copy.modificationDialog.confirm}
-            </Button>
-            <Button variant="tertiary" size="md" onClick={() => setModificationOpen(false)}>
-              {copy.modificationDialog.cancel}
             </Button>
           </div>
         }

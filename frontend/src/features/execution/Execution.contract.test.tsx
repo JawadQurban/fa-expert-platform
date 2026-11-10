@@ -19,6 +19,7 @@ import { getWithdrawalContent } from '../withdrawal/withdrawal.content';
 import { createHttpExecutionProvider, setExecutionServiceForTesting } from './executionService';
 import { createMockExecutionProvider } from './mockExecutionProvider';
 import { getExecutionContent } from './execution.content';
+import { getEngagementsContent } from '../engagements/engagements.content';
 
 /**
  * J-21 (+ J-22 read side) **contract** tests. The engagement detail page runs on
@@ -76,35 +77,48 @@ describe('J-21 contract — the engagement detail page against the real API resp
   });
 
   it('B-10/B-11/B-12: a FAST-linked engagement renders the served trainees, attendance, link and rating', async () => {
-    await renderDetail(fastLinked);
-    expect(await screen.findByText('سارة')).toBeInTheDocument();
-    expect(screen.getByText('خالد')).toBeInTheDocument();
+    const { user } = await renderDetail(fastLinked);
     expect(screen.getByRole('link', { name: content.joinAction })).toHaveAttribute(
       'href',
       fastLinked.details.meetingUrl
     );
+    // P-395 — each source is its own tab.
+    await user.click(screen.getByRole('tab', { name: content.enrolmentHeading }));
+    expect(await screen.findByText('سارة')).toBeInTheDocument();
+    expect(screen.getByText('خالد')).toBeInTheDocument();
+    expect(screen.queryByText(content.enrolmentUnavailable)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: content.attendanceHeading }));
+    expect(screen.queryByText(content.attendanceUnavailable)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: content.evaluationsHeading }));
     expect(screen.getByText(/تقييم MTM للمدرب في الخطة/)).toBeInTheDocument();
     expect(screen.getByText(/وضوح الشرح/)).toBeInTheDocument();
-    expect(screen.queryByText(content.enrolmentUnavailable)).not.toBeInTheDocument();
-    expect(screen.queryByText(content.attendanceUnavailable)).not.toBeInTheDocument();
   });
 
   it('upcoming: renders the request, its status, and names every missing source', async () => {
-    await renderDetail(detail);
+    const { user } = await renderDetail(detail);
 
+    // Redesign: the hero's meta strip names the programme and the index apart.
     expect(
-      screen.getByText(`${detail.details.reference} — ${detail.details.programName}`)
+      screen.getByText(
+        `${detail.details.reference} — ${getEngagementsContent('ar').offers.slotLabel(detail.slotNumber)}`
+      )
     ).toBeInTheDocument();
+    // Once in the hero, once in the plan facts.
+    expect(screen.getAllByText(detail.details.programName).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(label('upcoming'))).toBeInTheDocument();
     expect(screen.getByText(content.statusExplanation.upcoming)).toBeInTheDocument();
-    // `Q20` / `Q29` — `available: false` is a named gap, never "0 enrollees".
-    expect(screen.getByText(content.enrolmentUnavailable)).toBeInTheDocument();
-    expect(screen.getByText(content.attendanceUnavailable)).toBeInTheDocument();
-    expect(screen.getByText(content.evaluationsUnavailable)).toBeInTheDocument();
-    expect(screen.queryByText(content.enrolmentCount(0))).not.toBeInTheDocument();
     // Onsite, with no venue from FAST: the city, and the gap said out loud.
     expect(screen.getByText(content.venueUnavailable)).toBeInTheDocument();
     expect(screen.getAllByText(detail.details.city).length).toBeGreaterThan(0);
+    // `Q20` / `Q29` — `available: false` is a named gap, never "0 enrollees"
+    // (P-395: each on its own tab).
+    await user.click(screen.getByRole('tab', { name: content.enrolmentHeading }));
+    expect(screen.getByText(content.enrolmentUnavailable)).toBeInTheDocument();
+    expect(screen.queryByText(content.enrolmentCount(0))).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: content.attendanceHeading }));
+    expect(screen.getByText(content.attendanceUnavailable)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: content.evaluationsHeading }));
+    expect(screen.getByText(content.evaluationsUnavailable)).toBeInTheDocument();
     // J-22/F1 — upcoming is the one state a trainer may withdraw from.
     expect(
       screen.getByRole('button', { name: withdrawalContent.withdraw.action })

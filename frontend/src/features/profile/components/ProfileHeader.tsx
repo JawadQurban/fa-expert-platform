@@ -1,18 +1,23 @@
 import { Rating } from '@ds/composite';
-import { Avatar, Tag, Typography } from '@ds/primitives';
+import { Avatar, Tag } from '@ds/primitives';
 import type { Locale } from '@/types';
-import brandPattern from '@/assets/icons/background pattern.svg';
 import type { ProfileContent } from '../profile.content';
 import type { MyProfileDto } from '../profile.types';
+import { PageHead } from '../../../shared/workspace/PageHead';
 import styles from './ProfileHeader.module.css';
 import { formatNumber } from '../../../shared/formatting';
 
 /**
- * P-10 Profile Header — a branded **pattern hero** (marketing composition, tokens
- * only) carrying identity: avatar (photo via `avatarUrl`, else initials — a clean
- * built-in placeholder), name (the page H1), classification, the calculated
- * overall rating (`02D`, P-06), and the read-only SSO email. Creativity is
- * composition-only per CLAUDE.md — no new DS parts/tokens/colors.
+ * P-10 Profile Header — the redesign's brand page hero (`TR-Profile-v2`):
+ * «ملفي الشخصي» as the eyebrow, the page's lead, and an identity strip —
+ * avatar (photo via `avatarUrl`, else initials), classification, the read-only
+ * SSO email and the calculated overall rating (`02D`, P-06) as a score pill,
+ * or «لا يوجد تقييم بعد» when there is nothing to average.
+ *
+ * ⚠️ The `<h1>` stays the person's name, as it always was. The design sets
+ * «ملفي الشخصي» as the heading and the name in the strip; the name is what
+ * this page is about, and what every test and screen-reader user lands on, so
+ * the page's title rides as the eyebrow instead.
  */
 export function ProfileHeader({
   profile,
@@ -32,45 +37,57 @@ export function ProfileHeader({
   const rated = profile.ratings.state === 'calculated' && profile.ratings.overall != null;
 
   return (
-    <div className={styles.hero} style={{ backgroundImage: `url("${brandPattern}")` }}>
-      <div className={styles.heroInner}>
-        <Avatar
-          name={profile.displayName}
-          src={profile.avatarUrl ?? undefined}
-          size="2xl"
-          border
-          decorative
-        />
+    <PageHead
+      tone="brand"
+      titleId="eh-profile-title"
+      eyebrow={content.title}
+      title={profile.displayName}
+      lead={content.subtitle}
+      strip={
         <div className={styles.identity}>
-          <span className={styles.eyebrow}>{content.title}</span>
-          <Typography as="h1" id="eh-profile-title" variant="display-md" tabIndex={-1}>
-            {profile.displayName}
-          </Typography>
-          <div className={styles.meta}>
-            {/* See the note in `LockedFactsSection` — same rule, same reason. */}
-            <Tag variant={profile.classification == null ? 'neutral' : 'information'} size="md">
-              {profile.classification == null
-                ? content.header.notAccredited
-                : content.classifications[profile.classification]}
-            </Tag>
-            {rated && profile.ratings.overall != null && (
-              <span className={styles.rating}>
+          <Avatar
+            name={profile.displayName}
+            src={profile.avatarUrl ?? undefined}
+            size="xl"
+            border
+            decorative
+          />
+          <dl className={styles.facts}>
+            <div className={styles.fact}>
+              <dt className={styles.term}>{content.header.classificationLabel}</dt>
+              {/* See the note in `LockedFactsSection` — same rule, same reason. */}
+              <dd className={styles.value}>
+                {profile.classification == null
+                  ? content.header.notAccredited
+                  : content.classifications[profile.classification]}
+              </dd>
+            </div>
+            <div className={styles.fact}>
+              <dt className={styles.term}>{content.header.emailLabel}</dt>
+              <dd className={styles.value}>
+                <bdi>{profile.email}</bdi>
+              </dd>
+            </div>
+          </dl>
+          <span className={styles.score}>
+            {rated && profile.ratings.overall != null ? (
+              <>
                 <Rating
                   value={profile.ratings.overall}
                   size="sm"
                   brand
                   label={content.header.ratingAria(profile.ratings.overall)}
                 />
-                <span className={styles.ratingScore}>{formatScore(profile.ratings.overall)}</span>
-              </span>
+                <span className={styles.scoreValue}>{formatScore(profile.ratings.overall)}</span>
+              </>
+            ) : (
+              <Tag variant="onColor" size="sm">
+                {content.header.noRating}
+              </Tag>
             )}
-          </div>
-          <span className={styles.email}>
-            <span className={styles.emailLabel}>{content.header.emailLabel}:</span>{' '}
-            <bdi>{profile.email}</bdi>
           </span>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 }

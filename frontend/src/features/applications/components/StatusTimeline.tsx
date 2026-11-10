@@ -1,6 +1,6 @@
-import { ItemIcon, Steps } from '@ds/composite';
+import { Steps } from '@ds/composite';
 import type { StepItem } from '@ds/composite';
-import { Icon, Typography } from '@ds/primitives';
+import { Panel } from '../../../shared/workspace/Panel';
 import type { ApplicationDetailContent } from '../applicationDetail.content';
 import type { TimelineStageDto } from '../applicationDetail.types';
 import styles from './StatusTimeline.module.css';
@@ -10,6 +10,9 @@ import styles from './StatusTimeline.module.css';
  * component. The current stage is programmatically indicated (`Steps` sets
  * `aria-current`); a rejected stage carries the DS error treatment. Stage
  * labels come from content (`P-05` vocabulary) — no copy here.
+ *
+ * Redesign (`TR-App-*`): a full-width «مراحل الطلب» card under the hero, the
+ * steps running across it.
  */
 export function StatusTimeline({
   timeline,
@@ -31,22 +34,15 @@ export function StatusTimeline({
     .map((stage) => stage.id);
 
   return (
-    <section className={styles.timeline} aria-labelledby="eh-timeline-heading">
-      <div className={styles.head}>
-        <ItemIcon
-          contained
-          icon={<Icon name="dashboard-circle" size="md" tone="primary" decorative />}
+    <Panel title={content.timeline.heading} titleId="eh-timeline-heading" icon="dashboard-circle">
+      <div className={styles.steps}>
+        <Steps
+          steps={steps}
+          currentId={current?.id ?? steps[0]?.id ?? ''}
+          completedIds={completedIds}
+          label={content.timeline.label}
         />
-        <Typography as="h2" id="eh-timeline-heading" variant="text-lg" weight="bold">
-          {content.timeline.heading}
-        </Typography>
       </div>
-      <Steps
-        steps={steps}
-        currentId={current?.id ?? steps[0]?.id ?? ''}
-        completedIds={completedIds}
-        label={content.timeline.label}
-      />
-    </section>
+    </Panel>
   );
 }

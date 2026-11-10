@@ -9,6 +9,7 @@ import type { ApplicationSummaryDto } from '../application.types';
 import type { MyApplicationsContent } from '../myApplications.content';
 import { ApplicationStatusBadge } from './ApplicationStatusBadge';
 import styles from './ApplicationsList.module.css';
+import { IconTile } from '../../../shared/workspace/IconTile';
 import { formatDate as formatLocaleDate } from '../../../shared/formatting';
 
 /**
@@ -21,7 +22,8 @@ import { formatDate as formatLocaleDate } from '../../../shared/formatting';
  * Documented row fields only (`04` §5/§6): reference (drafts show a distinct
  * "no reference" label instead, `BR-0107`), services, aggregated Status Badge,
  * submission date, last update, and the row's single documented action — Resume
- * (drafts → EH-TP-05) or View details (→ EH-TP-03). FAST-sync state is never
+ * (drafts → their EH-TP-03 draft page, P-395, which links on to EH-TP-05) or
+ * View details (→ EH-TP-03). FAST-sync state is never
  * rendered here (`04` §11).
  */
 
@@ -52,8 +54,10 @@ function RowAction({
   readonly content: MyApplicationsContent;
 }) {
   if (item.status === 'draft') {
+    // TR-App-Draft-v2 (P-395) — a draft opens its own detail page, whose one
+    // action («أكمل الطلب») resumes the form.
     return (
-      <Button variant="secondary" size="sm" href={expertHubPaths.applicationsNew}>
+      <Button variant="primary" size="sm" href={expertHubPaths.applicationDetail(item.id)}>
         {content.actions.resumeDraft}
       </Button>
     );
@@ -72,12 +76,18 @@ function Reference({
   readonly item: ApplicationSummaryDto;
   readonly content: MyApplicationsContent;
 }) {
-  if (item.reference == null) {
-    // Drafts have no reference until submission (`BR-0107`) — visually distinct.
-    return <span className={styles.draftReference}>{content.list.draftReferenceLabel}</span>;
-  }
-  // `<bdi>` keeps the LTR reference intact inside the RTL layout.
-  return <bdi className={styles.reference}>{item.reference}</bdi>;
+  return (
+    <span className={styles.referenceCell}>
+      <IconTile icon={item.reference == null ? 'note-edit' : 'note-01'} />
+      {item.reference == null ? (
+        // Drafts have no reference until submission (`BR-0107`) — visually distinct.
+        <span className={styles.draftReference}>{content.list.draftReferenceLabel}</span>
+      ) : (
+        // `<bdi>` keeps the LTR reference intact inside the RTL layout.
+        <bdi className={styles.reference}>{item.reference}</bdi>
+      )}
+    </span>
+  );
 }
 
 export function ApplicationsList({
@@ -168,8 +178,6 @@ export function ApplicationsList({
       getRowId={(item) => item.id}
       caption={content.list.caption}
       captionHidden
-      contained
-      alternatingRows
     />
   );
 }

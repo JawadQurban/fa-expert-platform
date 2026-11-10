@@ -67,7 +67,11 @@ export function BioSection({
 
   return (
     <div className={styles.stack}>
-      <div>
+      {/* Redesign: «الحالة» and its tag on one ruled row. */}
+      <div className={styles.statusRow}>
+        <Typography as="span" variant="text-sm" color="muted">
+          {copy.statusLabel}
+        </Typography>
         <Tag variant={STATUS_TAG[bio.status]} size="sm">
           {copy.status[bio.status]}
         </Tag>
@@ -126,7 +130,21 @@ export function BioSection({
         disabled={busy}
       />
 
+      {/* Footer: the CV suggestion as a quiet action at the start, the
+          submit at the end. */}
       <div className={styles.actions}>
+        <div className={styles.secondary}>
+          {bio.hasCv && !drafting && bio.status !== 'pending_review' && (
+            <Button variant="tertiary" size="md" disabled={busy} onClick={() => void draft()}>
+              {copy.draftFromCv}
+            </Button>
+          )}
+          {drafting && (
+            <Button variant="tertiary" size="md" disabled={busy} onClick={onRefresh}>
+              {copy.refresh}
+            </Button>
+          )}
+        </div>
         <Button
           variant="primary"
           size="md"
@@ -135,16 +153,6 @@ export function BioSection({
         >
           {copy.submit}
         </Button>
-        {bio.hasCv && !drafting && bio.status !== 'pending_review' && (
-          <Button variant="secondary" size="md" disabled={busy} onClick={() => void draft()}>
-            {copy.draftFromCv}
-          </Button>
-        )}
-        {drafting && (
-          <Button variant="tertiary" size="md" disabled={busy} onClick={onRefresh}>
-            {copy.refresh}
-          </Button>
-        )}
       </div>
     </div>
   );

@@ -34,7 +34,19 @@ export function VisibilityConsent({
   const copy = content.visibility;
   return (
     <div className={styles.stack}>
-      <div className={styles.wrap}>
+      {/*
+        TR-Profile-Visibility-NA-v2 — with no trainer file the reason leads,
+        as an info box. The design drops the switch row there; it stays,
+        disabled, so the control a person looks for is still where it was and
+        says it is off (its disabled state is asserted).
+      */}
+      {!established && (
+        <Alert tone="info" surface="tinted" role="note">
+          {copy.notEstablished}
+        </Alert>
+      )}
+      {/* The switch row: the control, and the directory's actual state. */}
+      <div className={styles.wrap} data-disabled={!established || undefined}>
         <Switch
           label={copy.toggleLabel}
           description={listed ? copy.toggleOnDescription : undefined}
@@ -46,11 +58,6 @@ export function VisibilityConsent({
           {listed ? copy.on : copy.off}
         </Tag>
       </div>
-      {!established && (
-        <Alert tone="info" surface="tinted" role="note">
-          {copy.notEstablished}
-        </Alert>
-      )}
       {established && consent && !listed && (
         <Alert tone="warning" surface="tinted" role="note">
           {copy.consentedNotListed}
