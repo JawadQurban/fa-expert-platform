@@ -1001,6 +1001,10 @@ describe('EH-TP-05 — New Application', () => {
     // The entries' certificates are listed with the other files.
     expect(screen.getByText('degree-1.pdf')).toBeInTheDocument();
     expect(screen.getByText('degree-2.pdf')).toBeInTheDocument();
+    // BUG-064 — and each opens from the review, to be checked before submitting.
+    expect(
+      screen.getByRole('link', { name: content.attachmentsStep.openFileLabel('degree-2.pdf') })
+    ).toHaveAttribute('href', expect.stringMatching(/\/v1\/attachments\/att-\d+$/));
     // The empty optional section says so rather than vanishing.
     expect(screen.getByText(content.repeatable.empty)).toBeInTheDocument();
 
@@ -1076,6 +1080,35 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('بكالوريوس');
     expect(screen.getByText('degree.pdf')).toBeInTheDocument();
   }, 40000);
+
+  it('BUG-064: an uploaded file opens to be checked — right away, and after a reload', async () => {
+    setApplicationsServiceForTesting(
+      createMockApplicationsProvider({ latencyMs: 0, seed: DECIDED_ONLY, draftSeed: null })
+    );
+    const first = await renderPage();
+    await selectService(first.user, 'مدرب');
+    await next(first.user);
+    await walkTo(first.user, first.container, 'الخبرة العملية');
+    await uploadCv(first.user, first.container, 'my-cv.pdf');
+    const open = await screen.findByRole('link', {
+      name: content.attachmentsStep.openFileLabel('my-cv.pdf'),
+    });
+    expect(open.getAttribute('href')).toMatch(/\/v1\/attachments\/att-\d+$/);
+    expect(open).toHaveAttribute('target', '_blank');
+    await first.user.click(screen.getByRole('button', { name: content.actions.saveDraft }));
+    await screen.findByText(new RegExp(content.draft.savedPrefix));
+    first.unmount();
+
+    // A reopened draft's file opens too, from the route the server gave it.
+    const second = await renderPage();
+    for (const heading of ['المعلومات الأساسية', QUALIFICATIONS, 'الخبرة العملية']) {
+      await next(second.user);
+      await stepHeading(heading);
+    }
+    expect(
+      screen.getByRole('link', { name: content.attachmentsStep.openFileLabel('my-cv.pdf') })
+    ).toHaveAttribute('href', open.getAttribute('href'));
+  }, 60000);
 
   it('BUG-065: a qualification added after reopening a draft takes its own certificate', async () => {
     /*

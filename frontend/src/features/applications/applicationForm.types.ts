@@ -189,6 +189,11 @@ export interface DraftAttachmentDto {
    * which must keep reading as one).
    */
   readonly entryId?: string | null;
+  /**
+   * BUG-064 — the file's own download route (`/v1/attachments/{id}`), so the
+   * applicant can open what they uploaded. `null`/absent = nothing to open.
+   */
+  readonly url?: string | null;
 }
 
 /** `string[]` carries a multi-select's chosen option values. */

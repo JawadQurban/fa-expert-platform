@@ -732,6 +732,7 @@ export function createMockApplicationsProvider(
         fileName: file.name,
         sizeBytes: file.size,
         entryId: entryId ?? null,
+        url: `/v1/attachments/att-${attachmentCounter}`,
       };
       draft = { ...draft, attachments: [...draft.attachments, dto] };
       return { ok: true, value: dto };

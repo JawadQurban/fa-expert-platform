@@ -1199,6 +1199,10 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     }
   };
 
+  /** BUG-064 — where a stored file opens; the uploader's ids are the stored ones. */
+  const storedFileUrl = (fileId: string) =>
+    attachments.find((attachment) => attachment.id === fileId)?.url;
+
   const handleRemoveFile = (ruleId: string, fileId: string, entryId?: string) => {
     const key = attachmentKey(ruleId, entryId);
     const before = uploadFiles[key] ?? [];
@@ -1473,6 +1477,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                       content={content}
                       onSelect={handleSelectFiles}
                       onRemove={handleRemoveFile}
+                      fileUrl={storedFileUrl}
                     />
                   )}
                   {currentPlanStep.sections.map((currentSection) =>
@@ -1509,6 +1514,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                         onRemoveFile={(ruleId, entryId, fileId) =>
                           handleRemoveFile(ruleId, fileId, entryId)
                         }
+                        fileUrl={storedFileUrl}
                       />
                     ) : (
                       <ApplicationFormSection
@@ -1535,6 +1541,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                       content={content}
                       onSelect={handleSelectFiles}
                       onRemove={handleRemoveFile}
+                      fileUrl={storedFileUrl}
                     />
                   )}
                 </div>
@@ -1551,6 +1558,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
                   content={content}
                   onSelect={handleSelectFiles}
                   onRemove={handleRemoveFile}
+                  fileUrl={storedFileUrl}
                 />
               )}
 

@@ -214,6 +214,32 @@ public sealed class RepeatableSectionTests
     }
 
     [Fact]
+    public async Task An_uploaded_file_can_be_opened_by_its_applicant_right_away_and_from_a_reopened_draft()
+    {
+        // BUG-064: «بعد رفع الملف لا توجد إمكانية لفتحه للتأكد منه». The upload
+        // answers with the ATTACHMENT id and the draft read with the
+        // APPLICATION_ATTACHMENT id, so the page could not build a link from
+        // either; both now carry the file's own download url.
+        await SignInAsync();
+        await StartDraftAsync();
+        await SaveDraftAsync(Education(("edu-1", "bachelor", "جامعة الملك سعود")));
+
+        var uploaded = await (await UploadCertificateAsync("edu-1")).Content
+            .ReadFromJsonAsync<JsonElement>();
+        var resumed = (await StartDraftAsync()).GetProperty("draft")
+            .GetProperty("attachments").EnumerateArray().Single();
+
+        foreach (var url in new[] { uploaded.GetProperty("url").GetString(), resumed.GetProperty("url").GetString() })
+        {
+            Assert.NotNull(url);
+            var opened = await _client.GetAsync($"/api{url}");
+            Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
+            Assert.Equal("application/pdf", opened.Content.Headers.ContentType?.MediaType);
+        }
+        Assert.Equal(uploaded.GetProperty("url").GetString(), resumed.GetProperty("url").GetString());
+    }
+
+    [Fact]
     public async Task A_per_entry_file_without_its_entry_is_refused()
     {
         await SignInAsync();
