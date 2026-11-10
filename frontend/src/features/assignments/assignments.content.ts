@@ -152,6 +152,8 @@ export interface AssignmentsContent {
     /** Why «+ إضافة خبير» is unavailable. */
     readonly nomineeLimit: (headcount: number) => string;
     readonly notesPlaceholder: string;
+    /** «مجال التخصص» is searchable (UAT `BUG-078`); said when nothing matches. */
+    readonly domainNoMatches: string;
     readonly optionalHint: string;
     /** RUN-030 / BUG-004 — picking the FAST programme and plan (forms 1–2). */
     readonly fast: {
@@ -413,6 +415,7 @@ const ar: AssignmentsContent = {
     nomineeLimit: (headcount) =>
       `بلغت العدد المطلوب (${fmtAr(headcount)}). ارفع العدد المطلوب من الخبراء لإضافة المزيد.`,
     notesPlaceholder: 'اكتب ملاحظاتك هنا',
+    domainNoMatches: 'لا يوجد مجال مطابق.',
     optionalHint: 'اختياري.',
     fast: {
       heading: 'البرنامج والخطة',
@@ -698,6 +701,7 @@ const en: AssignmentsContent = {
     nomineeLimit: (headcount) =>
       `The required number (${headcount}) is reached. Raise the required number of experts to add more.`,
     notesPlaceholder: 'Write your notes here',
+    domainNoMatches: 'No matching domain.',
     optionalHint: 'Optional.',
     fast: {
       heading: 'Programme and plan',

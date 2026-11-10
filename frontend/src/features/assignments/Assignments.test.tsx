@@ -347,6 +347,26 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     expect(screen.getByRole('option', { name: 'التقنية المالية' })).toBeInTheDocument();
   });
 
+  it('UAT BUG-078: «مجال التخصص» is searchable — typing narrows the list', async () => {
+    const { user } = await renderForm();
+    await pickOption(user, form.requestTypeLabel, form.requestTypes['general-program']);
+    const domain = screen.getByRole('combobox', { name: form.fields.specializationDomain });
+    await user.click(domain);
+    await user.type(domain, 'التقنية المالية');
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toContain('التقنية المالية');
+    expect(
+      screen.queryByRole('option', { name: 'التحليل المالي والتمويل' })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'التقنية المالية' }));
+    expect(domain).toHaveValue('التقنية المالية');
+
+    // Nothing matches: said, not left blank.
+    await user.clear(domain);
+    await user.type(domain, 'لا يوجد مجال كهذا');
+    expect(await screen.findByText(form.domainNoMatches)).toBeInTheDocument();
+  });
+
   /* ── what survives J-16 ────────────────────────────────────────────────── */
 
   it('the form shows no FAST explanation, only fields and errors', async () => {

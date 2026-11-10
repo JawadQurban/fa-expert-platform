@@ -903,6 +903,9 @@ export default function NewAssignmentRequestPage() {
                 <div id={fieldId('domain-required')}>
                   <Select
                     label={copy.fields.specializationDomain}
+                    /* UAT `BUG-078` — ~150 values: typing narrows the list. */
+                    searchable
+                    noOptionsText={copy.domainNoMatches}
                     options={SPECIALIZATION_DOMAIN_OPTIONS.map((option) => ({
                       value: option.value,
                       label: locale === 'en' ? option.labelEn : option.labelAr,
