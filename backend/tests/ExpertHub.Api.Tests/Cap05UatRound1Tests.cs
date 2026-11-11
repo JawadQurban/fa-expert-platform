@@ -84,6 +84,156 @@ public sealed partial class Cap05Tests
         Assert.Equal(JsonValueKind.Null, details.GetProperty("prospectus").ValueKind);
     }
 
+    /// <summary>
+    /// UAT `BUG-080` — a new trainer named by their CV: the team is told, the
+    /// request still goes to matching, and the referral is tracked from contact
+    /// through linking (by user id, `P-350`) to the application's outcome.
+    /// </summary>
+    [Fact]
+    public async Task A_new_trainer_referred_by_cv_is_tracked_while_the_slot_goes_to_matching()
+    {
+        using var staff = await SignInAsync("cap05-bug080-staff", "موظف الإسناد", RoleCode.Manager);
+        using var centre = await SignInAsync("cap05-bug080-centre", "منسق المركز", RoleCode.CentreCoordinator);
+        const string path = "/api/v1/internal/assignment-requests/";
+        var cv = (await TestDocuments.UploadInternalAsync(centre, "prospective-trainer-cv", "cv.pdf"))
+            .GetProperty("attachmentId").GetString()!;
+
+        var body = GeneralProgramRequest();
+        body["prospectiveTrainers"] = new[]
+        {
+            new { fullName = "خالد الجديد", email = "khaled@example.com", mobile = (string?)null, cvAttachmentId = cv },
+        };
+        var created = await PostAsync(centre, path, body);
+        var requestId = created.GetProperty("requestId").GetString()!;
+        // The slot does not wait for them (owner ruling): matching as usual.
+        Assert.Equal("matching", created.GetProperty("status").GetString());
+        Assert.Equal("not-built", (await GetAsync(staff, $"{path}{requestId}/matching"))
+            .GetProperty("pool").GetProperty("status").GetString());
+
+        // The trainer-management team is told — and nothing goes to the address.
+        await using (var db = _database.CreateContext())
+        {
+            var told = await db.NotificationOccurrences.SingleAsync(o => o.EventCode == "EV-0517");
+            Assert.Equal(NotificationRoutingStatuses.Routed, told.RoutingStatus);
+            Assert.True(told.RecipientCount >= 1);
+            Assert.False(await db.OutboxMessages.AnyAsync(m => m.Payload.Contains("khaled@example.com")));
+        }
+
+        var list = await GetAsync(staff, $"{path}{requestId}/prospective-trainers");
+        var referral = list.EnumerateArray().Single();
+        var referralId = referral.GetProperty("prospectiveId").GetString()!;
+        Assert.Equal("new", referral.GetProperty("status").GetString());
+        Assert.Equal("cv.pdf", referral.GetProperty("cv").GetProperty("fileName").GetString());
+        Assert.EndsWith($"/attachments/{cv}", referral.GetProperty("cv").GetProperty("url").GetString(),
+            StringComparison.Ordinal);
+        // Staff can open the CV.
+        var file = await staff.GetAsync($"/api/v1/attachments/{cv}");
+        Assert.Equal(HttpStatusCode.OK, file.StatusCode);
+
+        // The team contacted them; a second click finds it already done.
+        var contacted = await PostAsync(staff,
+            $"{path}{requestId}/prospective-trainers/{referralId}/status", new { status = "contacted" });
+        Assert.Equal("contacted", contacted.EnumerateArray().Single().GetProperty("status").GetString());
+        var again = await staff.PostAsJsonAsync(
+            $"{path}{requestId}/prospective-trainers/{referralId}/status", new { status = "contacted" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+
+        // They signed in; staff link them by user id.
+        using var person = await SignInAsync("cap05-bug080-person", "خالد الجديد", null);
+        Guid personId;
+        await using (var db = _database.CreateContext())
+        {
+            personId = (await db.Users.SingleAsync(u => u.ExternalIdentityId == "cap05-bug080-person")).UserId;
+        }
+        var unknown = await staff.PostAsJsonAsync(
+            $"{path}{requestId}/prospective-trainers/{referralId}/link", new { userId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        var linked = await PostAsync(staff,
+            $"{path}{requestId}/prospective-trainers/{referralId}/link", new { userId = personId });
+        var linkedRow = linked.EnumerateArray().Single();
+        Assert.Equal("registered", linkedRow.GetProperty("status").GetString());
+        Assert.Equal(personId.ToString(), linkedRow.GetProperty("linkedUserId").GetString());
+
+        // The status follows the application: submitted → applied, approved → accredited.
+        var applicationId = Guid.NewGuid();
+        await using (var db = _database.CreateContext())
+        {
+            db.Applications.Add(new Application
+            {
+                ApplicationId = applicationId,
+                ApplicantUserId = personId,
+                SchemaVersion = FormSchemaVersions.Current,
+                Reference = "EH-2026-80801",
+                Status = ApplicationStatuses.Submitted,
+                Origin = ApplicationOrigins.InternalNomination,
+                CreatedAt = DateTime.UtcNow,
+                SubmittedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
+        var applied = (await GetAsync(staff, $"{path}{requestId}/prospective-trainers")).EnumerateArray().Single();
+        Assert.Equal("applied", applied.GetProperty("status").GetString());
+        Assert.Equal("EH-2026-80801", applied.GetProperty("applicationReference").GetString());
+        await using (var db = _database.CreateContext())
+        {
+            await db.Applications.Where(a => a.ApplicationId == applicationId)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, ApplicationStatuses.Approved));
+        }
+        var accredited = (await GetAsync(staff, $"{path}{requestId}/prospective-trainers")).EnumerateArray().Single();
+        Assert.Equal("accredited", accredited.GetProperty("status").GetString());
+        await using (var db = _database.CreateContext())
+        {
+            var row = await db.ProspectiveTrainers.SingleAsync();
+            Assert.Equal(ProspectiveTrainerStatuses.Accredited, row.Status);
+            Assert.Equal(applicationId, row.ApplicationId);
+        }
+
+        // An accredited referral cannot be dropped.
+        var drop = await staff.PostAsJsonAsync(
+            $"{path}{requestId}/prospective-trainers/{referralId}/status", new { status = "dropped" });
+        Assert.Equal(HttpStatusCode.Conflict, drop.StatusCode);
+    }
+
+    /// <summary>UAT `BUG-080` — what a referral must carry; a refusal creates nothing.</summary>
+    [Fact]
+    public async Task A_referral_needs_a_name_a_contact_and_the_requesters_own_cv()
+    {
+        using var centre = await SignInAsync("cap05-bug080-centre2", "منسق المركز", RoleCode.CentreCoordinator);
+        using var other = await SignInAsync("cap05-bug080-other", "منسق آخر", RoleCode.CentreCoordinator);
+        const string path = "/api/v1/internal/assignment-requests/";
+        var cv = (await TestDocuments.UploadInternalAsync(centre, "prospective-trainer-cv", "cv.pdf"))
+            .GetProperty("attachmentId").GetString()!;
+        var othersCv = (await TestDocuments.UploadInternalAsync(other, "prospective-trainer-cv", "cv2.pdf"))
+            .GetProperty("attachmentId").GetString()!;
+
+        async Task<string> RefusedAsync(params object[] referrals)
+        {
+            var body = GeneralProgramRequest();
+            body["prospectiveTrainers"] = referrals;
+            var response = await centre.PostAsJsonAsync(path, body);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("prospectiveTrainers",
+                problem.GetProperty("fields").EnumerateArray().Single().GetString());
+            return problem.GetProperty("detail").GetString()!;
+        }
+
+        Assert.Equal("required-field-missing",
+            await RefusedAsync(new { fullName = "بلا تواصل", cvAttachmentId = cv }));
+        Assert.Equal("required-field-missing",
+            await RefusedAsync(new { fullName = "بلا سيرة", mobile = "0500000000" }));
+        Assert.Equal("invalid-field-value",
+            await RefusedAsync(new { fullName = "سيرة غيره", mobile = "0500000000", cvAttachmentId = othersCv }));
+        Assert.Equal("duplicate-prospective", await RefusedAsync(
+            new { fullName = "أ", email = "a@example.com", cvAttachmentId = cv },
+            new { fullName = "ب", email = "A@example.com", cvAttachmentId = cv }));
+
+        await using var db = _database.CreateContext();
+        Assert.False(await db.AssignmentRequests.AnyAsync());
+        Assert.False(await db.ProspectiveTrainers.AnyAsync());
+    }
+
     private async Task<string> TrainerNameAsync(string trainerId)
     {
         await using var db = _database.CreateContext();

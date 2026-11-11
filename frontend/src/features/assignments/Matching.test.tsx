@@ -13,6 +13,7 @@ import { createMockAssignmentProvider } from './mockAssignmentProvider';
 import type { MockAssignmentProviderOptions } from './mockAssignmentProvider';
 import { getAssignmentsContent } from './assignments.content';
 import { moveItem } from './rankOrder';
+import type { ProspectiveTrainerDto } from './prospectiveTrainer.types';
 import {
   CANDIDATES_PER_SLOT,
   candidatesGoingForward,
@@ -293,6 +294,67 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     // Nothing was sent: the pool still goes out by hand, the normal way.
     expect(sent).toHaveLength(0);
     expect(copy.requestedNominees.tag).toBe('اختيار الجهة الطالبة');
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('UAT BUG-080: staff see the new trainers named by CV, contact them, link them and start their nomination', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    let rows: readonly ProspectiveTrainerDto[] = [
+      {
+        prospectiveId: 'pt-1',
+        fullName: 'خالد الجديد',
+        email: 'khaled@example.com',
+        mobile: null,
+        cv: { fileName: 'cv.pdf', url: '/v1/attachments/att-cv-001' },
+        status: 'new',
+        linkedUserId: null,
+        linkedUserName: null,
+        applicationId: null,
+        applicationReference: null,
+        applicationStatus: null,
+        createdAt: '2026-11-11T09:00:00Z',
+      },
+    ];
+    const linked: string[] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      listProspectiveTrainers: () => Promise.resolve({ ok: true, value: rows }),
+      setProspectiveStatus: (_requestId, _id, status) => {
+        rows = rows.map((row) => ({ ...row, status }));
+        return Promise.resolve({ ok: true, value: rows });
+      },
+      linkProspectiveTrainer: (_requestId, _id, userId) => {
+        linked.push(userId);
+        rows = rows.map((row) => ({
+          ...row,
+          status: 'registered' as const,
+          linkedUserId: userId,
+          linkedUserName: 'خالد الجديد',
+        }));
+        return Promise.resolve({ ok: true, value: rows });
+      },
+    });
+    seedExpertHubSession(['internal']);
+    const { user } = renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    const heading = await screen.findByRole('heading', { name: copy.prospective.heading });
+    const panel = heading.closest('section') as HTMLElement;
+
+    // The CV opens from the API's attachment route.
+    const cv = within(panel).getByRole('link', { name: copy.prospective.cvLink('cv.pdf') });
+    expect(cv.getAttribute('href')).toMatch(/\/v1\/attachments\/att-cv-001$/);
+    expect(within(panel).getByText(copy.prospective.statuses.new)).toBeInTheDocument();
+
+    await user.click(within(panel).getByRole('button', { name: copy.prospective.markContacted }));
+    expect(await within(panel).findByText(copy.prospective.statuses.contacted)).toBeInTheDocument();
+
+    await user.type(
+      within(panel).getByRole('textbox', { name: new RegExp(copy.prospective.userIdLabel) }),
+      'usr-777'
+    );
+    await user.click(within(panel).getByRole('button', { name: copy.prospective.link }));
+    expect(linked).toEqual(['usr-777']);
+    const nominate = await within(panel).findByRole('link', { name: copy.prospective.nominate });
+    expect(nominate.getAttribute('href')).toMatch(/internal\/nominations\/usr-777$/);
     await expectNoA11yViolations(document.body);
   });
 

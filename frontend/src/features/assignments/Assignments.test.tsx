@@ -526,6 +526,52 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
     ).not.toBeInTheDocument();
   });
 
+  /* ── UAT BUG-080 — «إرفاق السيرة الذاتية لمدرب جديد» ──────────────────── */
+
+  it('UAT BUG-080: a new trainer is named by their CV — stored first, sent with the request', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    const sent: CreateCentreRequestInput[] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      createRequest: (input) => {
+        sent.push(input);
+        return provider.createRequest(input);
+      },
+    });
+    const { user } = await renderForm();
+    await fillGeneralProgram(user);
+
+    await user.click(screen.getByRole('button', { name: form.prospective.add }));
+    const card = screen.getByRole('group', { name: form.prospective.card(1) });
+    await user.type(
+      within(card).getByRole('textbox', {
+        name: new RegExp(escapeRegex(form.prospective.fullName)),
+      }),
+      'خالد الجديد'
+    );
+
+    // Incomplete (no contact, no CV): refused on the page, nothing sent.
+    await user.click(screen.getByRole('button', { name: form.submit }));
+    expect(
+      await screen.findByRole('link', { name: form.errors['prospective-incomplete'] })
+    ).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+
+    await user.type(
+      within(card).getByRole('textbox', { name: new RegExp(escapeRegex(form.prospective.mobile)) }),
+      '0500000000'
+    );
+    const inputs = document.querySelectorAll<HTMLInputElement>('input[type="file"]');
+    await user.upload(inputs[inputs.length - 1], pdf('cv.pdf'));
+    await user.click(screen.getByRole('button', { name: form.submit }));
+    expect(await screen.findByText(form.successTitle)).toBeInTheDocument();
+
+    expect(sent).toHaveLength(1);
+    const [referral] = sent[0].prospectiveTrainers ?? [];
+    expect(referral).toMatchObject({ fullName: 'خالد الجديد', mobile: '0500000000' });
+    expect(referral.cvAttachmentId).toMatch(/^att-cv-/);
+  }, 30000);
+
   it('J-16: the brochure is stored first, and the request carries the id the upload returned', async () => {
     const provider = createMockAssignmentProvider({ latencyMs: 0 });
     const uploaded: string[] = [];

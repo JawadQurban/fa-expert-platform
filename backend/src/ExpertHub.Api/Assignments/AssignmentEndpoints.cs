@@ -145,6 +145,9 @@ internal sealed record CreateRequestInputWire(
     // (`FastPlanSelection`), and the trainer is later assigned to it (B-07).
     string? FastPlanId = null,
     string? FastProgramId = null,
+    // UAT `BUG-080` — new, not yet accredited trainers named by their CV.
+    // Stored in `PROSPECTIVE_TRAINER`, not in the form values.
+    IReadOnlyList<ProspectiveTrainerInputWire>? ProspectiveTrainers = null,
     // UAT `BUG-079` — «وصف الطلب»: on «برنامج تدريبي خاص» / «ورشة عمل» a
     // written description is enough in place of the brochure. Stored with the
     // rest of the form in `FORM_VALUES` (JSON), so no column is needed.
@@ -208,6 +211,7 @@ public static class AssignmentEndpoints
             CreateRequestInputWire input,
             HttpContext http,
             ExpertHubDbContext db,
+            NotificationDispatcher dispatcher,
             FastTrainingApi fast,
             ExpertHub.Infrastructure.Documents.IDocumentStore documents,
             ExpertHub.Infrastructure.Documents.IUploadScanner scanner,
@@ -357,12 +361,21 @@ public static class AssignmentEndpoints
                     detail: "nominees-exceed-headcount",
                     extensions: new Dictionary<string, object?> { ["fields"] = SpecificNomineeField });
             }
+            // UAT `BUG-080` — the referrals, checked before anything is created.
+            var (referrals, referralProblem) = await ProspectiveTrainers.ValidateAsync(
+                db, input.ProspectiveTrainers, actor.UserId, ct);
+            if (referralProblem is not null)
+            {
+                return referralProblem;
+            }
             // UAT `BUG-081` — the centre's choice is read back in J-17 from the
             // form values, so it is stored as ONE list whichever shape it came in.
+            // The referrals live in their own table, not twice.
             input = input with
             {
                 SpecificNominees = [.. namedTrainerIds.Select(id => id.ToString())],
                 SpecificNominee = null,
+                ProspectiveTrainers = null,
             };
             var now = DateTime.UtcNow;
             var request = new AssignmentRequest
@@ -440,6 +453,10 @@ public static class AssignmentEndpoints
                 }
             }
 
+            // UAT `BUG-080` — the slot does not wait for them: the request still
+            // goes to matching; the referrals are tracked alongside it.
+            await ProspectiveTrainers.AddAsync(db, dispatcher, request, referrals, now, ct);
+
             await db.SaveChangesAsync(ct);
             return Results.Ok(await SummaryAsync(db, request, ct));
         })
@@ -448,6 +465,9 @@ public static class AssignmentEndpoints
 
         // RUN-030 / BUG-004 — FAST programme → plan → pulled fields.
         FastPlanSelection.MapFastPlanLookups(requests);
+
+        // UAT `BUG-080` — the new trainers named by their CV, tracked by the team.
+        ProspectiveTrainers.MapProspectiveTrainerEndpoints(requests);
 
         // «اسم المركز» — the approved operational centres (Assignment Matrix).
         // Not `/internal/centres`: that list is access scope, and empty (`P-276`).

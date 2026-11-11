@@ -15046,6 +15046,16 @@ namespace ExpertHub.Infrastructure.Migrations
                         },
                         new
                         {
+                            EventCode = "EV-0517",
+                            CapabilityCode = "CAP-05",
+                            JourneyAudienceAr = "فريق إدارة المدربين.",
+                            JourneyAudienceEn = "The trainer-management team.",
+                            NameAr = "ترشيح مدرب جديد بسيرة ذاتية",
+                            NameEn = "New trainer referred with a CV",
+                            Source = "Owner CR 2026-11-11 (UAT BUG-080, J-16)"
+                        },
+                        new
+                        {
                             EventCode = "EV-0801",
                             CapabilityCode = "CAP-08",
                             JourneyAudienceAr = "المستخدم المعني.",
@@ -15528,6 +15538,14 @@ namespace ExpertHub.Infrastructure.Migrations
                         },
                         new
                         {
+                            RowId = new Guid("9a1e5c37-4b2d-5f80-8c6e-2d7f9b3a1e54"),
+                            Audience = "[\"staff\", \"manager\"]",
+                            EventCode = "EV-0517",
+                            IsActive = true,
+                            TemplateId = new Guid("3f6b2d8e-91c4-5a7e-b0d2-6e4a8c1f5b93")
+                        },
+                        new
+                        {
                             RowId = new Guid("50648be2-cdb2-558d-b0f5-73f675258af9"),
                             Audience = "[\"record_subject\"]",
                             EventCode = "EV-0801",
@@ -15664,6 +15682,19 @@ namespace ExpertHub.Infrastructure.Migrations
                     b.ToTable("NOTIFICATION_TEMPLATE", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            TemplateId = new Guid("3f6b2d8e-91c4-5a7e-b0d2-6e4a8c1f5b93"),
+                            BodyAr = "أرفقت الجهة الطالبة السيرة الذاتية لمدرب جديد ({{trainerName}}) مع طلب الإسناد {{referenceNumber}}. يرجى التواصل معه لتسجيله في المنصة واستكمال إجراءات الاعتماد.",
+                            BodyEn = "The requesting party attached the CV of a new trainer ({{trainerName}}) to assignment request {{referenceNumber}}. Please contact them to register on the platform and complete accreditation.",
+                            Code = "E-079",
+                            Placeholders = "[\"trainerName\", \"referenceNumber\"]",
+                            Status = "approved",
+                            SubjectAr = "ترشيح مدرب جديد مع طلب الإسناد {{referenceNumber}}",
+                            SubjectEn = "New trainer referred on assignment request {{referenceNumber}}",
+                            UpdatedAt = new DateTime(2026, 10, 22, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Version = 1
+                        },
                         new
                         {
                             TemplateId = new Guid("7d2c9a41-5e0b-5f3a-9c1e-3b8f6a2d4e78"),
@@ -17360,6 +17391,88 @@ namespace ExpertHub.Infrastructure.Migrations
                     b.HasIndex("TrainerId", "FieldCode", "Status");
 
                     b.ToTable("PROFILE_CHANGE_REQUEST", (string)null);
+                });
+
+            modelBuilder.Entity("ExpertHub.Core.Domain.ProspectiveTrainer", b =>
+                {
+                    b.Property<Guid>("ProspectiveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("prospective_id");
+
+                    b.Property<Guid?>("ApplicationId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("application_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CvAttachmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cv_attachment_id");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("full_name");
+
+                    b.Property<Guid?>("LinkedUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("linked_user_id");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("mobile");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ProspectiveId");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("CvAttachmentId");
+
+                    b.HasIndex("LinkedUserId");
+
+                    b.HasIndex("RequestId", "Email")
+                        .IsUnique()
+                        .HasFilter("[email] IS NOT NULL");
+
+                    b.HasIndex("RequestId", "LinkedUserId")
+                        .IsUnique()
+                        .HasFilter("[linked_user_id] IS NOT NULL");
+
+                    b.HasIndex("RequestId", "Mobile")
+                        .IsUnique()
+                        .HasFilter("[mobile] IS NOT NULL");
+
+                    b.ToTable("PROSPECTIVE_TRAINER", (string)null);
                 });
 
             modelBuilder.Entity("ExpertHub.Core.Domain.RatingSourceRecord", b =>
@@ -20332,6 +20445,37 @@ namespace ExpertHub.Infrastructure.Migrations
                     b.HasOne("ExpertHub.Core.Domain.TrainerProfile", null)
                         .WithMany()
                         .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpertHub.Core.Domain.ProspectiveTrainer", b =>
+                {
+                    b.HasOne("ExpertHub.Core.Domain.Application", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ExpertHub.Core.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExpertHub.Core.Domain.Attachment", null)
+                        .WithMany()
+                        .HasForeignKey("CvAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExpertHub.Core.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("LinkedUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ExpertHub.Core.Domain.AssignmentRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

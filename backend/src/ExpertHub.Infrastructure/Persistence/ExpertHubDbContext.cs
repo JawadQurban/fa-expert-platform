@@ -87,6 +87,9 @@ public sealed class ExpertHubDbContext : DbContext
 
     public DbSet<MatchExclusion> MatchExclusions => Set<MatchExclusion>();
 
+    /// <summary>UAT `BUG-080` — new trainers named on a request by their CV.</summary>
+    public DbSet<ProspectiveTrainer> ProspectiveTrainers => Set<ProspectiveTrainer>();
+
     public DbSet<CandidatePool> CandidatePools => Set<CandidatePool>();
 
     public DbSet<PoolMember> PoolMembers => Set<PoolMember>();

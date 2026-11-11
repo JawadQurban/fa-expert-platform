@@ -24,6 +24,7 @@ import {
 } from './matching.types';
 import { SlotTrackingPanel } from '../engagements/components/SlotTrackingPanel';
 import { RequestDetailsPanel } from './RequestDetailsPanel';
+import { ProspectiveTrainersPanel } from './ProspectiveTrainersPanel';
 import { RankAnnouncer, RankMoveControls } from './RankMoveControls';
 import { RANK_ROW_ATTRIBUTE, useRankOrder } from './rankOrder';
 import { getAssignmentService } from './assignmentService';
@@ -641,6 +642,15 @@ export default function AssignmentMatchingPage() {
       )}
 
       <RequestDetailsPanel request={request} content={content} locale={locale} />
+
+      {/* UAT `BUG-080` — new trainers named by their CV; the slot does not wait. */}
+      {requestId != null && (
+        <ProspectiveTrainersPanel
+          requestId={requestId}
+          content={content}
+          canTrack={viewer.canMatch}
+        />
+      )}
 
       {/* ── F1–F3: building the pool ─────────────────────────────────── */}
       {pool.status === 'not-built' &&
