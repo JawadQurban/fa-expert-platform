@@ -11,6 +11,46 @@ The history before this repository existed is in
 
 ## [Unreleased]
 
+### Fixed — UAT round 1 (`fix/uat-round-1`)
+
+The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
+
+- **Join request (J-01).** «التخصص العام» is a searchable list with «أخرى»
+  (BUG-060); the workbook footnote no longer appears inside a list, and the
+  universities' «أخرى» asks for the name (BUG-062); the qualification date picker
+  no longer shows its year list over the calendar and opens on the right year
+  (BUG-063); an uploaded file can be opened right away and from a reopened draft
+  (BUG-064); each qualification keeps its own certificate after a draft is
+  reopened (BUG-065); attachments are PDF only (BUG-066); every long list is
+  searchable (BUG-067); a dropdown's options stay under their field, as wide as
+  it, and long names wrap (BUG-068); «الفترات المفضلة» is multi-choice with
+  «جميع الفترات المذكورة» (BUG-069). Schema `dm-gap-01.2026-11-10`, migration
+  M60, `P-400`.
+- **Trainer home.** One card per service delivered for the Academy, each with its
+  count (BUG-057); «أكمل بيانات ملفك» is asked only when the data is really owed,
+  once per session, and leads to the prefilled application (BUG-072, `P-399`).
+- **Assignments (J-16/J-17/J-19).** «تفاصيل الاتفاقية» replaces «السعر» (BUG-073);
+  a previous nomination on this request shows beside the name as «سبق ترشيحه —
+  رفض العرض» or «— انتهاء المدة دون رد» (BUG-074); «مركز التدريب الرقمي» added
+  (BUG-075, migration `AddDigitalTrainingCentre`); dates are Gregorian (BUG-077,
+  `P-401`); «مجال التخصص» is searchable (BUG-078); a private programme or
+  workshop takes a prospectus or a written description, and the trainer sees the
+  description in the offer (BUG-079).
+- **DatePicker.** In right-to-left, «الشهر التالي» goes forward again.
+
+### Changed — UAT round 1 change requests
+
+- **A centre-named trainer is reviewed and offered through the normal pool**
+  (BUG-081, `P-398`).
+- **A new trainer can be named by CV** and is tracked from referral to
+  accreditation while the slot carries on through matching (BUG-080, `P-397`,
+  migration `AddProspectiveTrainers`).
+
+### Not fixed
+
+- **BUG-076** — filtering programmes by centre: FAST's programme list carries no
+  centre. Waiting on the FAST team / business owner.
+
 ### Added
 
 - **The email matrix from Notion is live (`P-372`).** All 71 emails in the
