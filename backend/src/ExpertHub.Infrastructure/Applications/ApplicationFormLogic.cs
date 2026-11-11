@@ -45,7 +45,13 @@ public sealed record FieldValidation(
 
 /// <summary>One option. The labels travel too, so a reader can show the name
 /// a stored code stands for (BUG-004/BUG-005).</summary>
-public sealed record FieldOption(string Value, string? LabelAr = null, string? LabelEn = null);
+/// <param name="Value">The stored code.</param>
+/// <param name="LabelAr">The Arabic label.</param>
+/// <param name="LabelEn">The English label.</param>
+/// <param name="Exclusive">A multi-select option that stands for every other one
+/// («جميع الفترات المذكورة», BUG-069): it is never one of several.</param>
+public sealed record FieldOption(
+    string Value, string? LabelAr = null, string? LabelEn = null, bool? Exclusive = null);
 
 /// <summary>One entry of a repeatable section, as submitted —
 /// `ApplicationEntryDto`. A missing id is filled the way the form fills it.</summary>
@@ -459,6 +465,110 @@ public static partial class ApplicationFormLogic
         return missing;
     }
 
+    /// <summary>
+    /// BUG-066 — whether a stored file's extension is one its rule accepts
+    /// now. The upload already refused anything else; this is for a file that
+    /// was accepted under an earlier rule (a DOC/DOCX before PDF-only).
+    /// </summary>
+    public static bool IsFormatAccepted(IReadOnlyCollection<string> acceptedFormats, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(acceptedFormats);
+        ArgumentNullException.ThrowIfNull(fileName);
+        var extension = Path.GetExtension(fileName).TrimStart('.');
+        return acceptedFormats.Any(format =>
+            string.Equals(format.TrimStart('.'), extension, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The upload slot a stored file sits in, keyed as
+    /// <see cref="MissingAttachmentRules"/> keys it: the rule code, or
+    /// <c>ruleCode::entryId</c> for a per-entry rule. A per-entry file with no
+    /// entry is historical and belongs to the first entry (`P-394`).
+    /// </summary>
+    public static string AttachmentSlotKey(
+        string ruleCode,
+        string? entryId,
+        string? perEntryOf,
+        IReadOnlyDictionary<string, IReadOnlyList<FormEntry>> normalizedEntries)
+    {
+        ArgumentNullException.ThrowIfNull(normalizedEntries);
+        if (perEntryOf is null)
+        {
+            return ruleCode;
+        }
+        var owner = entryId
+            ?? (normalizedEntries.GetValueOrDefault(perEntryOf) is { Count: > 0 } sectionEntries
+                ? sectionEntries[0].EntryId
+                : null);
+        return owner is null ? ruleCode : $"{ruleCode}{EntryKeySeparator}{owner}";
+    }
+
+    /// <summary>
+    /// An answer stored while <paramref name="field"/> had another shape, made
+    /// to fit the field as it is now — or <c>null</c> when it cannot. Today one
+    /// case: a single-choice answer to a field that became a multi-select
+    /// (`preferredPeriods`, BUG-069). It becomes a one-element list when the
+    /// code is still one of the field's options («morning»), and nothing when
+    /// it is not («weekend»). Any other answer is returned unchanged. The form's
+    /// `multiSelectValue` reads the same way.
+    /// </summary>
+    public static JsonElement? ConformToField(FieldDefinition field, JsonElement value)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        if (field.Type != "multi-select" || value.ValueKind is not JsonValueKind.String)
+        {
+            return value;
+        }
+        var code = value.GetString();
+        return field.Options?.Any(option => option.Value == code) == true
+            ? JsonSerializer.SerializeToElement(new[] { code }, WireJson)
+            : null;
+    }
+
+    /// <summary>
+    /// BUG-060 — a typed answer to a field that became a list with «أخرى»
+    /// («التخصص العام»: free text until <c>dm-gap-01.2026-11-10</c>), as the
+    /// answers the list holds. A text equal to an option's Arabic or English
+    /// name (trimmed) becomes that option; any other text becomes «أخرى» with
+    /// the text kept in the field that names it, so nothing typed is lost.
+    /// </summary>
+    /// <returns>The answers to write (field code → value), or <c>null</c> when
+    /// the value is not such a text (empty, already an option, no «أخرى»).</returns>
+    public static IReadOnlyDictionary<string, JsonElement>? ConformTextToSelect(
+        FieldDefinition field, IReadOnlyList<FieldDefinition> fields, JsonElement value)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(fields);
+        if (field.Type != "select" || field.Options is not { Count: > 0 } options
+            || value.ValueKind is not JsonValueKind.String)
+        {
+            return null;
+        }
+        var text = value.GetString()!.Trim();
+        if (text.Length == 0 || options.Any(o => o.Value == text))
+        {
+            return null;
+        }
+        var named = options.FirstOrDefault(o => o.LabelAr?.Trim() == text || o.LabelEn?.Trim() == text);
+        if (named is not null)
+        {
+            return new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+            {
+                [field.Id] = JsonSerializer.SerializeToElement(named.Value, WireJson),
+            };
+        }
+        var naming = fields.FirstOrDefault(f => f.DependsOn?.FieldId == field.Id && IsOtherNaming(f, fields));
+        if (naming?.DependsOn?.EqualsValue is not { ValueKind: JsonValueKind.String } otherCode)
+        {
+            return null;
+        }
+        return new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        {
+            [field.Id] = otherCode.Clone(),
+            [naming.Id] = JsonSerializer.SerializeToElement(text, WireJson),
+        };
+    }
+
     private static bool IsEmpty(FieldDefinition field, JsonElement value) =>
         field.Type switch
         {
@@ -498,10 +608,15 @@ public static partial class ApplicationFormLogic
         {
             // A static option — or, for a list fetched at runtime, a
             // well-formed snapshot of one (BUG-004).
-            return value.EnumerateArray().All(item =>
+            var known = value.EnumerateArray().All(item =>
                 item.ValueKind is JsonValueKind.String
                 && (field.Options.Any(option => option.Value == item.GetString())
                     || (field.OptionsSource is not null && Matches(item.GetString()!, RuntimeChoicePattern))));
+            // BUG-069 — «جميع الفترات المذكورة» is the whole answer, never one of several.
+            var exclusiveAmongOthers = value.GetArrayLength() > 1
+                && value.EnumerateArray().Any(item => field.Options.Any(option =>
+                    option.Exclusive == true && option.Value == item.GetString()));
+            return known && !exclusiveAmongOthers;
         }
         if (field.Type is "date")
         {

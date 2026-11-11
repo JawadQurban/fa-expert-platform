@@ -253,6 +253,11 @@ export interface NewApplicationContent {
   readonly validation: ValidationMessages & {
     readonly summaryTitle: string;
     readonly missingAttachment: (label: string) => string;
+    /**
+     * BUG-066 — a stored file in a format the form no longer accepts (a DOC or
+     * DOCX saved before the join request became PDF-only): replace it.
+     */
+    readonly replaceAttachment: (label: string, fileName: string, formats: string) => string;
   };
 }
 
@@ -477,6 +482,8 @@ const ar: NewApplicationContent = {
     fileCount: (max) => `الحد الأقصى لعدد الملفات هو ${max}.`,
     summaryTitle: 'أكمل العناصر التالية للمتابعة:',
     missingAttachment: (label) => `المرفق «${label}» مطلوب.`,
+    replaceAttachment: (label, fileName, formats) =>
+      `الملف «${fileName}» في «${label}» بصيغة لم تعد مقبولة. احذفه وارفع بدلًا منه ملفًا بصيغة ${formats}.`,
   },
 };
 
@@ -703,6 +710,8 @@ const en: NewApplicationContent = {
     fileCount: (max) => `The maximum number of files is ${max}.`,
     summaryTitle: 'Complete the following to continue:',
     missingAttachment: (label) => `The attachment “${label}” is required.`,
+    replaceAttachment: (label, fileName, formats) =>
+      `The file “${fileName}” in “${label}” is in a format no longer accepted. Remove it and upload a ${formats} file instead.`,
   },
 };
 

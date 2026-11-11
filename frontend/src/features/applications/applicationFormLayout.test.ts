@@ -83,6 +83,8 @@ describe('isSearchableSelect — BUG-067', () => {
     // المهنية، الجامعات، وغيرها»).
     expect(searchable).toEqual([
       'domain',
+      // BUG-060 — «التخصص العام» is the specialization list since 2026-11-10.
+      'generalSpecialization',
       'specializationDetail',
       'universityName',
       'certificateName',

@@ -29,6 +29,8 @@ import {
   entryFieldKey,
   entryTitle,
   fieldLabel,
+  formatsLabel,
+  isAttachmentAccepted,
   isRuleRequired,
   normalizeEntries,
   orderedSections,
@@ -380,13 +382,25 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
             attachment.ruleId,
             attachmentEntryId(schemaResult.value, attachment, normalized)
           );
-          return {
-            ...map,
-            [key]: [
-              ...(map[key] ?? []),
-              { id: attachment.id, name: attachment.fileName, status: 'success' as const },
-            ],
-          };
+          // BUG-066 — a file the rule no longer accepts says so on the file
+          // itself, so the applicant sees which one to replace.
+          const rule = schemaResult.value.attachments.find(
+            (candidate) => candidate.id === attachment.ruleId
+          );
+          const file: UploadedFile =
+            rule == null || isAttachmentAccepted(schemaResult.value, attachment)
+              ? { id: attachment.id, name: attachment.fileName, status: 'success' }
+              : {
+                  id: attachment.id,
+                  name: attachment.fileName,
+                  status: 'error',
+                  errorMessage: content.validation.replaceAttachment(
+                    ruleLabel(rule, locale),
+                    attachment.fileName,
+                    formatsLabel(rule, locale)
+                  ),
+                };
+          return { ...map, [key]: [...(map[key] ?? []), file] };
         }, {})
       );
       setResumed(wasResumed);
@@ -959,13 +973,11 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
           }
         }
         for (const rule of rules) {
-          if (
-            isRuleRequired(rule, services) &&
-            entryAttachments(attachments, rule.id, entry.entryId, index).length === 0
-          ) {
+          const gap = attachmentGap(rule, entry.entryId, index);
+          if (gap != null) {
             items.push({
               targetId: `eh-field-attachment-${attachmentKey(rule.id, entry.entryId)}`,
-              message: `${title} — ${messages.missingAttachment(ruleLabel(rule, locale))}`,
+              message: `${title} — ${gap}`,
             });
           }
         }
@@ -1006,20 +1018,42 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
     }
   };
 
-  /** The application-level uploads a step holds that are required and empty. */
+  /**
+   * What an upload slot still needs, or `null`: a file in a format the rule no
+   * longer accepts is to be replaced (BUG-066 — a DOC/DOCX saved before the
+   * join request became PDF-only), and a required slot with no file is to be
+   * filled. Only an accepted file counts as the slot's file.
+   */
+  const attachmentGap = (
+    rule: ApplicationAttachmentRule,
+    entryId?: string,
+    entryIndex = 0
+  ): string | null => {
+    const inSlot =
+      entryId == null
+        ? attachments.filter((attachment) => attachment.ruleId === rule.id)
+        : entryAttachments(attachments, rule.id, entryId, entryIndex);
+    const wrong = inSlot.find((attachment) => !isAttachmentAccepted(schema, attachment));
+    if (wrong != null) {
+      return content.validation.replaceAttachment(
+        ruleLabel(rule, locale),
+        wrong.fileName,
+        formatsLabel(rule, locale)
+      );
+    }
+    return isRuleRequired(rule, services) && inSlot.length === 0
+      ? messages.missingAttachment(ruleLabel(rule, locale))
+      : null;
+  };
+
+  /** The application-level uploads a step holds that still need a file. */
   const missingRuleItems = (
     rules: readonly ApplicationAttachmentRule[]
   ): readonly ErrorSummaryItem[] =>
-    rules
-      .filter(
-        (rule) =>
-          isRuleRequired(rule, services) &&
-          !attachments.some((attachment) => attachment.ruleId === rule.id)
-      )
-      .map((rule) => ({
-        targetId: `eh-field-attachment-${rule.id}`,
-        message: messages.missingAttachment(ruleLabel(rule, locale)),
-      }));
+    rules.flatMap((rule) => {
+      const gap = attachmentGap(rule);
+      return gap == null ? [] : [{ targetId: `eh-field-attachment-${rule.id}`, message: gap }];
+    });
 
   const validateSectionStep = (step: SectionStepPlan): boolean => {
     const errors: Record<string, string> = {};
@@ -1043,16 +1077,7 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
   };
 
   const validateAttachmentsStep = (): boolean => {
-    const items: ErrorSummaryItem[] = plan.unhousedRules
-      .filter(
-        (rule) =>
-          isRuleRequired(rule, services) &&
-          !attachments.some((attachment) => attachment.ruleId === rule.id)
-      )
-      .map((rule) => ({
-        targetId: `eh-field-attachment-${rule.id}`,
-        message: messages.missingAttachment(ruleLabel(rule, locale)),
-      }));
+    const items: ErrorSummaryItem[] = [...missingRuleItems(plan.unhousedRules)];
     setSummaryItems(items);
     if (items.length > 0) {
       focusFieldTarget(items[0].targetId);

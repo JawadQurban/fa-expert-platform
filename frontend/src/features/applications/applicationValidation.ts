@@ -371,6 +371,61 @@ export function entryAttachments(
 }
 
 /**
+ * BUG-066 — whether a **stored** file is in a format its rule accepts NOW.
+ * A draft keeps the files it was given, so a DOC/DOCX uploaded before the
+ * join request became PDF-only is still on it: it no longer counts as the
+ * rule's file, and the applicant is asked to replace it. A file whose rule
+ * the schema does not know is left alone.
+ */
+export function isAttachmentAccepted(
+  schema: ApplicationFormSchemaDto,
+  attachment: Pick<DraftAttachmentDto, 'ruleId' | 'fileName'>
+): boolean {
+  const rule = schema.attachments.find((candidate) => candidate.id === attachment.ruleId);
+  const extension = attachment.fileName.split('.').pop()?.toLowerCase() ?? '';
+  return rule == null || rule.acceptedFormats.includes(extension);
+}
+
+/** The stored files that still count — every one in a format its rule accepts. */
+export function acceptedAttachments(
+  schema: ApplicationFormSchemaDto,
+  attachments: readonly DraftAttachmentDto[]
+): readonly DraftAttachmentDto[] {
+  return attachments.filter((attachment) => isAttachmentAccepted(schema, attachment));
+}
+
+/**
+ * BUG-066 — every stored file in a format its rule no longer accepts, keyed
+ * by the slot it sits in: the rule id, or `ruleId::entryId` for a per-entry
+ * rule (the same keys as `missingAttachmentRuleIds`). Optional rules
+ * included: a DOC/DOCX is refused whether or not the slot is mandatory.
+ */
+export function wrongFormatAttachments(
+  schema: ApplicationFormSchemaDto,
+  attachments: readonly DraftAttachmentDto[],
+  entries: Readonly<Record<string, readonly ApplicationEntryDto[]>>
+): Readonly<Record<string, DraftAttachmentDto>> {
+  const byKey: Record<string, DraftAttachmentDto> = {};
+  for (const attachment of attachments) {
+    if (isAttachmentAccepted(schema, attachment)) {
+      continue;
+    }
+    const entryId = attachmentEntryId(schema, attachment, entries);
+    const key =
+      entryId == null ? attachment.ruleId : entryAttachmentKey(attachment.ruleId, entryId);
+    byKey[key] ??= attachment;
+  }
+  return byKey;
+}
+
+/** A rule's accepted formats as the applicant reads them: «PDF». */
+export function formatsLabel(rule: ApplicationAttachmentRule, locale: Locale): string {
+  return rule.acceptedFormats
+    .map((format) => format.toUpperCase())
+    .join(locale === 'ar' ? '، ' : ', ');
+}
+
+/**
  * Which entry a **stored** attachment belongs to — `undefined` for an
  * application-level file. A per-entry rule's row with no `entryId` is
  * historical and belongs to the first entry, matching `entryAttachments`, so
@@ -476,6 +531,11 @@ export function validateFieldValue(
     const allowed = (item: string) =>
       known.has(item) || (field.optionsSource != null && isRuntimeChoice(item));
     if (known.size > 0 && !value.every(allowed)) {
+      return messages.invalidValue;
+    }
+    // BUG-069 — «جميع الفترات المذكورة» is the whole answer, never one of several.
+    const exclusive = (field.options ?? []).filter((option) => option.exclusive === true);
+    if (value.length > 1 && exclusive.some((option) => value.includes(option.value))) {
       return messages.invalidValue;
     }
     return null;
@@ -599,6 +659,8 @@ export function validateCompleteness(
   const fieldErrors: Record<string, string> = {};
   const entries = normalizeEntries(schema, draft);
   const missingAttachmentRuleIds: string[] = [];
+  // BUG-066 — a file in a format the rule no longer accepts is not the rule's file.
+  const stored = acceptedAttachments(schema, draft.attachments);
 
   for (const section of orderedSections(schema)) {
     // A repeatable section is validated entry by entry: each entry carries its
@@ -626,7 +688,7 @@ export function validateCompleteness(
         for (const rule of entryAttachmentRules(schema, section.id, draft.services)) {
           if (
             isRuleRequired(rule, draft.services) &&
-            entryAttachments(draft.attachments, rule.id, entry.entryId, index).length === 0
+            entryAttachments(stored, rule.id, entry.entryId, index).length === 0
           ) {
             missingAttachmentRuleIds.push(entryAttachmentKey(rule.id, entry.entryId));
           }
@@ -654,14 +716,65 @@ export function validateCompleteness(
       .filter(
         (rule) =>
           isRuleRequired(rule, draft.services) &&
-          !draft.attachments.some((attachment) => attachment.ruleId === rule.id)
+          !stored.some((attachment) => attachment.ruleId === rule.id)
       )
       .map((rule) => rule.id)
   );
+  // BUG-066 — a slot holding a file it no longer accepts must be replaced,
+  // optional or not.
+  for (const key of Object.keys(wrongFormatAttachments(schema, draft.attachments, entries))) {
+    if (!missingAttachmentRuleIds.includes(key)) {
+      missingAttachmentRuleIds.push(key);
+    }
+  }
 
   return {
     fieldErrors,
     missingAttachmentRuleIds,
     valid: Object.keys(fieldErrors).length === 0 && missingAttachmentRuleIds.length === 0,
   };
+}
+
+/* ── multi-select choices (BUG-069) ──────────────────────────────────────── */
+
+/**
+ * A multi-select's answer as a list. A single string is an answer given while
+ * the field was still a single-choice select (`preferredPeriods` before
+ * `dm-gap-01.2026-11-10`): read as a one-element list when it is still one of
+ * the field's options, and as no answer when it is not («نهاية الأسبوع») —
+ * the same conversion the API's draft carry-over and profile read apply
+ * (`ApplicationFormLogic.ConformToField`), so a reader never shows an empty
+ * field where an answer exists.
+ */
+export function multiSelectValue(
+  field: ApplicationFieldSchema,
+  value: ApplicationFieldValue | undefined
+): readonly string[] {
+  if (typeof value === 'string') {
+    return (field.options ?? []).some((option) => option.value === value) ? [value] : [];
+  }
+  // A list is the only object an answer can be.
+  return typeof value === 'object' ? value : [];
+}
+
+/**
+ * The answer after ticking or unticking one option. An `exclusive` option
+ * («جميع الفترات المذكورة») stands for all the others: ticking it leaves it
+ * alone, and ticking another option takes it away (BUG-069).
+ */
+export function toggleChoice(
+  field: ApplicationFieldSchema,
+  selected: readonly string[],
+  optionValue: string
+): readonly string[] {
+  if (selected.includes(optionValue)) {
+    return selected.filter((candidate) => candidate !== optionValue);
+  }
+  const exclusive = new Set(
+    (field.options ?? []).filter((option) => option.exclusive === true).map((o) => o.value)
+  );
+  if (exclusive.has(optionValue)) {
+    return [optionValue];
+  }
+  return [...selected.filter((candidate) => !exclusive.has(candidate)), optionValue];
 }

@@ -35,6 +35,13 @@ export interface ApplicationFieldOption {
   readonly value: string;
   readonly labelAr: string;
   readonly labelEn: string;
+  /**
+   * A multi-select option that stands for every other one — «جميع الفترات
+   * المذكورة» (BUG-069). Chosen, it is the whole answer: it replaces the
+   * other picks, and picking another one replaces it. Both validators refuse
+   * it alongside another choice.
+   */
+  readonly exclusive?: boolean;
 }
 
 export interface ApplicationFieldSchema {

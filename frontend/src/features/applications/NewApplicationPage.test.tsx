@@ -61,6 +61,11 @@ function fileInputFor(container: HTMLElement, key: string): HTMLInputElement {
   return input;
 }
 
+/** The upload slot itself — its uploader and the files listed under it. */
+function fileSlot(container: HTMLElement, key: string): HTMLElement {
+  return container.querySelector<HTMLElement>(`[id="eh-field-attachment-${key}"]`)!;
+}
+
 function pdf(name: string, sizeBytes = 1024): File {
   const file = new File(['x'], name, { type: 'application/pdf' });
   Object.defineProperty(file, 'size', { value: sizeBytes });
@@ -142,9 +147,9 @@ async function fillQualification(
     container.querySelector(`[id="eh-field-${entryId}::${id}"]`) as HTMLElement;
   await user.click(inEntry('qualificationType').querySelector('button')!);
   await user.click(await screen.findByRole('option', { name: 'بكالوريوس' }));
-  fireEvent.change(inEntry('generalSpecialization').querySelector('input')!, {
-    target: { value: 'المالية' },
-  });
+  // BUG-060 — a searchable list since dm-gap-01.2026-11-10.
+  await user.click(inEntry('generalSpecialization').querySelector('[role="combobox"]')!);
+  await user.click(await screen.findByRole('option', { name: 'الاقتصاد' }));
   await user.click(inEntry('specializationDetail').querySelector('[role="combobox"]')!);
   await user.click(await screen.findByRole('option', { name: 'المحاسبة' }));
   await user.click(inEntry('universityName').querySelector('[role="combobox"]')!);
@@ -997,10 +1002,10 @@ describe('EH-TP-05 — New Application', () => {
 
     // Edited in place, and entries do not share values. P-395: one entry is
     // open at a time — the first folded to its one-line summary.
-    fireEvent.change(
-      container.querySelector('[id="eh-field-education-n1::generalSpecialization"] input')!,
-      { target: { value: 'الاقتصاد' } }
+    await user.click(
+      container.querySelector('[id="eh-field-education-n1::generalSpecialization"] input')!
     );
+    await user.click(await screen.findByRole('option', { name: 'الاقتصاد' }));
     const first = screen.getByRole('group', { name: 'المؤهل 1' });
     expect(within(first).getByText(content.repeatable.noAnswers)).toBeInTheDocument();
     expect(within(first).queryByText(/الاقتصاد/)).not.toBeInTheDocument();
@@ -1040,10 +1045,10 @@ describe('EH-TP-05 — New Application', () => {
 
     await screen.findByText(content.review.intro);
     // EVERY entry — not "1 qualification" — each condensed to one line
-    // (P-395, J-Review): «المؤهل 1 — بكالوريوس · المالية · المحاسبة».
+    // (P-395, J-Review): «المؤهل 1 — بكالوريوس · الاقتصاد · المحاسبة».
     expect(screen.getByText('المؤهل 1')).toBeInTheDocument();
     expect(screen.getByText('المؤهل 2')).toBeInTheDocument();
-    expect(screen.getAllByText('بكالوريوس · المالية · المحاسبة')).toHaveLength(2);
+    expect(screen.getAllByText('بكالوريوس · الاقتصاد · المحاسبة')).toHaveLength(2);
     // The entries' certificates are listed with the other files.
     expect(screen.getByText('degree-1.pdf')).toBeInTheDocument();
     expect(screen.getByText('degree-2.pdf')).toBeInTheDocument();
@@ -1074,7 +1079,7 @@ describe('EH-TP-05 — New Application', () => {
         values: {
           ...MOCK_DRAFT.values,
           qualificationType: 'master',
-          generalSpecialization: 'المالية',
+          generalSpecialization: 'spec-008',
           specializationDetail: 'spec-002',
           universityName: 'uni-001',
           qualificationDate: '2020-05-01',
@@ -1090,7 +1095,7 @@ describe('EH-TP-05 — New Application', () => {
     // The saved answers came across, dropdowns included.
     expect(
       container.querySelector('[id="eh-field-education-1::generalSpecialization"] input')
-    ).toHaveValue('المالية');
+    ).toHaveValue('الاقتصاد');
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('ماجستير');
     // Searchable since BUG-067, so the pick reads as the box's value.
     expect(screen.getByRole('combobox', { name: /اسم الجامعة/ })).toHaveValue('جامعة الملك سعود');
@@ -1125,6 +1130,71 @@ describe('EH-TP-05 — New Application', () => {
     expect(screen.getByRole('combobox', { name: /^المؤهل/ })).toHaveTextContent('بكالوريوس');
     expect(screen.getByText('degree.pdf')).toBeInTheDocument();
   }, 40000);
+
+  it('BUG-062: the university list shows no footnote, and «أخرى» opens a box to name it', async () => {
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, QUALIFICATIONS);
+    const university = screen.getByRole('combobox', { name: /اسم الجامعة/ });
+    await user.click(university);
+    await user.type(university, 'عند اختيار');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    await user.clear(university);
+    await user.type(university, 'أخرى');
+    expect(container.querySelector('[id="eh-field-education-1::universityNameOther"]')).toBeNull();
+    await user.click(await screen.findByRole('option', { name: 'أخرى' }));
+    expect(
+      container.querySelector('[id="eh-field-education-1::universityNameOther"]')
+    ).not.toBeNull();
+    expect(screen.getByLabelText(/اسم الجامعة \(أخرى\)/)).toBeInTheDocument();
+  }, 30000);
+
+  it('BUG-066: a Word CV saved on a draft is to be replaced with a PDF before moving on', async () => {
+    injectProvider({
+      draftSeed: {
+        ...MOCK_DRAFT,
+        services: ['trainer'],
+        attachments: [{ id: 'att-old', ruleId: 'cv', fileName: 'old-cv.docx', sizeBytes: 1000 }],
+      },
+    });
+    const { user, container } = await renderPage();
+    await next(user);
+    await walkTo(user, container, 'الخبرة العملية');
+    const replace = content.validation.replaceAttachment('السيرة الذاتية', 'old-cv.docx', 'PDF');
+    // Said on the file itself…
+    expect(within(fileSlot(container, 'cv')).getByRole('alert')).toHaveTextContent(replace);
+    await fillExperience(user);
+    await next(user);
+    // …and the step does not let it through.
+    expect(await screen.findByRole('link', { name: replace })).toBeInTheDocument();
+    await stepHeading('الخبرة العملية');
+
+    await user.click(screen.getByRole('button', { name: 'إزالة old-cv.docx' }));
+    await uploadCv(user, container, 'cv.pdf');
+    await next(user);
+    await stepHeading('الخبرة التدريبية والمحتوى');
+  }, 40000);
+
+  it('BUG-069: several preferred periods, or «جميع الفترات المذكورة» alone', async () => {
+    const { user, container } = await renderFresh();
+    await selectService(user, 'مدرب');
+    await next(user);
+    await walkTo(user, container, 'الجاهزية والإتاحة');
+    const box = (name: string) => screen.getByRole('checkbox', { name });
+    expect(screen.queryByRole('checkbox', { name: 'نهاية الأسبوع' })).not.toBeInTheDocument();
+    await user.click(box('صباحًا'));
+    await user.click(box('مساءً'));
+    expect(box('صباحًا')).toBeChecked();
+    expect(box('مساءً')).toBeChecked();
+    await user.click(box('جميع الفترات المذكورة'));
+    expect(box('جميع الفترات المذكورة')).toBeChecked();
+    expect(box('صباحًا')).not.toBeChecked();
+    expect(box('مساءً')).not.toBeChecked();
+    await user.click(box('ظهرًا'));
+    expect(box('جميع الفترات المذكورة')).not.toBeChecked();
+    expect(box('ظهرًا')).toBeChecked();
+  }, 30000);
 
   it('BUG-067: the long dropdowns can be searched by typing', async () => {
     const { user, container } = await renderFresh();

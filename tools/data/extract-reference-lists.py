@@ -107,6 +107,21 @@ def read_sheets(path: Path) -> dict[str, list[dict[str, str]]]:
     return sheets
 
 
+def is_footnote(label: str) -> bool:
+    """
+    A workbook footnote captured as a list row — «*عند اختيار اخرى تتيح للخبير
+    أو المدرب كتابة التخصص» under «أخرى*», and «**عند اختياراخرى…» under
+    «أخرى**». It states a REQUIREMENT (name your «أخرى»), not a value anyone
+    can hold, and offering it as an option is UAT BUG-062.
+    """
+    return label.startswith("*")
+
+
+def without_footnote_marker(label: str) -> str:
+    """«أخرى*» / «Others**» → «أخرى» / «Others»: the marker only pointed at the footnote."""
+    return label.rstrip("*").strip()
+
+
 def ts_string(value: str) -> str:
     return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
@@ -122,8 +137,11 @@ def build_specializations(rows: list[dict[str, str]]) -> str:
     entries = []
     for index, row in enumerate(rows[3:], start=1):
         label_ar = row.get("A", "").strip()
-        if not label_ar:
+        # BUG-062 — a footnote row is skipped, but `enumerate` still counted it,
+        # so every code stays positional and stable.
+        if not label_ar or is_footnote(label_ar):
             continue
+        label_ar = without_footnote_marker(label_ar)
         relevance = row.get("C", "").strip()
         if relevance not in (RELEVANT_SPECIALIZATION, IRRELEVANT_SPECIALIZATION, ""):
             raise SystemExit(f"unrecognised specialization relevance: {relevance!r}")
@@ -134,7 +152,7 @@ def build_specializations(rows: list[dict[str, str]]) -> str:
                 # One row ships without an English name; mirroring the Arabic
                 # beats inventing a translation (the `specializationDomains`
                 # rule).
-                "labelEn": row.get("B", "").strip() or label_ar,
+                "labelEn": without_footnote_marker(row.get("B", "").strip()) or label_ar,
                 # `EVAL-GAP-11`, decided 2026-09-29: a blank cell is NOT a
                 # classification. `None` is a third state — no business
                 # decision exists — and it is what keeps the scoring table
@@ -196,13 +214,15 @@ def build_universities(rows: list[dict[str, str]]) -> str:
     entries = []
     for index, row in enumerate(rows[3:], start=1):
         label_ar = row.get("B", "").strip()
-        if not label_ar:
+        # BUG-062 — the «**عند اختياراخرى…» footnote is not a university.
+        if not label_ar or is_footnote(label_ar):
             continue
+        label_ar = without_footnote_marker(label_ar)
         entries.append(
             {
                 "value": f"uni-{index:03d}",
                 "labelAr": label_ar,
-                "labelEn": row.get("C", "").strip() or label_ar,
+                "labelEn": without_footnote_marker(row.get("C", "").strip()) or label_ar,
             }
         )
     lines = "\n".join(
@@ -331,7 +351,7 @@ def build_score_rules(
     """
     spec_points: list[str] = []
     for index, row in enumerate(specializations[3:], start=1):
-        if not row.get("A", "").strip():
+        if not row.get("A", "").strip() or is_footnote(row.get("A", "").strip()):
             continue
         relevance = row.get("C", "").strip()
         if relevance == "":

@@ -6,18 +6,29 @@ import {
   entryFieldKey,
   isFieldRequired,
   isFieldVisible,
+  isAttachmentAccepted,
   isOtherTextField,
   liveFieldErrors,
+  multiSelectValue,
   normalizeEntries,
   otherAnswerText,
   splitEntryKey,
+  toggleChoice,
   validateAttachmentFile,
   validateCompleteness,
   validateFieldValue,
   visibleAttachmentRules,
+  wrongFormatAttachments,
   type ValidationMessages,
 } from './applicationValidation';
-import { APPLICATION_FORM_SCHEMA, OTHER_DOMAIN_OPTION } from './applicationSchema';
+import {
+  APPLICATION_FORM_SCHEMA,
+  OTHER_DOMAIN_OPTION,
+  OTHER_UNIVERSITY_VALUE,
+} from './applicationSchema';
+import { isSearchableSelect as isSearchableSelectField } from './applicationFormLayout';
+import { ACADEMIC_SPECIALIZATION_OPTIONS } from '../../shared/content/academicSpecializations';
+import { UNIVERSITY_OPTIONS } from '../../shared/content/universities';
 import { choiceLabel, decodeChoice, encodeChoice } from './fieldChoices';
 import { FAST_CITIES, SAUDI_ARABIA_COUNTRY_ID } from '../../shared/content/fastCountriesAndCities';
 import { INACTIVE_DOMAIN_CODES } from '../../shared/content/domainCatalogueStatus';
@@ -176,7 +187,7 @@ describe('applicationValidation (schema engine)', () => {
   );
 
   it('the served schema is the supplied field map, not the retired mock', () => {
-    expect(APPLICATION_FORM_SCHEMA.version).toBe('dm-gap-01.2026-10-28');
+    expect(APPLICATION_FORM_SCHEMA.version).toBe('dm-gap-01.2026-11-10');
     // The six J-01 sections, in the workbook's own order.
     expect(APPLICATION_FORM_SCHEMA.sections.map((s) => s.id)).toEqual([
       'personal',
@@ -248,9 +259,13 @@ describe('applicationValidation (schema engine)', () => {
     }
   });
 
-  it('general specialization is free text and the qualification label is «المؤهل»', () => {
-    expect(fieldById('generalSpecialization').type).toBe('text');
-    expect(fieldById('generalSpecialization').options).toBeUndefined();
+  it('general specialization is the specialization list (BUG-060) and the qualification label is «المؤهل»', () => {
+    // Free text from 2026-09-16; the owner's list since 2026-11-10.
+    expect(fieldById('generalSpecialization').type).toBe('select');
+    expect(fieldById('generalSpecialization').options).toBe(
+      fieldById('specializationDetail').options
+    );
+    expect(isSearchableSelectField(fieldById('generalSpecialization'))).toBe(true);
     expect(fieldById('qualificationType').labelAr).toBe('المؤهل');
     expect(fieldById('qualificationType').labelEn).toBe('Qualification');
   });
@@ -280,7 +295,8 @@ describe('applicationValidation (schema engine)', () => {
       'صباحًا',
       'ظهرًا',
       'مساءً',
-      'نهاية الأسبوع',
+      // BUG-069 (2026-11-10) — «نهاية الأسبوع» replaced.
+      'جميع الفترات المذكورة',
     ]);
     expect(fieldById('yearsOfExperience').options?.map((o) => o.labelEn)).toEqual([
       '1 to 5 years',
@@ -339,7 +355,8 @@ describe('applicationValidation (schema engine)', () => {
     // The sheet's 25 rows minus its footnote (`spec-025`), since 2026-10-28.
     expect(fieldById('specializationDetail').options?.length).toBe(24);
     expect(fieldById('universityName').type).toBe('select');
-    expect(fieldById('universityName').options?.length).toBe(517);
+    // 517 sheet rows minus the footnote row (BUG-062, since 2026-11-10).
+    expect(fieldById('universityName').options?.length).toBe(516);
     expect(fieldById('certificateName').type).toBe('select');
     // The delivered 228, plus «أخرى» (BUG-007, 2026-10-19).
     expect(fieldById('certificateName').options?.length).toBe(229);
@@ -657,6 +674,114 @@ describe('applicationValidation (schema engine)', () => {
     expect(options.some((o) => o.labelAr.includes('*'))).toBe(false);
   });
 
+  /* ── dm-gap-01.2026-11-10 — UAT round 1 of 2026-11 ──────────────────────── */
+
+  it('BUG-062: no reference list offers a workbook footnote, or a «*» marker', () => {
+    // At source: the extraction drops the footnote rows, so the lists themselves are clean.
+    for (const list of [UNIVERSITY_OPTIONS, ACADEMIC_SPECIALIZATION_OPTIONS]) {
+      expect(list.some((o) => o.labelAr.includes('*') || o.labelEn.includes('*'))).toBe(false);
+      expect(list.some((o) => o.labelAr.includes('عند اختيار'))).toBe(false);
+    }
+    const universities = fieldById('universityName').options ?? [];
+    expect(universities.map((o) => o.value)).not.toContain('uni-517');
+    expect(universities.find((o) => o.value === OTHER_UNIVERSITY_VALUE)).toEqual({
+      value: 'uni-516',
+      labelAr: 'أخرى',
+      labelEn: 'Others',
+    });
+  });
+
+  it('BUG-062: «أخرى» in «اسم الجامعة» must be named', () => {
+    const other = fieldById('universityNameOther');
+    expect(isOtherTextField(APPLICATION_FORM_SCHEMA, other)).toBe(true);
+    const named = (values: Record<string, string>) =>
+      isFieldVisible(other, ['trainer'], values)
+        ? validateFieldValue(other, values.universityNameOther, ['trainer'], 'ar', messages, values)
+        : 'hidden';
+    expect(named({ universityName: 'uni-001' })).toBe('hidden');
+    expect(named({ universityName: OTHER_UNIVERSITY_VALUE })).toBe(messages.required);
+    expect(
+      named({ universityName: OTHER_UNIVERSITY_VALUE, universityNameOther: 'جامعة المستقبل' })
+    ).toBeNull();
+  });
+  it('BUG-066: the join request takes PDF only, and a stored Word file must be replaced', () => {
+    for (const rule of APPLICATION_FORM_SCHEMA.attachments.filter((r) => r.id !== 'photo')) {
+      expect(rule.acceptedFormats).toEqual(['pdf']);
+    }
+    const cv = APPLICATION_FORM_SCHEMA.attachments.find((r) => r.id === 'cv')!;
+    expect(validateAttachmentFile(cv, { name: 'cv.docx', size: 10 }, 0, messages)).toBe(
+      messages.fileFormat('pdf')
+    );
+
+    // A draft that kept the DOC/DOCX it was given before the change.
+    const attachments = [
+      { id: 'a-1', ruleId: 'cv', fileName: 'cv.docx', sizeBytes: 10 },
+      { id: 'a-2', ruleId: 'client-referrals', fileName: 'ref.doc', sizeBytes: 10 },
+      { id: 'a-3', ruleId: 'photo', fileName: 'me.png', sizeBytes: 10 },
+    ];
+    expect(isAttachmentAccepted(APPLICATION_FORM_SCHEMA, attachments[0])).toBe(false);
+    expect(isAttachmentAccepted(APPLICATION_FORM_SCHEMA, attachments[2])).toBe(true);
+    expect(Object.keys(wrongFormatAttachments(APPLICATION_FORM_SCHEMA, attachments, {}))).toEqual([
+      'cv',
+      'client-referrals',
+    ]);
+    const result = validateCompleteness(
+      APPLICATION_FORM_SCHEMA,
+      { services: ['trainer'], values: {}, attachments },
+      'ar',
+      messages
+    );
+    // The Word CV does not count as the CV, and the optional referrals slot
+    // holding a Word file blocks submission all the same.
+    expect(result.missingAttachmentRuleIds).toContain('cv');
+    expect(result.missingAttachmentRuleIds).toContain('client-referrals');
+    expect(result.valid).toBe(false);
+  });
+  it('BUG-069: «الفترات المفضلة» takes several periods, or «جميع الفترات المذكورة» alone', () => {
+    const periods = fieldById('preferredPeriods');
+    expect(periods.type).toBe('multi-select');
+    expect(periods.options?.map((o) => o.labelAr)).toEqual([
+      'صباحًا',
+      'ظهرًا',
+      'مساءً',
+      'جميع الفترات المذكورة',
+    ]);
+    // Several periods at once.
+    expect(toggleChoice(periods, ['morning'], 'evening')).toEqual(['morning', 'evening']);
+    // «all» replaces the picks, and a pick replaces «all».
+    expect(toggleChoice(periods, ['morning', 'evening'], 'all-periods')).toEqual(['all-periods']);
+    expect(toggleChoice(periods, ['all-periods'], 'noon')).toEqual(['noon']);
+    expect(toggleChoice(periods, ['all-periods'], 'all-periods')).toEqual([]);
+    const judge = (value: readonly string[]) =>
+      validateFieldValue(periods, value, ['trainer'], 'ar', messages);
+    expect(judge(['all-periods'])).toBeNull();
+    expect(judge(['morning', 'noon', 'evening'])).toBeNull();
+    expect(judge(['all-periods', 'morning'])).toBe(messages.invalidValue);
+    expect(judge(['weekend'])).toBe(messages.invalidValue);
+    // An answer from the single-choice days reads as a list — or as none.
+    expect(multiSelectValue(periods, 'evening')).toEqual(['evening']);
+    expect(multiSelectValue(periods, 'weekend')).toEqual([]);
+  });
+  it('BUG-060: «التخصص العام» offers the specialization list, and «أخرى» must be named', () => {
+    const other = fieldById('generalSpecializationOther');
+    expect(isOtherTextField(APPLICATION_FORM_SCHEMA, other)).toBe(true);
+    const named = (values: Record<string, string>) =>
+      isFieldVisible(other, ['trainer'], values)
+        ? validateFieldValue(
+            other,
+            values.generalSpecializationOther,
+            ['trainer'],
+            'ar',
+            messages,
+            values
+          )
+        : 'hidden';
+    expect(named({ generalSpecialization: 'spec-002' })).toBe('hidden');
+    expect(named({ generalSpecialization: 'spec-024' })).toBe(messages.required);
+    expect(
+      named({ generalSpecialization: 'spec-024', generalSpecializationOther: 'الهندسة المالية' })
+    ).toBeNull();
+  });
   it('BUG-006: a select answered «أخرى» reads as what the applicant wrote', () => {
     const select = fieldById('specializationDetail');
     expect(isOtherTextField(APPLICATION_FORM_SCHEMA, fieldById('specializationOther'))).toBe(true);
@@ -845,7 +970,8 @@ describe('applicationValidation (schema engine)', () => {
     valid('portfolioLinks', 'http://example.com/talk?id=1');
 
     for (const id of [
-      'generalSpecialization',
+      // BUG-060 — «التخصص العام» is a list since 2026-11-10; its «أخرى» is typed.
+      'generalSpecializationOther',
       'jobTitle',
       'organization',
       'issuingInstitution',

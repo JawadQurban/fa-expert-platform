@@ -158,12 +158,13 @@ public sealed class ApplicationTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var schema = await response.Content.ReadFromJsonAsync<JsonElement>();
 
-        Assert.Equal("dm-gap-01.2026-10-28", schema.GetProperty("version").GetString());
+        Assert.Equal("dm-gap-01.2026-11-10", schema.GetProperty("version").GetString());
         Assert.Equal(6, schema.GetProperty("sections").GetArrayLength());
         // 60: «القطاع» and «المجال (أخرى)» joined on 2026-10-07 (`P-342`),
         // «التخصص (أخرى)» and «اسم الشهادة (أخرى)» on 2026-10-19 (UAT), and
-        // «البرامج أو الفعاليات (أخرى)» on 2026-10-28 (BUG-004).
-        Assert.Equal(60, schema.GetProperty("fields").GetArrayLength());
+        // «البرامج أو الفعاليات (أخرى)» on 2026-10-28 (BUG-004). 62:
+        // «التخصص العام (أخرى)» and «اسم الجامعة (أخرى)» on 2026-11-10 (BUG-060/062).
+        Assert.Equal(62, schema.GetProperty("fields").GetArrayLength());
         Assert.Equal(5, schema.GetProperty("attachments").GetArrayLength());
         // Speaker is never self-service selectable (BR-0113).
         var selectable = schema.GetProperty("selectableServices").EnumerateArray()
@@ -220,8 +221,9 @@ public sealed class ApplicationTests
             JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
         IReadOnlyList<FieldDefinition> all = [.. definitions.Values];
 
-        // General specialization is free text; the qualification label is «المؤهل».
-        Assert.Equal("text", definitions["generalSpecialization"].Type);
+        // General specialization was free text until 2026-11-10, a list since
+        // (BUG-060); the qualification label is «المؤهل».
+        Assert.Equal("select", definitions["generalSpecialization"].Type);
         Assert.Contains(schema.GetProperty("fields").EnumerateArray(), f =>
             f.GetProperty("id").GetString() == "qualificationType"
             && f.GetProperty("labelAr").GetString() == "المؤهل");
@@ -338,6 +340,143 @@ public sealed class ApplicationTests
     }
 
     [Fact]
+    public async Task A_carried_draft_keeps_a_single_preferred_period_as_a_list_and_drops_the_weekend()
+    {
+        // BUG-069 — «الفترات المفضلة» became a multi-select without «نهاية
+        // الأسبوع». An answer given on the single-choice form survives as a
+        // one-element list when it is still an option, and is dropped when not.
+        foreach (var (stored, expected) in new[] { ("morning", (string?)"morning"), ("weekend", null) })
+        {
+            await SignInApplicantAsync();
+            var started = await PostJsonAsync("/api/v1/me/applications/draft/start", null);
+            var draftId = Guid.Parse(started.GetProperty("draft").GetProperty("id").GetString()!);
+            await using (var db = _database.CreateContext())
+            {
+                var draft = await db.Applications.SingleAsync(a => a.ApplicationId == draftId);
+                draft.SchemaVersion = FormSchemaVersions.UatRetest;
+                db.ApplicationFieldValues.RemoveRange(
+                    db.ApplicationFieldValues.Where(v => v.ApplicationId == draftId && v.FieldCode == "preferredPeriods"));
+                db.ApplicationFieldValues.Add(new ApplicationFieldValue
+                {
+                    ValueId = Guid.NewGuid(),
+                    ApplicationId = draftId,
+                    FieldCode = "preferredPeriods",
+                    Value = JsonSerializer.Serialize(stored),
+                });
+                await db.SaveChangesAsync();
+            }
+
+            var resumed = (await PostJsonAsync("/api/v1/me/applications/draft/start", null))
+                .GetProperty("draft");
+
+            Assert.Equal(FormSchemaVersions.Current, resumed.GetProperty("schemaVersion").GetString());
+            var values = resumed.GetProperty("values");
+            if (expected is null)
+            {
+                Assert.False(values.TryGetProperty("preferredPeriods", out _), stored);
+            }
+            else
+            {
+                Assert.Equal([expected], values.GetProperty("preferredPeriods").EnumerateArray()
+                    .Select(v => v.GetString()));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_carried_draft_turns_a_typed_general_specialization_into_its_option_or_a_named_other()
+    {
+        // BUG-060 — «التخصص العام» was free text until dm-gap-01.2026-11-10.
+        // Nothing typed is lost: an exact option name becomes that option,
+        // anything else becomes «أخرى» with the text in «التخصص العام (أخرى)».
+        await SignInApplicantAsync();
+        var started = await PostJsonAsync("/api/v1/me/applications/draft/start", null);
+        var draftId = Guid.Parse(started.GetProperty("draft").GetProperty("id").GetString()!);
+        await using (var db = _database.CreateContext())
+        {
+            var draft = await db.Applications.SingleAsync(a => a.ApplicationId == draftId);
+            draft.SchemaVersion = FormSchemaVersions.UatRetest;
+            await db.SaveChangesAsync();
+        }
+        // Typed on the free-text form, one qualification each.
+        await PostJsonAsync("/api/v1/me/applications/draft", new
+        {
+            services = new[] { "trainer" },
+            values = new Dictionary<string, object>(),
+            entries = new Dictionary<string, object>
+            {
+                ["education"] = new object[]
+                {
+                    new { entryId = "edu-1", values = new Dictionary<string, object> { ["generalSpecialization"] = " المحاسبة " } },
+                    new { entryId = "edu-2", values = new Dictionary<string, object> { ["generalSpecialization"] = "Economics" } },
+                    new { entryId = "edu-3", values = new Dictionary<string, object> { ["generalSpecialization"] = "الهندسة المالية" } },
+                },
+            },
+        });
+
+        var resumed = (await PostJsonAsync("/api/v1/me/applications/draft/start", null)).GetProperty("draft");
+
+        Assert.Equal(FormSchemaVersions.Current, resumed.GetProperty("schemaVersion").GetString());
+        var education = resumed.GetProperty("entries").GetProperty("education").EnumerateArray()
+            .ToDictionary(e => e.GetProperty("entryId").GetString()!, e => e.GetProperty("values"));
+        // The Arabic name and the English name of an option…
+        Assert.Equal("spec-002", education["edu-1"].GetProperty("generalSpecialization").GetString());
+        Assert.Equal("spec-008", education["edu-2"].GetProperty("generalSpecialization").GetString());
+        Assert.False(education["edu-1"].TryGetProperty("generalSpecializationOther", out _));
+        // …and anything else, kept word for word under «أخرى».
+        Assert.Equal("spec-024", education["edu-3"].GetProperty("generalSpecialization").GetString());
+        Assert.Equal("الهندسة المالية",
+            education["edu-3"].GetProperty("generalSpecializationOther").GetString());
+    }
+
+    [Fact]
+    public async Task A_typed_answer_reads_as_the_option_it_names_or_as_a_named_other()
+    {
+        var schema = await GetJsonAsync("/api/v1/applications/schema");
+        var fields = schema.GetProperty("fields").EnumerateArray()
+            .Select(f => ApplicationFormLogic.Parse(f.GetRawText()))
+            .ToList();
+        var general = fields.Single(f => f.Id == "generalSpecialization");
+        Assert.Equal("select", general.Type);
+        Assert.Equal(
+            fields.Single(f => f.Id == "specializationDetail").Options!.Select(o => o.Value),
+            general.Options!.Select(o => o.Value));
+        IReadOnlyDictionary<string, JsonElement>? Conform(string text) =>
+            ApplicationFormLogic.ConformTextToSelect(general, fields, JsonSerializer.SerializeToElement(text));
+
+        Assert.Equal("spec-002", Conform("المحاسبة")!["generalSpecialization"].GetString());
+        var other = Conform("الهندسة المالية")!;
+        Assert.Equal("spec-024", other["generalSpecialization"].GetString());
+        Assert.Equal("الهندسة المالية", other["generalSpecializationOther"].GetString());
+        // Already an option, or nothing typed: left alone.
+        Assert.Null(Conform("spec-002"));
+        Assert.Null(Conform("  "));
+    }
+
+    [Fact]
+    public async Task All_the_preferred_periods_is_the_whole_answer_never_one_of_several()
+    {
+        var schema = await GetJsonAsync("/api/v1/applications/schema");
+        var periods = schema.GetProperty("fields").EnumerateArray()
+            .Select(f => ApplicationFormLogic.Parse(f.GetRawText()))
+            .Single(f => f.Id == "preferredPeriods");
+        Assert.Equal("multi-select", periods.Type);
+        Assert.Equal(["morning", "noon", "evening", "all-periods"], periods.Options!.Select(o => o.Value));
+        Assert.True(periods.Options!.Single(o => o.Value == "all-periods").Exclusive);
+        static JsonElement List(params string[] codes) => JsonSerializer.SerializeToElement(codes);
+
+        Assert.True(ApplicationFormLogic.IsShapeValid(periods, List("all-periods")));
+        Assert.True(ApplicationFormLogic.IsShapeValid(periods, List("morning", "noon", "evening")));
+        Assert.False(ApplicationFormLogic.IsShapeValid(periods, List("all-periods", "morning")));
+        Assert.False(ApplicationFormLogic.IsShapeValid(periods, List("weekend")));
+
+        // The conversion the carry-over and the profile read share.
+        Assert.Equal("[\"noon\"]", ApplicationFormLogic.ConformToField(
+            periods, JsonSerializer.SerializeToElement("noon"))!.Value.GetRawText());
+        Assert.Null(ApplicationFormLogic.ConformToField(periods, JsonSerializer.SerializeToElement("weekend")));
+    }
+
+    [Fact]
     public async Task The_api_judges_the_kind_of_input_every_typed_field_holds()
     {
         // J-01/F1 AC-6, UAT BUG-014/BUG-015 — the API refuses what the form flags.
@@ -395,6 +534,37 @@ public sealed class ApplicationTests
             .Single(f => f.GetProperty("id").GetString() == "specializationDetail")
             .GetProperty("options").EnumerateArray(),
             o => o.GetProperty("value").GetString() == "spec-025");
+    }
+
+    [Fact]
+    public async Task The_university_list_offers_no_footnote_and_its_other_must_be_named()
+    {
+        // BUG-062 — «**عند اختياراخرى تتيح للخبيرأوالمدرب كتابة التخصص» was a
+        // selectable university.
+        var schema = await GetJsonAsync("/api/v1/applications/schema");
+        var definitions = schema.GetProperty("fields").EnumerateArray()
+            .Select(f => ApplicationFormLogic.Parse(f.GetRawText()))
+            .ToList();
+        var universities = definitions.Single(f => f.Id == "universityName").Options!;
+        Assert.Equal(516, universities.Count);
+        Assert.DoesNotContain(universities, o => o.Value == "uni-517" || o.LabelAr!.Contains('*'));
+        Assert.Equal("أخرى", universities.Single(o => o.Value == "uni-516").LabelAr);
+
+        var other = definitions.Single(f => f.Id == "universityNameOther");
+        Assert.True(ApplicationFormLogic.IsOtherNaming(other, definitions));
+        static Dictionary<string, JsonElement> With(string json) =>
+            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
+        string[] services = ["trainer"];
+        Assert.True(ApplicationFormLogic.IsVisible(other, services, With("""{"universityName":"uni-516"}""")));
+        Assert.False(ApplicationFormLogic.IsVisible(other, services, With("""{"universityName":"uni-001"}""")));
+        Assert.True(ApplicationFormLogic.IsRequired(other, services, With("""{"universityName":"uni-516"}""")));
+
+        // The version that offered the footnote still serves it, unchanged.
+        var previous = await GetJsonAsync("/api/v1/applications/schema?version=dm-gap-01.2026-10-28");
+        Assert.Contains(previous.GetProperty("fields").EnumerateArray()
+            .Single(f => f.GetProperty("id").GetString() == "universityName")
+            .GetProperty("options").EnumerateArray(),
+            o => o.GetProperty("value").GetString() == "uni-517");
     }
 
     [Fact]
@@ -1568,7 +1738,7 @@ public sealed class ApplicationTests
                 ApplicationAttachmentId = Guid.NewGuid(),
                 ApplicationId = draft.ApplicationId,
                 RuleCode = rule.RuleCode,
-                FileName = $"{rule.RuleCode}.pdf",
+                FileName = TestFormValues.FileNameFor(rule),
                 SizeBytes = 100_000,
             });
         }

@@ -75,7 +75,8 @@ export const MOCK_PROFILE: MyProfileDto = {
     sector: 'finance',
     domain: 'dom-023',
     qualificationType: 'master',
-    generalSpecialization: 'finance',
+    // A code from the «جميع التخصصات» list since BUG-060 (التمويل والاستثمار).
+    generalSpecialization: 'spec-004',
     // Option codes since `dm-gap-01.2026-09-21`: these three fields became
     // dropdowns over the delivered reference lists, so a free-text value here
     // would render as "not chosen".
