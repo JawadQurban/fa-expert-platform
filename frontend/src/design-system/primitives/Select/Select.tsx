@@ -132,6 +132,41 @@ function buildRows(
     }));
 }
 
+interface PanelPosition {
+  readonly top: number;
+  /** The panel's inline-start edge, as a physical offset from that side of the viewport. */
+  readonly start: number;
+  readonly width: number;
+  readonly dir: 'rtl' | 'ltr';
+}
+
+/** The field's resolved direction — its nearest explicit `dir`, else the document's. */
+function directionOf(element: Element): 'rtl' | 'ltr' {
+  const owner = element.closest('[dir="rtl"], [dir="ltr"]');
+  return (owner?.getAttribute('dir') ?? document.documentElement.dir) === 'rtl' ? 'rtl' : 'ltr';
+}
+
+/**
+ * BUG-068 — the panel is portaled to `<body>`, so it is placed from the
+ * trigger's box: under it, exactly as wide as it, and anchored to its
+ * inline-start edge (the right edge in RTL). It used to be `left` + only a
+ * `min-width`, so a list of long names grew past the field and, in RTL, hung
+ * off to the left of it. The panel is also kept inside the viewport.
+ */
+function panelPosition(trigger: Element): PanelPosition {
+  const rect = trigger.getBoundingClientRect();
+  const viewport = document.documentElement.clientWidth || window.innerWidth;
+  const dir = directionOf(trigger);
+  const width = Math.min(rect.width, viewport);
+  const start = dir === 'rtl' ? viewport - rect.right : rect.left;
+  return {
+    top: rect.bottom + 4,
+    start: Math.min(Math.max(start, 0), viewport - width),
+    width,
+    dir,
+  };
+}
+
 export function Select({
   label,
   helperText,
@@ -186,9 +221,7 @@ export function Select({
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(
-    null
-  );
+  const [position, setPosition] = useState<PanelPosition | null>(null);
   const [announce, setAnnounce] = useState('');
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -231,8 +264,8 @@ export function Select({
       return;
     }
     const update = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (rect) setPosition({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      const trigger = triggerRef.current;
+      if (trigger) setPosition(panelPosition(trigger));
     };
     update();
     window.addEventListener('resize', update);
@@ -452,9 +485,14 @@ export function Select({
             aria-label={typeof label === 'string' ? label : undefined}
             className={styles.panel}
             data-surface={surface}
+            dir={position?.dir}
             style={
               position
-                ? { top: position.top, left: position.left, minWidth: position.width }
+                ? {
+                    top: position.top,
+                    [position.dir === 'rtl' ? 'right' : 'left']: position.start,
+                    width: position.width,
+                  }
                 : { visibility: 'hidden' }
             }
           >

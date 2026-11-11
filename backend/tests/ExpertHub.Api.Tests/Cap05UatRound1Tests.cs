@@ -61,6 +61,29 @@ public sealed partial class Cap05Tests
         Assert.Equal("rejected", PreviousOffers(search.GetProperty("ranked"))[eligible[0]]);
     }
 
+    /// <summary>UAT `BUG-079` — the description travels to the trainer's offer
+    /// where the prospectus would be.</summary>
+    [Fact]
+    public async Task The_offer_carries_the_request_description_when_there_is_no_prospectus()
+    {
+        using var staff = await SignInAsync("cap05-bug079-offer-staff", "موظف", RoleCode.Manager);
+        using var centre = await SignInAsync("cap05-bug079-offer-centre", "منسق المركز", RoleCode.CentreCoordinator);
+        using var trainers = await SeedTrainersAsync(3);
+        var body = GeneralProgramRequest();
+        body["requestType"] = "training-workshop";
+        body.Remove("attachmentId");
+        body.Remove("attachmentName");
+        body["requestDescription"] = "ورشة تطبيقية عن الحوكمة";
+        var created = await PostAsync(centre, "/api/v1/internal/assignment-requests/", body);
+        var requestId = created.GetProperty("requestId").GetString()!;
+        var eligible = await ApprovePoolAsync(staff, centre, requestId, trainers);
+
+        var offers = await GetAsync(trainers.Clients[eligible[0]], "/api/v1/me/assignment-offers");
+        var details = offers.EnumerateArray().Single().GetProperty("details");
+        Assert.Equal("ورشة تطبيقية عن الحوكمة", details.GetProperty("requestDescription").GetString());
+        Assert.Equal(JsonValueKind.Null, details.GetProperty("prospectus").ValueKind);
+    }
+
     private async Task<string> TrainerNameAsync(string trainerId)
     {
         await using var db = _database.CreateContext();

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, screen, expectNoA11yViolations } from '@/test/test-utils';
 import { DropdownListItem } from './DropdownListItem';
@@ -9,6 +12,26 @@ function renderInListbox(node: React.ReactNode) {
     </ul>
   );
 }
+
+describe('BUG-068 — a long option wraps onto more lines instead of being cut off', () => {
+  // jsdom lays nothing out, so the rule itself is guarded: an ellipsis hid the
+  // end of every long FAST programme name, which is the part that tells two
+  // programmes apart.
+  const css = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'DropdownListItem.module.css'),
+    'utf8'
+  );
+  const textRule = /\.text\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+
+  it('does not truncate or forbid wrapping', () => {
+    expect(textRule).not.toMatch(/white-space:\s*nowrap/);
+    expect(textRule).not.toMatch(/text-overflow:\s*ellipsis/);
+  });
+
+  it('breaks a word longer than the row rather than overflowing it', () => {
+    expect(textRule).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+});
 
 describe('DropdownListItem', () => {
   it('renders an option row with role="option"', () => {

@@ -85,6 +85,8 @@ export interface EngagementsContent {
     readonly previewLabel: (fileName: string) => string;
     readonly downloadLabel: (fileName: string) => string;
   };
+  /** UAT `BUG-079` — the request described in writing instead of a prospectus. */
+  readonly requestDescription: { readonly heading: string };
   readonly deliveryModes: Readonly<Record<DeliveryMechanism, string>>;
   readonly languages: Readonly<Record<RequestLanguage, string>>;
 
@@ -219,6 +221,7 @@ const ar: EngagementsContent = {
     previewLabel: (fileName) => `استعراض النشرة التعريفية ${fileName} (تُفتح في نافذة جديدة)`,
     downloadLabel: (fileName) => `تنزيل النشرة التعريفية ${fileName}`,
   },
+  requestDescription: { heading: 'وصف الطلب' },
   deliveryModes: { onsite: 'حضوري', online: 'عن بُعد', 'live-stream': 'بث مباشر' },
   languages: { ar: 'العربية', en: 'الإنجليزية' },
 
@@ -368,6 +371,7 @@ const en: EngagementsContent = {
     previewLabel: (fileName) => `Preview the prospectus ${fileName} (opens in a new window)`,
     downloadLabel: (fileName) => `Download the prospectus ${fileName}`,
   },
+  requestDescription: { heading: 'Request description' },
   deliveryModes: { onsite: 'In person', online: 'Online', 'live-stream': 'Live stream' },
   languages: { ar: 'Arabic', en: 'English' },
 
