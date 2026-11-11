@@ -26,6 +26,7 @@ import {
   OTHER_DOMAIN_OPTION,
   OTHER_UNIVERSITY_VALUE,
 } from './applicationSchema';
+import { isSearchableSelect as isSearchableSelectField } from './applicationFormLayout';
 import { ACADEMIC_SPECIALIZATION_OPTIONS } from '../../shared/content/academicSpecializations';
 import { UNIVERSITY_OPTIONS } from '../../shared/content/universities';
 import { choiceLabel, decodeChoice, encodeChoice } from './fieldChoices';
@@ -258,9 +259,13 @@ describe('applicationValidation (schema engine)', () => {
     }
   });
 
-  it('general specialization is free text and the qualification label is «المؤهل»', () => {
-    expect(fieldById('generalSpecialization').type).toBe('text');
-    expect(fieldById('generalSpecialization').options).toBeUndefined();
+  it('general specialization is the specialization list (BUG-060) and the qualification label is «المؤهل»', () => {
+    // Free text from 2026-09-16; the owner's list since 2026-11-10.
+    expect(fieldById('generalSpecialization').type).toBe('select');
+    expect(fieldById('generalSpecialization').options).toBe(
+      fieldById('specializationDetail').options
+    );
+    expect(isSearchableSelectField(fieldById('generalSpecialization'))).toBe(true);
     expect(fieldById('qualificationType').labelAr).toBe('المؤهل');
     expect(fieldById('qualificationType').labelEn).toBe('Qualification');
   });
@@ -757,6 +762,26 @@ describe('applicationValidation (schema engine)', () => {
     expect(multiSelectValue(periods, 'evening')).toEqual(['evening']);
     expect(multiSelectValue(periods, 'weekend')).toEqual([]);
   });
+  it('BUG-060: «التخصص العام» offers the specialization list, and «أخرى» must be named', () => {
+    const other = fieldById('generalSpecializationOther');
+    expect(isOtherTextField(APPLICATION_FORM_SCHEMA, other)).toBe(true);
+    const named = (values: Record<string, string>) =>
+      isFieldVisible(other, ['trainer'], values)
+        ? validateFieldValue(
+            other,
+            values.generalSpecializationOther,
+            ['trainer'],
+            'ar',
+            messages,
+            values
+          )
+        : 'hidden';
+    expect(named({ generalSpecialization: 'spec-002' })).toBe('hidden');
+    expect(named({ generalSpecialization: 'spec-024' })).toBe(messages.required);
+    expect(
+      named({ generalSpecialization: 'spec-024', generalSpecializationOther: 'الهندسة المالية' })
+    ).toBeNull();
+  });
   it('BUG-006: a select answered «أخرى» reads as what the applicant wrote', () => {
     const select = fieldById('specializationDetail');
     expect(isOtherTextField(APPLICATION_FORM_SCHEMA, fieldById('specializationOther'))).toBe(true);
@@ -945,7 +970,8 @@ describe('applicationValidation (schema engine)', () => {
     valid('portfolioLinks', 'http://example.com/talk?id=1');
 
     for (const id of [
-      'generalSpecialization',
+      // BUG-060 — «التخصص العام» is a list since 2026-11-10; its «أخرى» is typed.
+      'generalSpecializationOther',
       'jobTitle',
       'organization',
       'issuingInstitution',

@@ -126,10 +126,10 @@ public sealed class MatrixVersioningMigrationTests : IAsyncLifetime
         // The UAT re-test of 2026-10-28 (M55): the specialization footnote leaves
         // the option list, and every typed field checks the input it holds.
         Assert.Equal("superseded", schemas["dm-gap-01.2026-10-28"]);
-        // UAT round 1 of 2026-11 (M60): no footnote option, «اسم الجامعة (أخرى)»,
+        // UAT round 1 of 2026-11 (M60): «التخصص العام» a list, no footnote option, «اسم الجامعة (أخرى)»,
         // PDF-only documents, «الفترات المفضلة» as a multi-select.
         Assert.Equal("published", schemas["dm-gap-01.2026-11-10"]);
-        Assert.Equal(61, await db.FormFields.CountAsync(f => f.SchemaVersion == "dm-gap-01.2026-11-10"));
+        Assert.Equal(62, await db.FormFields.CountAsync(f => f.SchemaVersion == "dm-gap-01.2026-11-10"));
         // M57 corrects it in place (BUG-004/BUG-005): one field more.
         Assert.Equal(60, await db.FormFields.CountAsync(f => f.SchemaVersion == "dm-gap-01.2026-10-28"));
         Assert.Equal(57, await db.FormFields.CountAsync(f => f.SchemaVersion == "dm-gap-01.2026-10-07"));

@@ -140,6 +140,9 @@ import type { ApplicationService } from './application.types';
  *   with their «*» markers, so «اسم الجامعة» loses `uni-517` and its «أخرى»
  *   (`uni-516`) opens «اسم الجامعة (أخرى)» to name it, as «التخصص» already does.
  *
+ * - BUG-060 (owner ruling 2026-11-10): «التخصص العام» is a searchable dropdown
+ *   over the «جميع التخصصات» list «التخصص» uses, with «أخرى» named in
+ *   «التخصص العام (أخرى)». A draft's typed answer is carried over (P-381).
  * - BUG-066: the join request's documents (CV, both certificates, client
  *   referrals) are PDF only. A draft still holding a DOC/DOCX is asked to
  *   replace it, and the API refuses to submit it.
@@ -678,19 +681,36 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       order: 1,
     },
     {
-      // Free text — the matrix table's own type (business decision,
-      // 2026-09-16). FAST holds the same field as free text too
-      // (`qualifications-education.generalSpecialization`); no authoritative list
-      // exists to offer instead.
+      // BUG-060 (owner ruling 2026-11-10): «التخصص العام» is a dropdown over
+      // the SAME «جميع التخصصات» list «التخصص» uses, «أخرى» included, named in
+      // «التخصص العام (أخرى)». Searchable (a long list, BUG-067). Free text
+      // from 2026-09-16 until this version; a draft's typed answer is carried
+      // over (P-381): an exact option name becomes that option, anything else
+      // becomes «أخرى» with the text kept in `generalSpecializationOther`.
       id: 'generalSpecialization',
-      type: 'text',
+      type: 'select',
       sectionId: 'education',
       labelAr: 'التخصص العام',
       labelEn: 'General specialization',
       requiredFor: ALL_SERVICES,
-      validation: textValidation(200),
+      options: SPECIALIZATION_OPTIONS,
       ownership: 'expert-hub',
       order: 2,
+    },
+    {
+      // BUG-060 — «أخرى» named. Shown, and then mandatory, only for `spec-024`.
+      id: 'generalSpecializationOther',
+      type: 'text',
+      sectionId: 'education',
+      labelAr: 'التخصص العام (أخرى)',
+      labelEn: 'General specialization (other)',
+      helpAr: 'اكتب تخصصك العام إن لم يكن في القائمة.',
+      helpEn: 'Name your general specialization if it is not in the list.',
+      requiredFor: ALL_SERVICES,
+      dependsOn: { fieldId: 'generalSpecialization', equals: OTHER_SPECIALIZATION_VALUE },
+      validation: textValidation(200),
+      ownership: 'expert-hub',
+      order: 2.1,
     },
     {
       // The owner's «جميع التخصصات» list, delivered 2026-09-21 — this closes

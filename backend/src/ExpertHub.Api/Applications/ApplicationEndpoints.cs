@@ -955,9 +955,83 @@ public static class ApplicationEndpoints
                 db.ApplicationFieldValues.Remove(row);
             }
         }
+        await CarryTypedAnswersIntoListsAsync(db, draft, ct);
         draft.SchemaVersion = FormSchemaVersions.Current;
         draft.UpdatedAt = DateTime.UtcNow;
     }
+
+    /// <summary>
+    /// BUG-060 — a field that was typed on the draft's version and is a list
+    /// with «أخرى» on the current one («التخصص العام»). Nothing typed is lost:
+    /// a text equal to an option's name becomes that option, any other text
+    /// becomes «أخرى» with the text in the field that names it
+    /// (<see cref="ApplicationFormLogic.ConformTextToSelect"/>), entry by entry.
+    /// Only a field whose input type changed text → select is touched, so a
+    /// stale CODE of a list that stayed a list is never mistaken for text.
+    /// </summary>
+    private static async Task CarryTypedAnswersIntoListsAsync(
+        ExpertHubDbContext db, Application draft, CancellationToken ct)
+    {
+        var typedBefore = await db.FormFields
+            .Where(f => f.SchemaVersion == draft.SchemaVersion
+                && (f.InputType == "text" || f.InputType == "textarea"))
+            .Select(f => f.FieldCode)
+            .ToListAsync(ct);
+        var current = (await db.FormFields
+                .Where(f => f.SchemaVersion == FormSchemaVersions.Current)
+                .ToListAsync(ct))
+            .Select(f => ApplicationFormLogic.Parse(f.Definition))
+            .ToList();
+        var becameLists = current
+            .Where(f => f.Type == "select" && typedBefore.Contains(f.Id))
+            .ToDictionary(f => f.Id, StringComparer.Ordinal);
+        if (becameLists.Count == 0)
+        {
+            return;
+        }
+        var codes = becameLists.Keys.ToList();
+        var rows = await db.ApplicationFieldValues
+            .Where(v => v.ApplicationId == draft.ApplicationId)
+            .ToListAsync(ct);
+        foreach (var row in rows.Where(r => codes.Contains(r.FieldCode)).ToList())
+        {
+            var answers = ApplicationFormLogic.ConformTextToSelect(
+                becameLists[row.FieldCode], current, JsonSerializer.Deserialize<JsonElement>(row.Value));
+            if (answers is null)
+            {
+                continue;
+            }
+            foreach (var (code, value) in answers)
+            {
+                var target = rows.FirstOrDefault(r => r.FieldCode == code
+                    && r.EntryId == row.EntryId && r.EntryIndex == row.EntryIndex);
+                if (target is null)
+                {
+                    target = new ApplicationFieldValue
+                    {
+                        ValueId = Guid.NewGuid(),
+                        ApplicationId = draft.ApplicationId,
+                        FieldCode = code,
+                        EntryId = row.EntryId,
+                        EntryIndex = row.EntryIndex,
+                        Value = value.GetRawText(),
+                    };
+                    db.ApplicationFieldValues.Add(target);
+                    rows.Add(target);
+                }
+                else if (target == row || IsBlank(target.Value))
+                {
+                    // An «أخرى» text the applicant already wrote is kept.
+                    target.Value = value.GetRawText();
+                }
+            }
+        }
+    }
+
+    private static bool IsBlank(string storedJson) =>
+        JsonSerializer.Deserialize<JsonElement>(storedJson) is var v
+        && (v.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined
+            || (v.ValueKind is JsonValueKind.String && string.IsNullOrWhiteSpace(v.GetString())));
 
     /// <summary>Explicit draft save — never issues a reference (`BR-0107`).</summary>
     internal static async Task<IResult> SaveDraftAsync(

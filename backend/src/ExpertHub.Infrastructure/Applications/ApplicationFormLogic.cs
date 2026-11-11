@@ -525,6 +525,50 @@ public static partial class ApplicationFormLogic
             : null;
     }
 
+    /// <summary>
+    /// BUG-060 — a typed answer to a field that became a list with «أخرى»
+    /// («التخصص العام»: free text until <c>dm-gap-01.2026-11-10</c>), as the
+    /// answers the list holds. A text equal to an option's Arabic or English
+    /// name (trimmed) becomes that option; any other text becomes «أخرى» with
+    /// the text kept in the field that names it, so nothing typed is lost.
+    /// </summary>
+    /// <returns>The answers to write (field code → value), or <c>null</c> when
+    /// the value is not such a text (empty, already an option, no «أخرى»).</returns>
+    public static IReadOnlyDictionary<string, JsonElement>? ConformTextToSelect(
+        FieldDefinition field, IReadOnlyList<FieldDefinition> fields, JsonElement value)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(fields);
+        if (field.Type != "select" || field.Options is not { Count: > 0 } options
+            || value.ValueKind is not JsonValueKind.String)
+        {
+            return null;
+        }
+        var text = value.GetString()!.Trim();
+        if (text.Length == 0 || options.Any(o => o.Value == text))
+        {
+            return null;
+        }
+        var named = options.FirstOrDefault(o => o.LabelAr?.Trim() == text || o.LabelEn?.Trim() == text);
+        if (named is not null)
+        {
+            return new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+            {
+                [field.Id] = JsonSerializer.SerializeToElement(named.Value, WireJson),
+            };
+        }
+        var naming = fields.FirstOrDefault(f => f.DependsOn?.FieldId == field.Id && IsOtherNaming(f, fields));
+        if (naming?.DependsOn?.EqualsValue is not { ValueKind: JsonValueKind.String } otherCode)
+        {
+            return null;
+        }
+        return new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        {
+            [field.Id] = otherCode.Clone(),
+            [naming.Id] = JsonSerializer.SerializeToElement(text, WireJson),
+        };
+    }
+
     private static bool IsEmpty(FieldDefinition field, JsonElement value) =>
         field.Type switch
         {

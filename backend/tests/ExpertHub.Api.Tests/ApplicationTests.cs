@@ -382,6 +382,76 @@ public sealed class ApplicationTests
     }
 
     [Fact]
+    public async Task A_carried_draft_turns_a_typed_general_specialization_into_its_option_or_a_named_other()
+    {
+        // BUG-060 — «التخصص العام» was free text until dm-gap-01.2026-11-10.
+        // Nothing typed is lost: an exact option name becomes that option,
+        // anything else becomes «أخرى» with the text in «التخصص العام (أخرى)».
+        await SignInApplicantAsync();
+        var started = await PostJsonAsync("/api/v1/me/applications/draft/start", null);
+        var draftId = Guid.Parse(started.GetProperty("draft").GetProperty("id").GetString()!);
+        await using (var db = _database.CreateContext())
+        {
+            var draft = await db.Applications.SingleAsync(a => a.ApplicationId == draftId);
+            draft.SchemaVersion = FormSchemaVersions.UatRetest;
+            await db.SaveChangesAsync();
+        }
+        // Typed on the free-text form, one qualification each.
+        await PostJsonAsync("/api/v1/me/applications/draft", new
+        {
+            services = new[] { "trainer" },
+            values = new Dictionary<string, object>(),
+            entries = new Dictionary<string, object>
+            {
+                ["education"] = new object[]
+                {
+                    new { entryId = "edu-1", values = new Dictionary<string, object> { ["generalSpecialization"] = " المحاسبة " } },
+                    new { entryId = "edu-2", values = new Dictionary<string, object> { ["generalSpecialization"] = "Economics" } },
+                    new { entryId = "edu-3", values = new Dictionary<string, object> { ["generalSpecialization"] = "الهندسة المالية" } },
+                },
+            },
+        });
+
+        var resumed = (await PostJsonAsync("/api/v1/me/applications/draft/start", null)).GetProperty("draft");
+
+        Assert.Equal(FormSchemaVersions.Current, resumed.GetProperty("schemaVersion").GetString());
+        var education = resumed.GetProperty("entries").GetProperty("education").EnumerateArray()
+            .ToDictionary(e => e.GetProperty("entryId").GetString()!, e => e.GetProperty("values"));
+        // The Arabic name and the English name of an option…
+        Assert.Equal("spec-002", education["edu-1"].GetProperty("generalSpecialization").GetString());
+        Assert.Equal("spec-008", education["edu-2"].GetProperty("generalSpecialization").GetString());
+        Assert.False(education["edu-1"].TryGetProperty("generalSpecializationOther", out _));
+        // …and anything else, kept word for word under «أخرى».
+        Assert.Equal("spec-024", education["edu-3"].GetProperty("generalSpecialization").GetString());
+        Assert.Equal("الهندسة المالية",
+            education["edu-3"].GetProperty("generalSpecializationOther").GetString());
+    }
+
+    [Fact]
+    public async Task A_typed_answer_reads_as_the_option_it_names_or_as_a_named_other()
+    {
+        var schema = await GetJsonAsync("/api/v1/applications/schema");
+        var fields = schema.GetProperty("fields").EnumerateArray()
+            .Select(f => ApplicationFormLogic.Parse(f.GetRawText()))
+            .ToList();
+        var general = fields.Single(f => f.Id == "generalSpecialization");
+        Assert.Equal("select", general.Type);
+        Assert.Equal(
+            fields.Single(f => f.Id == "specializationDetail").Options!.Select(o => o.Value),
+            general.Options!.Select(o => o.Value));
+        IReadOnlyDictionary<string, JsonElement>? Conform(string text) =>
+            ApplicationFormLogic.ConformTextToSelect(general, fields, JsonSerializer.SerializeToElement(text));
+
+        Assert.Equal("spec-002", Conform("المحاسبة")!["generalSpecialization"].GetString());
+        var other = Conform("الهندسة المالية")!;
+        Assert.Equal("spec-024", other["generalSpecialization"].GetString());
+        Assert.Equal("الهندسة المالية", other["generalSpecializationOther"].GetString());
+        // Already an option, or nothing typed: left alone.
+        Assert.Null(Conform("spec-002"));
+        Assert.Null(Conform("  "));
+    }
+
+    [Fact]
     public async Task All_the_preferred_periods_is_the_whole_answer_never_one_of_several()
     {
         var schema = await GetJsonAsync("/api/v1/applications/schema");

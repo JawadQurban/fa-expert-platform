@@ -98,7 +98,7 @@ public sealed class Cap04Tests
         // BR-0404 / J-14/F1/AC-1 — the SAME application-form schema.
         Assert.Equal(FormSchemaVersions.Current,
             profile.GetProperty("formSchema").GetProperty("version").GetString());
-        Assert.Equal(61, profile.GetProperty("formSchema").GetProperty("fields").GetArrayLength());
+        Assert.Equal(62, profile.GetProperty("formSchema").GetProperty("fields").GetArrayLength());
         // The values came across from what they already answered.
         Assert.Equal("قيمة تجريبية",
             profile.GetProperty("fieldValues").GetProperty("responsibilities").GetString());
@@ -216,6 +216,44 @@ public sealed class Cap04Tests
         await using var check = _database.CreateContext();
         Assert.Equal("\"weekend\"", (await check.TrainerFieldValues.SingleAsync(
             v => v.TrainerId == trainerId && v.FieldCode == "preferredPeriods")).Value);
+    }
+
+    [Fact]
+    public async Task A_typed_general_specialization_reads_as_a_named_other_on_the_profile()
+    {
+        // BUG-060 — «التخصص العام» became a list. A typed value on the record
+        // reads as «أخرى» with its text, on the flat values and on the entry,
+        // and the stored row is not rewritten.
+        using var applicant = await SignInAsync("cap04-general", "مدرب التخصص", null);
+        var (trainerId, _) = await ActivatedTrainerAsync(applicant, "cap04-general");
+        await using (var db = _database.CreateContext())
+        {
+            db.TrainerFieldValues.RemoveRange(db.TrainerFieldValues.Where(v => v.TrainerId == trainerId
+                && (v.FieldCode == "generalSpecialization" || v.FieldCode == "generalSpecializationOther")));
+            db.TrainerFieldValues.Add(new TrainerFieldValue
+            {
+                ValueId = Guid.NewGuid(),
+                TrainerId = trainerId,
+                FieldCode = "generalSpecialization",
+                Value = JsonSerializer.Serialize("الهندسة المالية"),
+                EntryId = "edu-1",
+                EntryIndex = 0,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var profile = await GetAsync(applicant, "/api/v1/me/profile/");
+
+        var values = profile.GetProperty("fieldValues");
+        Assert.Equal("spec-024", values.GetProperty("generalSpecialization").GetString());
+        Assert.Equal("الهندسة المالية", values.GetProperty("generalSpecializationOther").GetString());
+        var entry = profile.GetProperty("entries").GetProperty("education").EnumerateArray().First()
+            .GetProperty("values");
+        Assert.Equal("spec-024", entry.GetProperty("generalSpecialization").GetString());
+        Assert.Equal("الهندسة المالية", entry.GetProperty("generalSpecializationOther").GetString());
+        await using var check = _database.CreateContext();
+        Assert.Equal(JsonSerializer.Serialize("الهندسة المالية"), (await check.TrainerFieldValues.SingleAsync(
+            v => v.TrainerId == trainerId && v.FieldCode == "generalSpecialization")).Value);
     }
 
     /* ── BR-0408 / P-48 — file status never reaches the trainer ────────────── */
