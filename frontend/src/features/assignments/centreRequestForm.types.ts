@@ -1,4 +1,5 @@
 import type { AssignmentServiceType } from './assignment.types';
+import { prospectiveComplete, type ProspectiveTrainerInput } from './prospectiveTrainer.types';
 
 /**
  * THE CENTRE REQUEST FORM — Notion «Assignment Matrix» (J-16 / J-17), the
@@ -238,6 +239,12 @@ export interface CreateCentreRequestInput {
    * (`nomineesOf`), so an existing draft or payload still loads.
    */
   readonly specificNominee?: string;
+  /**
+   * UAT `BUG-080` — «إرفاق السيرة الذاتية لمدرب جديد»: new, not yet accredited
+   * trainers named by their CV. Tracked by the trainer-management team; the
+   * slot still goes through matching.
+   */
+  readonly prospectiveTrainers?: readonly ProspectiveTrainerInput[];
 
   /* — form 6 — */
   readonly consultationTopic?: string;
@@ -334,7 +341,9 @@ export type CentreRequestValidationCode =
   | 'domain-required'
   | 'headcount-invalid'
   | 'duplicate-nominee'
-  | 'nominees-exceed-headcount';
+  | 'nominees-exceed-headcount'
+  /** UAT `BUG-080` — a new trainer without a name, a contact or a stored CV. */
+  | 'prospective-incomplete';
 
 function missing(value: string | null | undefined): boolean {
   return value == null || value.trim() === '';
@@ -463,6 +472,9 @@ export function validateCentreRequest(
   }
   if (nominees.length > headcountOf(input)) {
     issues.push('nominees-exceed-headcount');
+  }
+  if ((input.prospectiveTrainers ?? []).some((draft) => !prospectiveComplete(draft))) {
+    issues.push('prospective-incomplete');
   }
 
   return issues;

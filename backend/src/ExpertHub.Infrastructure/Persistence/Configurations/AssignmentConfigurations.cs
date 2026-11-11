@@ -364,3 +364,45 @@ public sealed class SubmissionRoundConfiguration : IEntityTypeConfiguration<Subm
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+/// <summary>
+/// `PROSPECTIVE_TRAINER` — UAT `BUG-080`: a new trainer named on a request by
+/// their CV, tracked until they are accredited. One person once per request:
+/// the same email, mobile or linked user cannot be referred twice on it.
+/// </summary>
+public sealed class ProspectiveTrainerConfiguration : IEntityTypeConfiguration<ProspectiveTrainer>
+{
+    public void Configure(EntityTypeBuilder<ProspectiveTrainer> builder)
+    {
+        builder.ToTable("PROSPECTIVE_TRAINER");
+        builder.HasKey(p => p.ProspectiveId);
+        builder.Property(p => p.ProspectiveId).HasColumnName("prospective_id");
+        builder.Property(p => p.RequestId).HasColumnName("request_id");
+        builder.Property(p => p.FullName).HasColumnName("full_name").HasMaxLength(200);
+        builder.Property(p => p.Email).HasColumnName("email").HasMaxLength(256);
+        builder.Property(p => p.Mobile).HasColumnName("mobile").HasMaxLength(30);
+        builder.Property(p => p.CvAttachmentId).HasColumnName("cv_attachment_id");
+        builder.Property(p => p.Status).HasColumnName("status").HasMaxLength(20);
+        builder.Property(p => p.LinkedUserId).HasColumnName("linked_user_id");
+        builder.Property(p => p.ApplicationId).HasColumnName("application_id");
+        builder.Property(p => p.CreatedBy).HasColumnName("created_by");
+        builder.Property(p => p.CreatedAt).HasColumnName("created_at");
+        builder.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+        builder.HasIndex(p => new { p.RequestId, p.Email }).IsUnique()
+            .HasFilter("[email] IS NOT NULL");
+        builder.HasIndex(p => new { p.RequestId, p.Mobile }).IsUnique()
+            .HasFilter("[mobile] IS NOT NULL");
+        builder.HasIndex(p => new { p.RequestId, p.LinkedUserId }).IsUnique()
+            .HasFilter("[linked_user_id] IS NOT NULL");
+        builder.HasOne<AssignmentRequest>().WithMany().HasForeignKey(p => p.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Attachment>().WithMany().HasForeignKey(p => p.CvAttachmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(p => p.LinkedUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Application>().WithMany().HasForeignKey(p => p.ApplicationId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(p => p.CreatedBy)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -34,6 +34,8 @@ internal static class AttachmentUploads
     internal static readonly IReadOnlyDictionary<string, string> PurposeFeatures = new Dictionary<string, string>
     {
         ["assignment-brochure"] = "F-0501",
+        // UAT `BUG-080` — the CV of a new trainer named on the request.
+        [Assignments.ProspectiveTrainers.CvPurpose] = "F-0501",
         ["service-addendum"] = "F-0305",
         // `P-333` — the trainer's own agreement file, uploaded at J-10 preparation.
         ["agreement-document"] = "F-0301",
