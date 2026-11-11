@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ExpertHub.Core.Domain;
+using ExpertHub.Infrastructure.Applications;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
@@ -240,6 +241,92 @@ public sealed class RepeatableSectionTests
     }
 
     [Fact]
+    public async Task The_join_request_accepts_pdf_only()
+    {
+        // BUG-066 — «طلب الانضمام يقبل DOC و DOCX».
+        await SignInAsync();
+        await StartDraftAsync();
+        await SaveDraftAsync(Education(("edu-1", "bachelor", "جامعة الملك سعود")));
+
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent("qualification-certificate"), "ruleId");
+        form.Add(new StringContent("edu-1"), "entryId");
+        var docx = new ByteArrayContent("PK\u0003\u0004 word"u8.ToArray());
+        docx.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        form.Add(docx, "file", "شهادة.docx");
+        var refused = await _client.PostAsync("/api/v1/me/applications/draft/attachments", form);
+
+        Assert.Equal((HttpStatusCode)422, refused.StatusCode);
+        Assert.Equal("format", (await refused.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("reason").GetString());
+        var schema = await (await _client.GetAsync("/api/v1/applications/schema"))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        foreach (var rule in schema.GetProperty("attachments").EnumerateArray()
+            .Where(r => r.GetProperty("id").GetString() != "photo"))
+        {
+            Assert.Equal(["pdf"], rule.GetProperty("acceptedFormats").EnumerateArray().Select(f => f.GetString()));
+        }
+    }
+
+    [Fact]
+    public async Task A_draft_still_holding_a_word_file_is_refused_on_submit_naming_the_file_to_replace()
+    {
+        // BUG-066 — a DOC/DOCX accepted before the join request became
+        // PDF-only stays on the draft; submission names it, slot by slot.
+        await SignInAsync();
+        await StartDraftAsync();
+        var education = Education(("edu-1", "bachelor", "جامعة الملك سعود"));
+        await SaveDraftAsync(education);
+        await using (var db = _database.CreateContext())
+        {
+            foreach (var (rule, entry, name) in new[]
+            {
+                ("qualification-certificate", (string?)"edu-1", "degree.docx"),
+                ("client-referrals", null, "referral.doc"),
+            })
+            {
+                db.ApplicationAttachments.Add(new ApplicationAttachment
+                {
+                    ApplicationAttachmentId = Guid.NewGuid(),
+                    ApplicationId = _draftId,
+                    RuleCode = rule,
+                    EntryId = entry,
+                    FileName = name,
+                    SizeBytes = 100_000,
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        var submit = await _client.PostAsJsonAsync("/api/v1/me/applications/submit", new
+        {
+            services = new[] { "trainer" },
+            values = new Dictionary<string, object?>(),
+            entries = education,
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, submit.StatusCode);
+        var problem = await submit.Content.ReadFromJsonAsync<JsonElement>();
+        var wrong = problem.GetProperty("wrongFormatAttachments").EnumerateArray()
+            .ToDictionary(w => w.GetProperty("ruleId").GetString()!, w => w.GetProperty("fileName").GetString());
+        Assert.Equal("degree.docx", wrong["qualification-certificate::edu-1"]);
+        // Optional slot — refused all the same.
+        Assert.Equal("referral.doc", wrong["client-referrals"]);
+        // The Word file is not the certificate: the slot reads as missing too.
+        Assert.Contains("qualification-certificate::edu-1", problem.GetProperty("missingAttachmentRuleIds")
+            .EnumerateArray().Select(m => m.GetString()));
+    }
+
+    [Fact]
+    public void A_stored_files_format_is_judged_by_its_extension_against_the_rule()
+    {
+        Assert.True(ApplicationFormLogic.IsFormatAccepted(["pdf"], "cv.PDF"));
+        Assert.False(ApplicationFormLogic.IsFormatAccepted(["pdf"], "cv.docx"));
+        Assert.False(ApplicationFormLogic.IsFormatAccepted(["pdf"], "cv"));
+    }
+
+    [Fact]
     public async Task A_per_entry_file_without_its_entry_is_refused()
     {
         await SignInAsync();
@@ -441,7 +528,7 @@ public sealed class RepeatableSectionTests
                 ApplicationAttachmentId = Guid.NewGuid(),
                 ApplicationId = _draftId,
                 RuleCode = rule.RuleCode,
-                FileName = $"{rule.RuleCode}.pdf",
+                FileName = TestFormValues.FileNameFor(rule),
                 SizeBytes = 100_000,
             });
         }

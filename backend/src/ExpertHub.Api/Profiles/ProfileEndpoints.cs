@@ -639,6 +639,92 @@ public static class ProfileEndpoints
             ApplicationEndpoints.Iso(syncedAt.Value));
     }
 
+    /// <summary>
+    /// The profile's values made to fit the schema version it is shown with,
+    /// read only — nothing stored is rewritten. The same conversions the draft
+    /// carry-over applies:
+    /// <list type="bullet">
+    /// <item>BUG-069 — a single-choice answer to a field that is now a
+    /// multi-select («الفترات المفضلة» = «صباحًا») reads as a one-element list;
+    /// one that is no longer an option («نهاية الأسبوع») reads as unanswered
+    /// (`ApplicationFormLogic.ConformToField`).</item>
+    /// <item>BUG-060 — a typed answer to a field that is now a list with «أخرى»
+    /// («التخصص العام») reads as the option it names, or as «أخرى» with the
+    /// text in the field that names it (`ApplicationFormLogic.ConformTextToSelect`).</item>
+    /// </list>
+    /// </summary>
+    private static async Task<IReadOnlyList<ExpertHub.Infrastructure.Applications.FieldDefinition>> ShownFieldsAsync(
+        ExpertHubDbContext db, string schemaVersion, CancellationToken ct) =>
+        [.. (await db.FormFields
+                .Where(f => f.SchemaVersion == schemaVersion)
+                .Select(f => f.Definition)
+                .ToListAsync(ct))
+            .Select(ExpertHub.Infrastructure.Applications.ApplicationFormLogic.Parse)];
+
+    private static Dictionary<string, JsonElement> Conformed(
+        IReadOnlyList<ExpertHub.Infrastructure.Applications.FieldDefinition> fields,
+        IReadOnlyDictionary<string, JsonElement> source)
+    {
+        var values = new Dictionary<string, JsonElement>(source, StringComparer.Ordinal);
+        foreach (var field in fields)
+        {
+            if (!values.TryGetValue(field.Id, out var stored))
+            {
+                continue;
+            }
+            if (field.Type == "multi-select")
+            {
+                if (ExpertHub.Infrastructure.Applications.ApplicationFormLogic.ConformToField(field, stored) is { } list)
+                {
+                    values[field.Id] = list;
+                }
+                else
+                {
+                    values.Remove(field.Id);
+                }
+            }
+            else if (ExpertHub.Infrastructure.Applications.ApplicationFormLogic.ConformTextToSelect(
+                field, fields, stored) is { } answers)
+            {
+                foreach (var (code, value) in answers)
+                {
+                    // An «أخرى» text already on the record is kept.
+                    if (code == field.Id || !values.ContainsKey(code))
+                    {
+                        values[code] = value;
+                    }
+                }
+            }
+        }
+        return values;
+    }
+
+    private static async Task<Dictionary<string, JsonElement>> ConformedValuesAsync(
+        ExpertHubDbContext db,
+        Dictionary<string, JsonElement> values,
+        string schemaVersion,
+        CancellationToken ct) =>
+        Conformed(await ShownFieldsAsync(db, schemaVersion, ct), values);
+
+    private static async Task<IReadOnlyDictionary<string, IReadOnlyList<DraftEntryWire>>?> ConformedEntriesAsync(
+        ExpertHubDbContext db,
+        IReadOnlyDictionary<string, IReadOnlyList<DraftEntryWire>>? entries,
+        string schemaVersion,
+        CancellationToken ct)
+    {
+        if (entries is null)
+        {
+            return null;
+        }
+        var fields = await ShownFieldsAsync(db, schemaVersion, ct);
+        return entries.ToDictionary(
+            section => section.Key,
+            section => (IReadOnlyList<DraftEntryWire>)[.. section.Value.Select(entry => entry with
+            {
+                Values = entry.Values is null ? null : Conformed(fields, entry.Values),
+            })],
+            StringComparer.Ordinal);
+    }
     private static async Task<List<ProfileFieldStateWire>> AcademyFieldStatesAsync(
         ExpertHubDbContext db,
         IReadOnlySet<string> fromAcademy,
@@ -842,7 +928,7 @@ public static class ProfileEndpoints
             // Nothing stored — this person has no trainer file — so every
             // value on the page comes from the Academy's record, and there are
             // no repeatable entries of their own to carry.
-            merged.Values,
+            await ConformedValuesAsync(db, merged.Values, FormSchemaVersions.Current, ct),
             Entries: null,
             await AcademyFieldStatesAsync(db, merged.FromAcademy, user.UserId, ct),
             new LockedFactsWire(null, null, null, null),
@@ -916,11 +1002,15 @@ public static class ProfileEndpoints
             // The version the trainer applied on — the one their answers and
             // field states (`FieldStatesAsync`) belong to.
             await ApplicationEndpoints.BuildSchemaWireAsync(db, ct, application.SchemaVersion),
-            merged.Values,
+            await ConformedValuesAsync(db, merged.Values, application.SchemaVersion, ct),
             // Every qualification, certificate and past role the applicant was
             // approved with — `merged.Values` is only entry 0, and serving one
             // of three was the profile's half of the repeatable feature.
-            await TrainerEntriesAsync(db, profile.TrainerId, application.SchemaVersion, ct),
+            await ConformedEntriesAsync(
+                db,
+                await TrainerEntriesAsync(db, profile.TrainerId, application.SchemaVersion, ct),
+                application.SchemaVersion,
+                ct),
             await FieldStatesAsync(db, profile, ct),
             new LockedFactsWire(
                 TrainerProfileService.Classification(services),

@@ -18,4 +18,13 @@ internal static class TestFormValues
         // Free text that must contain letters, and the list of cities.
         _ => "قيمة تجريبية",
     };
+
+    /// <summary>
+    /// A stored file name the rule actually accepts. Seeded rows used to be
+    /// <c>{rule}.pdf</c> for every rule, the photo included; since BUG-066 the
+    /// submit gate re-checks a stored file's format, so a PDF «photo» is refused
+    /// as it would be on upload.
+    /// </summary>
+    internal static string FileNameFor(ExpertHub.Core.Domain.AttachmentRule rule) =>
+        $"{rule.RuleCode}.{(System.Text.Json.JsonSerializer.Deserialize<string[]>(rule.AcceptedFormats) ?? ["pdf"]).FirstOrDefault() ?? "pdf"}";
 }

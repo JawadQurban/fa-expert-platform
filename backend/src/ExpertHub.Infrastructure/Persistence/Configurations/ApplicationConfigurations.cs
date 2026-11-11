@@ -24,7 +24,7 @@ public sealed class FormSchemaConfiguration : IEntityTypeConfiguration<FormSchem
         builder.Property(s => s.SelectableServices).HasColumnName("selectable_services").HasMaxLength(200);
         builder.Property(s => s.PublishedAt).HasColumnName("published_at");
 
-        builder.HasData([.. ApplicationSeedData.Schemas, ApplicationSchemadmgap0120260921.Schema, ApplicationSchemadmgap0120260928.Schema, ApplicationSchemadmgap0120260929.Schema, ApplicationSchemadmgap0120261007.Schema, ApplicationSchemadmgap0120261019.Schema, ApplicationSchemadmgap0120261028.Schema]);
+        builder.HasData([.. ApplicationSeedData.Schemas, ApplicationSchemadmgap0120260921.Schema, ApplicationSchemadmgap0120260928.Schema, ApplicationSchemadmgap0120260929.Schema, ApplicationSchemadmgap0120261007.Schema, ApplicationSchemadmgap0120261019.Schema, ApplicationSchemadmgap0120261028.Schema, ApplicationSchemadmgap0120261110.Schema]);
     }
 }
 
@@ -57,7 +57,8 @@ public sealed class FormSectionConfiguration : IEntityTypeConfiguration<FormSect
             .. ApplicationSchemadmgap0120260929.Sections,
             .. ApplicationSchemadmgap0120261007.Sections,
             .. ApplicationSchemadmgap0120261019.Sections,
-            .. ApplicationSchemadmgap0120261028.Sections]);
+            .. ApplicationSchemadmgap0120261028.Sections,
+            .. ApplicationSchemadmgap0120261110.Sections]);
     }
 }
 
@@ -92,7 +93,8 @@ public sealed class FormFieldConfiguration : IEntityTypeConfiguration<FormField>
             .. ApplicationSchemadmgap0120260929.Fields,
             .. ApplicationSchemadmgap0120261007.Fields,
             .. ApplicationSchemadmgap0120261019.Fields,
-            .. ApplicationSchemadmgap0120261028.Fields]);
+            .. ApplicationSchemadmgap0120261028.Fields,
+            .. ApplicationSchemadmgap0120261110.Fields]);
     }
 }
 
@@ -128,7 +130,8 @@ public sealed class AttachmentRuleConfiguration : IEntityTypeConfiguration<Attac
             .. ApplicationSchemadmgap0120260929.Attachments,
             .. ApplicationSchemadmgap0120261007.Attachments,
             .. ApplicationSchemadmgap0120261019.Attachments,
-            .. ApplicationSchemadmgap0120261028.Attachments]);
+            .. ApplicationSchemadmgap0120261028.Attachments,
+            .. ApplicationSchemadmgap0120261110.Attachments]);
     }
 }
 

@@ -15,7 +15,9 @@ import {
   fieldHelp,
   fieldLabel,
   isFieldRequired,
+  multiSelectValue,
   requiringServices,
+  toggleChoice,
 } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
 import { isSearchableSelect } from '../applicationFormLayout';
@@ -208,7 +210,8 @@ export function DynamicFieldRenderer({
         // «اختر كل ما ينطبق» — a fieldset of approved Checkboxes, mirroring
         // the ServiceSelection group pattern. The stored value is the array
         // of selected option values.
-        const selected: readonly string[] = Array.isArray(value) ? value : [];
+        // BUG-069 — an answer from when the field was single-choice reads as a list.
+        const selected = multiSelectValue(field, value);
         if (field.display === 'dropdown') {
           // A list too long for checkboxes — the Kingdom's cities, the
           // Academy's programmes (BUG-004/BUG-005).
@@ -226,13 +229,9 @@ export function DynamicFieldRenderer({
             />
           );
         }
+        // BUG-069 — an `exclusive` option («جميع الفترات المذكورة») is the whole answer.
         const toggle = (optionValue: string) =>
-          onChange(
-            field.id,
-            selected.includes(optionValue)
-              ? selected.filter((candidate) => candidate !== optionValue)
-              : [...selected, optionValue]
-          );
+          onChange(field.id, toggleChoice(field, selected, optionValue));
         const errorId = error != null ? `${wrapperId}-error` : undefined;
         return (
           <fieldset className={styles.group} aria-describedby={errorId}>
