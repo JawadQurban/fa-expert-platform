@@ -528,7 +528,7 @@ public sealed class RepeatableSectionTests
                 ApplicationAttachmentId = Guid.NewGuid(),
                 ApplicationId = _draftId,
                 RuleCode = rule.RuleCode,
-                FileName = $"{rule.RuleCode}.pdf",
+                FileName = TestFormValues.FileNameFor(rule),
                 SizeBytes = 100_000,
             });
         }

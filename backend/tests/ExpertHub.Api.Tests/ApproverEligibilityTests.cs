@@ -237,7 +237,7 @@ public sealed class ApproverEligibilityTests
                     ApplicationAttachmentId = Guid.NewGuid(),
                     ApplicationId = draft.ApplicationId,
                     RuleCode = rule.RuleCode,
-                    FileName = $"{rule.RuleCode}.pdf",
+                    FileName = TestFormValues.FileNameFor(rule),
                     SizeBytes = 100_000,
                 });
             }

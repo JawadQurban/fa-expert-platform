@@ -162,8 +162,9 @@ public sealed class ApplicationTests
         Assert.Equal(6, schema.GetProperty("sections").GetArrayLength());
         // 60: «القطاع» and «المجال (أخرى)» joined on 2026-10-07 (`P-342`),
         // «التخصص (أخرى)» and «اسم الشهادة (أخرى)» on 2026-10-19 (UAT), and
-        // «البرامج أو الفعاليات (أخرى)» on 2026-10-28 (BUG-004).
-        Assert.Equal(60, schema.GetProperty("fields").GetArrayLength());
+        // «البرامج أو الفعاليات (أخرى)» on 2026-10-28 (BUG-004). 62:
+        // «التخصص العام (أخرى)» and «اسم الجامعة (أخرى)» on 2026-11-10 (BUG-060/062).
+        Assert.Equal(62, schema.GetProperty("fields").GetArrayLength());
         Assert.Equal(5, schema.GetProperty("attachments").GetArrayLength());
         // Speaker is never self-service selectable (BR-0113).
         var selectable = schema.GetProperty("selectableServices").EnumerateArray()
@@ -220,8 +221,9 @@ public sealed class ApplicationTests
             JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
         IReadOnlyList<FieldDefinition> all = [.. definitions.Values];
 
-        // General specialization is free text; the qualification label is «المؤهل».
-        Assert.Equal("text", definitions["generalSpecialization"].Type);
+        // General specialization was free text until 2026-11-10, a list since
+        // (BUG-060); the qualification label is «المؤهل».
+        Assert.Equal("select", definitions["generalSpecialization"].Type);
         Assert.Contains(schema.GetProperty("fields").EnumerateArray(), f =>
             f.GetProperty("id").GetString() == "qualificationType"
             && f.GetProperty("labelAr").GetString() == "المؤهل");
@@ -1736,7 +1738,7 @@ public sealed class ApplicationTests
                 ApplicationAttachmentId = Guid.NewGuid(),
                 ApplicationId = draft.ApplicationId,
                 RuleCode = rule.RuleCode,
-                FileName = $"{rule.RuleCode}.pdf",
+                FileName = TestFormValues.FileNameFor(rule),
                 SizeBytes = 100_000,
             });
         }

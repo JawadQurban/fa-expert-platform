@@ -1384,7 +1384,7 @@ public sealed class Cap04Tests
                     ApplicationAttachmentId = Guid.NewGuid(),
                     ApplicationId = Guid.Parse(draftId),
                     RuleCode = rule.RuleCode,
-                    FileName = $"{rule.RuleCode}.pdf",
+                    FileName = TestFormValues.FileNameFor(rule),
                     SizeBytes = 100_000,
                 });
             }
