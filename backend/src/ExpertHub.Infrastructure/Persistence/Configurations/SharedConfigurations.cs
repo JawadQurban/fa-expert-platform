@@ -122,7 +122,7 @@ public sealed class ReferenceValueConfiguration : IEntityTypeConfiguration<Refer
             ListCode = AssignmentCentres.ListCode,
             Code = centre.Code,
             LabelAr = centre.LabelAr,
-            LabelEn = centre.LabelAr,
+            LabelEn = centre.LabelEn ?? centre.LabelAr,
             SortOrder = index + 1,
             IsActive = true,
         }));

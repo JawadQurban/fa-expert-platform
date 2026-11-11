@@ -76,6 +76,11 @@ export interface RequestDetailsDto {
    * request saved before the brochure was stored as a document.
    */
   readonly prospectus: ProspectusDto | null;
+  /**
+   * UAT `BUG-079` — «وصف الطلب»: a private programme or workshop may be
+   * described in writing instead of a prospectus. `null` when it was not.
+   */
+  readonly requestDescription: string | null;
 }
 
 /** The request's prospectus file, as `DetailsOf` serves it. */

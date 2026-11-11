@@ -242,6 +242,60 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     expect(getAssignmentsContent('en').matching.priceLabel).toBe('Agreement details');
   });
 
+  it('UAT BUG-081: the centre’s chosen trainer is flagged and pre-selected for staff review, not offered', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    const ranked = await provider.runMatching(REQUEST);
+    if (!ranked.ok) {
+      throw new Error('no run');
+    }
+    const chosen = ranked.value.ranked[2];
+    const sent: string[][] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      getMatching: async (requestId) => {
+        const result = await provider.getMatching(requestId);
+        return result.ok
+          ? {
+              ok: true,
+              value: {
+                ...result.value,
+                requestedNominees: [{ trainerId: chosen.trainerId, name: chosen.name }],
+              },
+            }
+          : result;
+      },
+      sendPool: (requestId, input) => {
+        sent.push([...input.trainerIds]);
+        return provider.sendPool(requestId, input);
+      },
+    });
+    seedExpertHubSession(['internal']);
+    const { user } = renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    await screen.findByRole('heading', { level: 1, name: copy.heading });
+
+    // Said up front, and already in the selection — removable like any pick.
+    expect(screen.getByText(copy.requestedNominees.title)).toBeInTheDocument();
+    const selection = screen.getByRole('list', { name: copy.selectedHeading });
+    expect(
+      within(selection).getByRole('button', { name: copy.removeSelected(chosen.name) })
+    ).toBeInTheDocument();
+    expect(screen.getByText(copy.selectedCount(1, 6))).toBeInTheDocument();
+
+    // Flagged beside their name in the ranking.
+    await user.click(screen.getByRole('button', { name: copy.runEngine }));
+    await screen.findByText(/نسخة مبدئية/);
+    const row = screen
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByText(copy.requestedNominees.tag) != null);
+    expect(row).toBeDefined();
+    expect(within(row as HTMLElement).getByRole('checkbox', { name: chosen.name })).toBeChecked();
+
+    // Nothing was sent: the pool still goes out by hand, the normal way.
+    expect(sent).toHaveLength(0);
+    expect(copy.requestedNominees.tag).toBe('اختيار الجهة الطالبة');
+    await expectNoA11yViolations(document.body);
+  });
+
   it('UAT BUG-074: someone offered this request before says how it ended, beside their name', async () => {
     const provider = createMockAssignmentProvider({ latencyMs: 0 });
     setAssignmentServiceForTesting({

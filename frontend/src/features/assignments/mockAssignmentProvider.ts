@@ -25,6 +25,7 @@ import {
   type MatchingRunDto,
   type PoolDecisionInput,
   type PoolMemberDto,
+  type RequestedNomineeDto,
   type SendPoolInput,
   type WeightedCriterionId,
   type WeightedCriterionScore,
@@ -423,6 +424,12 @@ const MOCK_CENTRES = [
     labelEn: 'البرامج الخاصة',
   },
   { value: 'ac000000-0000-0000-0000-000000000005', labelAr: 'القيادات', labelEn: 'القيادات' },
+  // UAT `BUG-075` — the sixth centre.
+  {
+    value: 'ac000000-0000-0000-0000-000000000006',
+    labelAr: 'مركز التدريب الرقمي',
+    labelEn: 'Digital Training Centre',
+  },
 ] as const;
 
 const MOCK_RESPONSIBLE_EMPLOYEES = [
@@ -504,6 +511,8 @@ export function createMockAssignmentProvider(
   const brochures = new Map<string, string>();
   /** J-17 — one pool per request, held as the server holds it. */
   const pools = new Map<string, CandidatePoolDto>();
+  /** UAT `BUG-081` — the people each request named, for staff review in J-17. */
+  const requested = new Map<string, readonly RequestedNomineeDto[]>();
 
   function pulledFor(plan: MockPlanSeed): PulledRequestDataDto {
     const program = MOCK_PROGRAMS[plan.programId as keyof typeof MOCK_PROGRAMS];
@@ -840,14 +849,20 @@ export function createMockAssignmentProvider(
         serviceType: serviceTypeFor(input.requestType, input.serviceType) ?? 'trainer',
         programName: { ar: title, en: title },
         requiredHeadcount: headcountOf(input),
-        // J-16/F5 — a named expert skips matching on their own slot. Only when
-        // every slot is named does the whole request bypass matching; a
-        // partly-named request still has slots to match.
-        status: named.length > 0 && named.length >= headcountOf(input) ? 'nominated' : 'matching',
+        // UAT `BUG-081` — a named expert no longer skips matching: the
+        // request goes to J-17, where staff review them like anyone else.
+        status: 'matching',
         createdAt: now,
         createdByName: input.responsibleEmployee,
       };
       requests = [created, ...requests];
+      requested.set(
+        created.requestId,
+        named.map((trainerId) => ({
+          trainerId,
+          name: MOCK_NOMINEES.find((option) => option.value === trainerId)?.labelAr ?? trainerId,
+        }))
+      );
       return { ok: true, value: created };
     },
 
@@ -871,6 +886,7 @@ export function createMockAssignmentProvider(
           // (Trainer Management staff, and the requesting party); the mock
           // grants both so one session can walk the whole journey.
           viewer: { canMatch: viewer?.canMatch ?? true, canApprove: viewer?.canApprove ?? true },
+          requestedNominees: requested.get(requestId) ?? [],
         },
       };
     },
