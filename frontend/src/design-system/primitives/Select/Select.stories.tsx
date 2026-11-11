@@ -57,6 +57,24 @@ export const Disabled: Story = { args: { disabled: true } };
 export const Loading: Story = { args: { loading: true } };
 export const NoOptions: Story = { args: { options: [] } };
 
+/** BUG-068 — long labels wrap inside a panel exactly as wide as the field. */
+export const LongOptions: Story = {
+  args: {
+    searchable: true,
+    options: [
+      {
+        value: 'p1',
+        label: 'برنامج الشهادة المهنية في إدارة المخاطر المالية والامتثال للمؤسسات المصرفية',
+      },
+      {
+        value: 'p2',
+        label: 'البرنامج التنفيذي في التحول الرقمي للخدمات المالية وأنظمة المدفوعات الحديثة',
+      },
+      { value: 'p3', label: 'أساسيات المحاسبة' },
+    ],
+  },
+};
+
 export const Grouped: Story = {
   args: { groups, options: undefined },
 };
