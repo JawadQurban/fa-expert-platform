@@ -260,7 +260,9 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
               ok: true,
               value: {
                 ...result.value,
-                requestedNominees: [{ trainerId: chosen.trainerId, name: chosen.name }],
+                requestedNominees: [
+                  { trainerId: chosen.trainerId, name: chosen.name, reasons: [] },
+                ],
               },
             }
           : result;
@@ -276,6 +278,8 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
 
     // Said up front, and already in the selection — removable like any pick.
     expect(screen.getByText(copy.requestedNominees.title)).toBeInTheDocument();
+    // Nobody here fails a rule, so there is no note about rules.
+    expect(screen.queryByText(copy.requestedNominees.reasonsNote)).not.toBeInTheDocument();
     const selection = screen.getByRole('list', { name: copy.selectedHeading });
     expect(
       within(selection).getByRole('button', { name: copy.removeSelected(chosen.name) })
@@ -294,6 +298,50 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     // Nothing was sent: the pool still goes out by hand, the normal way.
     expect(sent).toHaveLength(0);
     expect(copy.requestedNominees.tag).toBe('اختيار الجهة الطالبة');
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('BUG-081 follow-up: a named person who fails a rule is a note to staff, and a double booking is not pre-selected', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    setAssignmentServiceForTesting({
+      ...provider,
+      getMatching: async (requestId) => {
+        const result = await provider.getMatching(requestId);
+        return result.ok
+          ? {
+              ok: true,
+              value: {
+                ...result.value,
+                requestedNominees: [
+                  { trainerId: 'named-inactive', name: 'أ. منى الحربي', reasons: ['file-status'] },
+                  {
+                    trainerId: 'named-booked',
+                    name: 'أ. فهد القحطاني',
+                    reasons: ['schedule-conflict'],
+                  },
+                ],
+              },
+            }
+          : result;
+      },
+    });
+    seedExpertHubSession(['internal']);
+    renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    await screen.findByRole('heading', { level: 1, name: copy.heading });
+
+    // The reasons are stated beside each name, in the note.
+    expect(screen.getByText(copy.requestedNominees.reasonsNote)).toBeInTheDocument();
+    expect(screen.getByText(copy.exclusionReasons['file-status'])).toBeInTheDocument();
+    expect(screen.getByText(copy.exclusionReasons['schedule-conflict'])).toBeInTheDocument();
+
+    // The inactive file is kept as an override; the double booking cannot be sent.
+    const selection = screen.getByRole('list', { name: copy.selectedHeading });
+    expect(
+      within(selection).getByRole('button', { name: copy.removeSelected('أ. منى الحربي') })
+    ).toBeInTheDocument();
+    expect(
+      within(selection).queryByRole('button', { name: copy.removeSelected('أ. فهد القحطاني') })
+    ).not.toBeInTheDocument();
     await expectNoA11yViolations(document.body);
   });
 

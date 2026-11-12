@@ -110,8 +110,11 @@ internal sealed record CandidatePoolWire(
 internal sealed record MatchingViewerWire(bool CanMatch, bool CanApprove);
 
 /// <summary>UAT `BUG-081` — a person the centre or client named on the
-/// request: the trainer-management team reviews them in J-17 before any offer.</summary>
-internal sealed record RequestedNomineeWire(string TrainerId, string Name);
+/// request: the trainer-management team reviews them in J-17 before any offer.
+/// <c>Reasons</c> — the rules they do not meet for this request, read now; a
+/// note to staff, not a refusal (owner ruling 2026-11-12). Empty when none.</summary>
+internal sealed record RequestedNomineeWire(
+    string TrainerId, string Name, IReadOnlyList<string> Reasons);
 
 /// <remarks><c>RequestedNominees</c> — UAT `BUG-081`: the people the centre or
 /// client named, flagged and pre-selected on the page; empty when none.</remarks>
@@ -419,39 +422,12 @@ public static class AssignmentEndpoints
              * else's. The choice itself is kept in the request's form values
              * (`specificNominees`) — that is what J-17 reads.
              *
-             * Governance still applies at submission: someone not accredited
-             * for this service, or failing an exclusionary row, cannot be
-             * named, and nothing is created.
+             * A named person who fails a rule (not accredited for this
+             * service, or an exclusionary row) is no longer refused here
+             * (owner ruling 2026-11-12, reversing `P-390`'s «trainer no» for
+             * this case): staff now review every named person, so J-17 shows
+             * the reasons beside them instead — `RequestedNomineesAsync`.
              */
-            if (namedTrainerIds.Count > 0)
-            {
-                var candidates = await CandidateInputsAsync(db, ct);
-                var model = await db.MatchingModels.SingleAsync(m => m.IsActive, ct);
-                var context = ContextFor(request);
-                var weights = MatchingEngine.ParseWeights(model.Weights);
-
-                // Every named expert is checked SEPARATELY and the whole
-                // request is refused on the first failure — naming four people
-                // and silently dropping one is the outcome this must not have.
-                // `trainerId` says WHICH card the page should point at.
-                foreach (var trainerId in namedTrainerIds)
-                {
-                    var candidate = candidates.First(c => c.TrainerId == trainerId);
-                    var reasons = RulesFailedBy(candidate, context, weights);
-                    if (reasons.Count > 0)
-                    {
-                        return Results.Problem(
-                            statusCode: 400,
-                            detail: "nominee-not-eligible",
-                            extensions: new Dictionary<string, object?>
-                            {
-                                ["reasons"] = reasons,
-                                ["trainerId"] = trainerId.ToString(),
-                                ["fields"] = SpecificNomineeField,
-                            });
-                    }
-                }
-            }
 
             // UAT `BUG-080` — the slot does not wait for them: the request still
             // goes to matching; the referrals are tracked alongside it.
@@ -1393,7 +1369,8 @@ public static class AssignmentEndpoints
 
     /// <summary>
     /// UAT `BUG-081` — who the centre or client named on the request, in the
-    /// order named, from the stored form (the single legacy value included).
+    /// order named, from the stored form (the single legacy value included),
+    /// each with the rules they do not meet for this request as of now.
     /// </summary>
     private static async Task<IReadOnlyList<RequestedNomineeWire>> RequestedNomineesAsync(
         ExpertHubDbContext db, AssignmentRequest request, CancellationToken ct)
@@ -1410,8 +1387,16 @@ public static class AssignmentEndpoints
             return [];
         }
         var names = await TrainerNamesAsync(db, ct);
+        var model = await db.MatchingModels.SingleAsync(m => m.IsActive, ct);
+        var weights = MatchingEngine.ParseWeights(model.Weights);
+        var context = ContextFor(request);
+        var candidates = await CandidateInputsAsync(db, ct);
         return [.. ids.Select(id => new RequestedNomineeWire(
-            id.ToString(), names.GetValueOrDefault(id, string.Empty)))];
+            id.ToString(),
+            names.GetValueOrDefault(id, string.Empty),
+            candidates.FirstOrDefault(c => c.TrainerId == id) is { } candidate
+                ? RulesFailedBy(candidate, context, weights)
+                : []))];
     }
 
     /// <summary>

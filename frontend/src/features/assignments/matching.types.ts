@@ -240,6 +240,11 @@ export interface CandidatePoolDto {
 export interface RequestedNomineeDto {
   readonly trainerId: string;
   readonly name: string;
+  /**
+   * The rules they do not meet for this request, read when the page loads —
+   * a note to staff, not a refusal (owner ruling 2026-11-12). Empty when none.
+   */
+  readonly reasons: readonly MatchExclusionReason[];
 }
 
 /**

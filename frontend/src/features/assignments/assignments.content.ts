@@ -146,7 +146,6 @@ export interface AssignmentsContent {
     readonly headcountHint: string;
     /** J-16/F5 — what naming a person does to the request. */
     readonly nomineeHint: string;
-    readonly nomineeNotEligible: string;
     /* — the repeatable named-expert picker (up to `requiredHeadcount`) — */
     readonly addNominee: string;
     /** UAT `BUG-080` — «إرفاق السيرة الذاتية لمدرب جديد»: a new trainer by CV. */
@@ -289,6 +288,8 @@ export interface AssignmentsContent {
       readonly tag: string;
       readonly title: string;
       readonly body: (names: string) => string;
+      /** Owner ruling 2026-11-12 — a named person who fails a rule is a note, not a refusal. */
+      readonly reasonsNote: string;
     };
     readonly priceUnavailable: string;
     readonly priceSource: (reference: string) => string;
@@ -455,8 +456,6 @@ const ar: AssignmentsContent = {
     headcountHint: 'عدد الخبراء المطلوبين لهذا الطلب (1 فأكثر).',
     nomineeHint:
       'كل خبير تسمّيه هنا يُعرض على فريق إدارة المدربين ليراجع ملاءمته أثناء المطابقة والترشيح، ولا يُرسل إليه العرض إلا بعد ذلك.',
-    nomineeNotEligible:
-      'الشخص المحدد غير مؤهل لهذا الطلب حاليًا (ملفه غير مفعّل، أو غير معتمد لهذه الخدمة، أو لديه ارتباط مؤكَّد يتعارض مع المواعيد).',
     addNominee: 'إضافة خبير',
     prospective: {
       heading: 'إرفاق السيرة الذاتية لمدرب جديد',
@@ -626,6 +625,8 @@ const ar: AssignmentsContent = {
       title: 'مرشحون سمّتهم الجهة الطالبة',
       body: (names) =>
         `سمّت الجهة الطالبة: ${names}. راجع ملاءمتهم قبل إرسال القائمة؛ أُضيفوا إلى اختيارك ويمكنك إزالتهم، ولا يصلهم عرض إلا بعد اعتماد القائمة.`,
+      reasonsNote:
+        'لا يستوفي بعضهم قواعد المطابقة لهذا الطلب. يمكنك إبقاؤهم، وتظهر الأسباب لمن يعتمد القائمة؛ أما من لديه ارتباط مؤكَّد يتعارض مع المواعيد فلا يمكن إرساله.',
     },
     priceUnavailable: 'لا يوجد سعر لهذا النمط في اتفاقيته.',
     priceSource: (reference) => `المصدر: الاتفاقية ${reference}`,
@@ -796,8 +797,6 @@ const en: AssignmentsContent = {
     headcountHint: 'How many experts this request needs (1 or more).',
     nomineeHint:
       'Each expert named here is shown to the trainer-management team, who review their suitability during matching and nomination; the offer is sent only after that.',
-    nomineeNotEligible:
-      'The named person is not currently eligible for this request (their file is not active, they are not accredited for this service, or a confirmed engagement conflicts with the dates).',
     addNominee: 'Add expert',
     prospective: {
       heading: 'Attach the CV of a new trainer',
@@ -968,6 +967,8 @@ const en: AssignmentsContent = {
       title: 'Candidates named by the requesting party',
       body: (names) =>
         `The requesting party named: ${names}. Review their suitability before sending the list; they are already in your selection and can be removed, and no offer reaches them until the list is approved.`,
+      reasonsNote:
+        'Some of them do not meet the matching rules for this request. You may keep them, and whoever approves the list sees the reasons; someone with a confirmed engagement on these dates cannot be sent.',
     },
     priceUnavailable: 'No price for this delivery mode in their agreement.',
     priceSource: (reference) => `Source: agreement ${reference}`,

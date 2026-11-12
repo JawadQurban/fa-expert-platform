@@ -518,13 +518,11 @@ export default function NewAssignmentRequestPage() {
    * the expert block as a whole, not against one card.
    */
   const nomineeRefusalFor = (detail: string): string | undefined =>
-    detail === 'nominee-not-eligible'
-      ? copy.nomineeNotEligible
-      : detail === 'duplicate-nominee'
-        ? copy.errors['duplicate-nominee']
-        : detail === 'nominees-exceed-headcount'
-          ? copy.errors['nominees-exceed-headcount']
-          : undefined;
+    detail === 'duplicate-nominee'
+      ? copy.errors['duplicate-nominee']
+      : detail === 'nominees-exceed-headcount'
+        ? copy.errors['nominees-exceed-headcount']
+        : undefined;
 
   const submit = () => {
     const input = buildInput();

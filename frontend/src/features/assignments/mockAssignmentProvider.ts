@@ -893,6 +893,8 @@ export function createMockAssignmentProvider(
         named.map((trainerId) => ({
           trainerId,
           name: MOCK_NOMINEES.find((option) => option.value === trainerId)?.labelAr ?? trainerId,
+          // ⚠️ MOCK — the mock keeps no eligibility for named people.
+          reasons: [],
         }))
       );
       return { ok: true, value: created };

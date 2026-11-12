@@ -677,7 +677,9 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
       createRequest: () =>
         Promise.resolve({
           ok: false as const,
-          error: { status: 400, message: 'nominee-not-eligible' },
+          // A rule a named person fails is no longer a refusal (owner ruling
+          // 2026-11-12); naming someone twice still is.
+          error: { status: 400, message: 'duplicate-nominee' },
         }),
     });
     const { user } = await renderForm();
@@ -687,7 +689,7 @@ describe('EH-INT-09 — the centre request form (طلب تقديم البرنا�
 
     await addExpert(user, 1, 'أحمد الغامدي');
     await user.click(screen.getByRole('button', { name: form.submit }));
-    expect(await screen.findByText(form.nomineeNotEligible)).toBeInTheDocument();
+    expect(await screen.findByText(form.errors['duplicate-nominee'])).toBeInTheDocument();
     expect(screen.queryByText(form.successTitle)).not.toBeInTheDocument();
   }, 20000);
 

@@ -330,6 +330,7 @@ public sealed partial class Cap05Tests
         var requested = matching.GetProperty("requestedNominees").EnumerateArray().Single();
         Assert.Equal(named, requested.GetProperty("trainerId").GetString());
         Assert.False(string.IsNullOrEmpty(requested.GetProperty("name").GetString()));
+        Assert.Empty(requested.GetProperty("reasons").EnumerateArray());
 
         // Staff send the pool with them in it, the requesting party approves,
         // and only then does the system open the offer — the normal path.
@@ -409,34 +410,41 @@ public sealed partial class Cap05Tests
     }
 
     [Fact]
-    public async Task A_named_trainer_who_fails_governance_creates_nothing()
+    public async Task A_named_trainer_who_fails_a_rule_is_a_note_to_staff_not_a_refusal()
     {
         using var centre = await SignInAsync(
             "cap05-centre-named2", "منسق المركز", RoleCode.CentreCoordinator);
+        using var staff = await SignInAsync("cap05-staff-named2", "موظف", RoleCode.Manager);
         using var trainers = await SeedTrainersAsync(1);
 
+        // Owner ruling 2026-11-12 (BUG-081 follow-up): a suspended file is
+        // accepted, and J-17 says why staff should look twice.
         var suspended = GeneralProgramRequest();
         suspended["specificNominee"] = trainers.Suspended.ToString();
-        var refused = await centre.PostAsJsonAsync("/api/v1/internal/assignment-requests/", suspended);
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("nominee-not-eligible", problem.GetProperty("detail").GetString());
-        Assert.Contains(problem.GetProperty("reasons").EnumerateArray(),
+        var accepted = await PostAsync(centre, "/api/v1/internal/assignment-requests/", suspended);
+        var matching = await GetAsync(staff,
+            $"/api/v1/internal/assignment-requests/{accepted.GetProperty("requestId").GetString()}/matching");
+        var flagged = matching.GetProperty("requestedNominees").EnumerateArray().Single();
+        Assert.Contains(flagged.GetProperty("reasons").EnumerateArray(),
             r => r.GetString() == "file-status");
 
-        // A trainer who is not accredited for the request's service is refused too.
+        // Not accredited for the request's service: accepted too, and said so.
         var consultation = ConsultationRequest("consultations");
         consultation["specificNominee"] = trainers.Clients.Keys.Single();
-        var wrongService = await centre.PostAsJsonAsync("/api/v1/internal/assignment-requests/", consultation);
-        Assert.Equal(HttpStatusCode.BadRequest, wrongService.StatusCode);
+        var wrongService = await PostAsync(centre, "/api/v1/internal/assignment-requests/", consultation);
+        var wrongMatching = await GetAsync(staff,
+            $"/api/v1/internal/assignment-requests/{wrongService.GetProperty("requestId").GetString()}/matching");
+        Assert.Contains(wrongMatching.GetProperty("requestedNominees").EnumerateArray().Single()
+            .GetProperty("reasons").EnumerateArray(), r => r.GetString() == "not-accredited");
 
+        // Someone who is not a trainer at all is still refused, and creates nothing.
         var unknown = GeneralProgramRequest();
         unknown["specificNominee"] = Guid.NewGuid().ToString();
         var notATrainer = await centre.PostAsJsonAsync("/api/v1/internal/assignment-requests/", unknown);
         Assert.Equal(HttpStatusCode.BadRequest, notATrainer.StatusCode);
 
         await using var db = _database.CreateContext();
-        Assert.False(await db.AssignmentRequests.AnyAsync());
+        Assert.Equal(2, await db.AssignmentRequests.CountAsync());
     }
 
     /* ── J-22 + UAT `BUG-049` — an Academy de-link re-offers to nobody ─────── */

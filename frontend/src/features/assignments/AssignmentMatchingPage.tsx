@@ -154,14 +154,20 @@ export default function AssignmentMatchingPage() {
         const named = matchingResult.value.requestedNominees ?? [];
         setRequested(named);
         // UAT `BUG-081` — on arrival, the centre's choice starts in the
-        // selection, for staff to review and keep or remove.
+        // selection, for staff to review and keep or remove. A rule they fail
+        // travels with them as an override (`P-388`); a double booking cannot
+        // be sent at all, so that person is listed but not pre-selected.
         if (
           !loadedOnce.current &&
           named.length > 0 &&
           matchingResult.value.pool.status === 'not-built' &&
           matchingResult.value.viewer.canMatch
         ) {
-          setSelected(named.map((nominee) => nominee.trainerId));
+          setSelected(
+            named
+              .filter((nominee) => !nominee.reasons.includes('schedule-conflict'))
+              .map((nominee) => nominee.trainerId)
+          );
           remember(named);
         }
         loadedOnce.current = true;
@@ -666,6 +672,29 @@ export default function AssignmentMatchingPage() {
               >
                 {copy.requestedNominees.body(
                   requested.map((nominee) => nominee.name).join(locale === 'en' ? ', ' : '، ')
+                )}
+                {/* Owner ruling 2026-11-12 — a rule a named person fails is
+                    said here, not refused at submission. */}
+                {requested.some((nominee) => nominee.reasons.length > 0) && (
+                  <>
+                    <p className={styles.help}>{copy.requestedNominees.reasonsNote}</p>
+                    <ul className={styles.excluded}>
+                      {requested
+                        .filter((nominee) => nominee.reasons.length > 0)
+                        .map((nominee) => (
+                          <li key={nominee.trainerId} className={styles.excludedRow}>
+                            <span className={styles.whoName}>{nominee.name}</span>
+                            <span className={styles.tags}>
+                              {nominee.reasons.map((reason) => (
+                                <Tag key={reason} variant="error" size="xs">
+                                  {copy.exclusionReasons[reason]}
+                                </Tag>
+                              ))}
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                  </>
                 )}
               </Alert>
             )}
