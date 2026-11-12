@@ -30,6 +30,51 @@ function placeTrigger(trigger: HTMLElement, left: number, width: number) {
 
 const VIEWPORT = window.innerWidth;
 
+describe('BUG-068 — near the foot of the screen, the panel opens upward', () => {
+  /** The field at `top`, 40px tall, and the panel `height` tall once rendered. */
+  function placeAt(trigger: HTMLElement, top: number, height: number) {
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      right: 500,
+      width: 400,
+      top,
+      bottom: top + 40,
+      height: 40,
+      x: 100,
+      y: top,
+      toJSON: () => ({}),
+    });
+    return vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
+  }
+  const VIEWPORT_HEIGHT = window.innerHeight;
+
+  it('opens upward when it does not fit below and there is more room above', async () => {
+    const { user } = renderWithProviders(<Select label="البرامج" options={options} />, {
+      locale: 'ar',
+    });
+    const trigger = screen.getByRole('combobox');
+    const height = placeAt(trigger, VIEWPORT_HEIGHT - 60, 200);
+    await user.click(trigger);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.bottom).toBe('64px');
+    expect(panel.style.top).toBe('');
+    height.mockRestore();
+  });
+
+  it('still opens downward when it fits below', async () => {
+    const { user } = renderWithProviders(<Select label="البرامج" options={options} />, {
+      locale: 'ar',
+    });
+    const trigger = screen.getByRole('combobox');
+    const height = placeAt(trigger, 60, 200);
+    await user.click(trigger);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.top).toBe('104px');
+    expect(panel.style.bottom).toBe('');
+    height.mockRestore();
+  });
+});
+
 describe('BUG-068 — the option panel sits under its field, as wide as it', () => {
   const longOptions = [
     {

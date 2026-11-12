@@ -133,12 +133,17 @@ function buildRows(
 }
 
 interface PanelPosition {
-  readonly top: number;
+  /** Exactly one of `top` (opens down) and `bottom` (opens up) is set. */
+  readonly top?: number;
+  readonly bottom?: number;
   /** The panel's inline-start edge, as a physical offset from that side of the viewport. */
   readonly start: number;
   readonly width: number;
   readonly dir: 'rtl' | 'ltr';
 }
+
+/** Space between the field and its panel, in px — unchanged from the down-only panel. */
+const PANEL_GAP = 4;
 
 /** The field's resolved direction — its nearest explicit `dir`, else the document's. */
 function directionOf(element: Element): 'rtl' | 'ltr' {
@@ -152,15 +157,25 @@ function directionOf(element: Element): 'rtl' | 'ltr' {
  * inline-start edge (the right edge in RTL). It used to be `left` + only a
  * `min-width`, so a list of long names grew past the field and, in RTL, hung
  * off to the left of it. The panel is also kept inside the viewport.
+ *
+ * It opens UPWARD, its bottom edge on the field's top, when it does not fit
+ * below the field and there is more room above (owner ruling 2026-11-12):
+ * near the foot of the screen it used to open into the fold.
  */
-function panelPosition(trigger: Element): PanelPosition {
+function panelPosition(trigger: Element, panelHeight: number): PanelPosition {
   const rect = trigger.getBoundingClientRect();
   const viewport = document.documentElement.clientWidth || window.innerWidth;
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
   const dir = directionOf(trigger);
   const width = Math.min(rect.width, viewport);
   const start = dir === 'rtl' ? viewport - rect.right : rect.left;
+  const roomBelow = viewportHeight - rect.bottom - PANEL_GAP;
+  const roomAbove = rect.top - PANEL_GAP;
+  const upward = panelHeight > roomBelow && roomAbove > roomBelow;
   return {
-    top: rect.bottom + 4,
+    ...(upward
+      ? { bottom: viewportHeight - rect.top + PANEL_GAP }
+      : { top: rect.bottom + PANEL_GAP }),
     start: Math.min(Math.max(start, 0), viewport - width),
     width,
     dir,
@@ -265,7 +280,9 @@ export function Select({
     }
     const update = () => {
       const trigger = triggerRef.current;
-      if (trigger) setPosition(panelPosition(trigger));
+      // The panel is already in the DOM (hidden until placed), so its own
+      // height — capped by `max-block-size` — decides whether it fits below.
+      if (trigger) setPosition(panelPosition(trigger, panelRef.current?.offsetHeight ?? 0));
     };
     update();
     window.addEventListener('resize', update);
@@ -490,6 +507,7 @@ export function Select({
               position
                 ? {
                     top: position.top,
+                    bottom: position.bottom,
                     [position.dir === 'rtl' ? 'right' : 'left']: position.start,
                     width: position.width,
                   }
