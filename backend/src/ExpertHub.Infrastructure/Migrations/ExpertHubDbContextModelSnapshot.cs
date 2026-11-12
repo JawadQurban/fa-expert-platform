@@ -11791,7 +11791,7 @@ namespace ExpertHub.Infrastructure.Migrations
                         new
                         {
                             FieldId = new Guid("ff000000-0000-0000-0010-000000000025"),
-                            Definition = "{\"id\":\"qualificationDate\",\"type\":\"date\",\"sectionId\":\"education\",\"labelAr\":\"تاريخ الحصول على المؤهل\",\"labelEn\":\"Date obtained\",\"requiredFor\":[\"trainer\",\"consultant\",\"content-developer\",\"question-writer\"],\"validation\":{\"maxDate\":\"today\"},\"ownership\":\"expert-hub\",\"order\":5}",
+                            Definition = "{\"id\":\"qualificationDate\",\"type\":\"date\",\"sectionId\":\"education\",\"labelAr\":\"تاريخ الحصول على المؤهل\",\"labelEn\":\"Date obtained\",\"requiredFor\":[\"trainer\",\"consultant\",\"content-developer\",\"question-writer\"],\"validation\":{\"minDate\":\"1950-01-01\",\"maxDate\":\"today\"},\"ownership\":\"expert-hub\",\"order\":5}",
                             FieldCode = "qualificationDate",
                             InputType = "date",
                             LabelAr = "تاريخ الحصول على المؤهل",

@@ -41,6 +41,7 @@ const messages: ValidationMessages = {
   dateNotFuture: 'future',
   dateNotPast: 'past',
   dateBeforeStart: 'before-start',
+  dateTooEarly: (year) => `too-early:${year}`,
   fileFormat: (formats) => `format:${formats}`,
   fileSize: (maxMb) => `size:${maxMb}`,
   fileCount: (max) => `count:${max}`,
@@ -97,6 +98,16 @@ describe('applicationValidation (schema engine)', () => {
     const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     expect(validateFieldValue(field, iso(today), ['trainer'], 'ar', messages)).toBeNull();
     expect(validateFieldValue(field, iso(tomorrow), ['trainer'], 'ar', messages)).toBe('future');
+  });
+
+  it('BUG-063: the qualification date has a fixed floor, named by its year', () => {
+    const field = APPLICATION_FORM_SCHEMA.fields.find((f) => f.id === 'qualificationDate');
+    expect(field?.validation).toEqual({ minDate: '1950-01-01', maxDate: 'today' });
+    const qualification = field as ApplicationFieldSchema;
+    expect(validateFieldValue(qualification, '1949-12-31', ['trainer'], 'ar', messages)).toBe(
+      'too-early:1950'
+    );
+    expect(validateFieldValue(qualification, '1950-01-01', ['trainer'], 'ar', messages)).toBeNull();
   });
 
   it('a notEquals dependency hides a field only while its controller has that value', () => {

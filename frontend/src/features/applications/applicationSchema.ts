@@ -149,6 +149,10 @@ import type { ApplicationService } from './application.types';
  * - BUG-069: «الفترات المفضلة» is a multi-select of صباحًا، ظهرًا، مساءً and
  *   «جميع الفترات المذكورة» (exclusive); «نهاية الأسبوع» is gone.
  *
+ * Corrected IN PLACE before it was ever deployed (the `M46` precedent; the
+ * delta ships as migration `M61`): «تاريخ الحصول على المؤهل» is no earlier
+ * than 1950-01-01 (BUG-063 follow-up, owner ruling 2026-11-12, `P-402`).
+ *
  * Every earlier version keeps exactly what it published.
  *
  * `TEMPORARY_TRANSLATION_REQUIRES_BUSINESS_REVIEW` marks option labels the
@@ -288,6 +292,16 @@ const PDF_ONLY: readonly string[] = ['pdf'];
 
 /** A date that has already happened — obtained, or started (AC-6, BUG-014). */
 const PAST_DATE_VALIDATION: ApplicationFieldSchema['validation'] = { maxDate: 'today' };
+
+/**
+ * BUG-063 (owner ruling 2026-11-12) — «تاريخ الحصول على المؤهل» has an
+ * earliest year as well. 1950 is the lead's working floor: older than any
+ * applicant's qualification, and recorded in `P-402` for the owner to change.
+ */
+const QUALIFICATION_DATE_VALIDATION: ApplicationFieldSchema['validation'] = {
+  minDate: '1950-01-01',
+  maxDate: 'today',
+};
 
 /**
  * The reference lists carry scoring columns (`relevant` on specializations and
@@ -781,7 +795,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       labelAr: 'تاريخ الحصول على المؤهل',
       labelEn: 'Date obtained',
       requiredFor: ALL_SERVICES,
-      validation: PAST_DATE_VALIDATION,
+      validation: QUALIFICATION_DATE_VALIDATION,
       ownership: 'expert-hub',
       order: 5,
     },

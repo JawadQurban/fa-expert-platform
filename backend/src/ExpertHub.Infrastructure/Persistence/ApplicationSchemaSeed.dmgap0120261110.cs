@@ -393,7 +393,7 @@ internal static class ApplicationSchemadmgap0120261110
             LabelEn = "Date obtained",
             InputType = "date",
             OrderIndex = 25,
-            Definition = "{\"id\":\"qualificationDate\",\"type\":\"date\",\"sectionId\":\"education\",\"labelAr\":\"تاريخ الحصول على المؤهل\",\"labelEn\":\"Date obtained\",\"requiredFor\":[\"trainer\",\"consultant\",\"content-developer\",\"question-writer\"],\"validation\":{\"maxDate\":\"today\"},\"ownership\":\"expert-hub\",\"order\":5}",
+            Definition = "{\"id\":\"qualificationDate\",\"type\":\"date\",\"sectionId\":\"education\",\"labelAr\":\"تاريخ الحصول على المؤهل\",\"labelEn\":\"Date obtained\",\"requiredFor\":[\"trainer\",\"consultant\",\"content-developer\",\"question-writer\"],\"validation\":{\"minDate\":\"1950-01-01\",\"maxDate\":\"today\"},\"ownership\":\"expert-hub\",\"order\":5}",
         },
         new
         {

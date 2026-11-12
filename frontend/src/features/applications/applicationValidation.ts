@@ -34,6 +34,11 @@ export interface ValidationMessages {
   readonly invalidValue: string;
   readonly dateNotFuture: string;
   readonly dateNotPast: string;
+  /**
+   * A date before a FIXED floor (`minDate` as an ISO date, not `today`), e.g.
+   * the qualification date's 1950 (BUG-063). Optional: without it, `invalidValue`.
+   */
+  readonly dateTooEarly?: (earliestYear: number) => string;
   /** An end date before its start. Optional: a caller without it gets `invalidValue`. */
   readonly dateBeforeStart?: string;
   readonly fileFormat: (formats: string) => string;
@@ -611,7 +616,10 @@ function dateBoundError(
   }
   const min = field.validation?.minDate;
   if (min != null && value < resolve(min)) {
-    return messages.dateNotPast;
+    // «in the past» is only true of a `today` floor; a fixed one names its year.
+    return min === 'today'
+      ? messages.dateNotPast
+      : (messages.dateTooEarly?.(resolve(min).getFullYear()) ?? messages.invalidValue);
   }
   return null;
 }
