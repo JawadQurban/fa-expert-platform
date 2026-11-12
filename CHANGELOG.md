@@ -36,12 +36,18 @@ The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
   `P-401`); «مجال التخصص» is searchable (BUG-078); a private programme or
   workshop takes a prospectus or a written description, and the trainer sees the
   description in the offer (BUG-079).
-- **DatePicker.** In right-to-left, «الشهر التالي» goes forward again.
+- **DatePicker.** In right-to-left, «الشهر التالي» goes forward again. Days
+  outside a field's allowed range are greyed out and cannot be picked (`P-402`).
+- **Select.** Near the foot of the screen, a dropdown opens upward (BUG-068,
+  `P-402`).
+- **Qualification date.** No earlier than 1950, with a message naming the year
+  (BUG-063, `P-402`, migration `M61QualificationDateFloor`).
 
 ### Changed — UAT round 1 change requests
 
 - **A centre-named trainer is reviewed and offered through the normal pool**
-  (BUG-081, `P-398`).
+  (BUG-081, `P-398`). Naming someone who fails a matching rule no longer
+  refuses the request: staff see the reasons beside the name (`P-402`).
 - **A new trainer can be named by CV** and is tracked from referral to
   accreditation while the slot carries on through matching (BUG-080, `P-397`,
   migration `AddProspectiveTrainers`).
