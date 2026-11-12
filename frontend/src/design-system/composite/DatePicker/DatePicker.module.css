@@ -281,6 +281,14 @@
   color: var(--fads-sys-color-text-disabled);
 }
 
+/* Outside minDate/maxDate (owner ruling 2026-11-12): the existing disabled
+   text token, as the outside-month days already use — no new visual value.
+   Figma re-verification owed: the live node samples no disabled day. */
+.day[data-disabled='true'] {
+  color: var(--fads-sys-color-text-disabled);
+  cursor: not-allowed;
+}
+
 .day[data-today='true'] {
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-color-primary);
 }

@@ -155,6 +155,8 @@ export interface DatePickerProps {
   /**
    * Earliest/latest date the field accepts. They bound the year dropdown's
    * list (BUG-063); without them it spans 100 years before today to 10 after.
+   * A day outside them is shown disabled and cannot be picked (owner ruling
+   * 2026-11-12), but stays in the keyboard path so arrows can cross it.
    */
   readonly minDate?: Date | null;
   readonly maxDate?: Date | null;
@@ -299,6 +301,15 @@ export function DatePicker({
       setVisibleMonth(panel === 0 ? next : addCalendarMonths(next, -1));
     }
   };
+
+  /** Outside `minDate`/`maxDate`, compared as whole days. */
+  const isOutOfBounds = (date: Date) =>
+    (minDate != null &&
+      date.getTime() <
+        new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate()).getTime()) ||
+    (maxDate != null &&
+      date.getTime() >
+        new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()).getTime());
 
   const selectSingleDate = (date: Date) => {
     onChange?.(date);
@@ -510,6 +521,12 @@ export function DatePicker({
                 const isToday = isSameDay(day, today);
                 const isFocusable = panelIndex === focusedPanel && isSameDay(day, focusedDate);
                 const outsideMonth = !isSameCalendarMonth(day, monthDate);
+                const unavailable = isOutOfBounds(day);
+                const pick = () => {
+                  if (unavailable) return;
+                  if (range) selectRangeDate(day);
+                  else selectSingleDate(day);
+                };
                 const accessibleLabel = isToday
                   ? `${todayLabel} ${fullDateFormatter.format(day)}`
                   : fullDateFormatter.format(day);
@@ -532,13 +549,15 @@ export function DatePicker({
                       tabIndex={isFocusable ? 0 : -1}
                       aria-current={isToday ? 'date' : undefined}
                       aria-label={accessibleLabel}
+                      aria-disabled={unavailable || undefined}
+                      data-disabled={unavailable || undefined}
                       data-outside={outsideMonth || undefined}
                       data-today={isToday || undefined}
                       data-selected={isSelected || undefined}
                       data-range-start={isRangeStart || undefined}
                       data-range-end={isRangeEnd || undefined}
                       data-in-range={isInRange || undefined}
-                      onClick={() => (range ? selectRangeDate(day) : selectSingleDate(day))}
+                      onClick={pick}
                       onKeyDown={(event) => {
                         if (event.key === nextKey) {
                           event.preventDefault();
@@ -560,8 +579,7 @@ export function DatePicker({
                           goToMonth(-1);
                         } else if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
-                          if (range) selectRangeDate(day);
-                          else selectSingleDate(day);
+                          pick();
                         }
                       }}
                     >

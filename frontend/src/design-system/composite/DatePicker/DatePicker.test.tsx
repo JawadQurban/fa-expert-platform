@@ -411,6 +411,35 @@ describe('DatePicker', () => {
       expect(years.at(-1)).toBe(2026);
     });
 
+    it('a day outside minDate/maxDate is disabled and cannot be picked, by click or key', async () => {
+      const onChange = vi.fn();
+      const { user } = renderWithProviders(
+        <DatePicker
+          label="Date obtained"
+          value={new Date(2026, 6, 8)}
+          maxDate={new Date(2026, 6, 8)}
+          onChange={onChange}
+        />,
+        { locale: 'en' }
+      );
+      await user.click(screen.getByRole('button', { name: /Date obtained/ }));
+      const dialog = within(screen.getByRole('dialog'));
+      const tomorrow = dialog.getByRole('button', { name: /July 9, 2026/ });
+      expect(tomorrow).toHaveAttribute('aria-disabled', 'true');
+      await user.click(tomorrow);
+      expect(onChange).not.toHaveBeenCalled();
+
+      // The arrow still crosses into it — it is only not selectable.
+      const today = dialog.getByRole('button', { name: /July 8, 2026/ });
+      expect(today).not.toHaveAttribute('aria-disabled');
+      today.focus();
+      await user.keyboard('{ArrowRight}');
+      expect(tomorrow).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(onChange).not.toHaveBeenCalled();
+      await expectNoA11yViolations(document.body);
+    });
+
     it('BUG-063: the year list stays a listbox of real options in a Hijri calendar too', async () => {
       const { user } = renderWithProviders(
         <DatePicker label="تاريخ الميلاد" value={new Date(2024, 0, 1)} calendar="hijri" />,

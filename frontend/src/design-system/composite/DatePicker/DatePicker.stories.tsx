@@ -43,6 +43,16 @@ export const WithHelperText: Story = {
 export const WithError: Story = { args: { errorText: 'الرجاء اختيار تاريخ' } };
 export const Required: Story = { args: { requiredField: true } };
 
+/** Days outside `minDate`/`maxDate` are greyed out and cannot be picked. */
+export const WithBounds: Story = {
+  args: {
+    label: 'تاريخ الحصول على المؤهل',
+    minDate: new Date(1950, 0, 1),
+    maxDate: new Date(),
+    value: new Date(),
+  },
+};
+
 export const HijriCalendar: Story = {
   args: { calendar: 'hijri', value: new Date() },
 };
