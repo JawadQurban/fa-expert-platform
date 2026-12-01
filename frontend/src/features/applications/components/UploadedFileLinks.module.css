@@ -1,0 +1,11 @@
+/* BUG-064 — the «عرض الملف» links under an uploader. Layout only, token only
+   (DC-04/DC-23); every visual is the DS Button. */
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -132,6 +132,56 @@ function buildRows(
     }));
 }
 
+interface PanelPosition {
+  /** Exactly one of `top` (opens down) and `bottom` (opens up) is set. */
+  readonly top?: number;
+  readonly bottom?: number;
+  /** The panel's inline-start edge, as a physical offset from that side of the viewport. */
+  readonly start: number;
+  readonly width: number;
+  readonly dir: 'rtl' | 'ltr';
+}
+
+/** Space between the field and its panel, in px — unchanged from the down-only panel. */
+const PANEL_GAP = 4;
+
+/** The field's resolved direction — its nearest explicit `dir`, else the document's. */
+function directionOf(element: Element): 'rtl' | 'ltr' {
+  const owner = element.closest('[dir="rtl"], [dir="ltr"]');
+  return (owner?.getAttribute('dir') ?? document.documentElement.dir) === 'rtl' ? 'rtl' : 'ltr';
+}
+
+/**
+ * BUG-068 — the panel is portaled to `<body>`, so it is placed from the
+ * trigger's box: under it, exactly as wide as it, and anchored to its
+ * inline-start edge (the right edge in RTL). It used to be `left` + only a
+ * `min-width`, so a list of long names grew past the field and, in RTL, hung
+ * off to the left of it. The panel is also kept inside the viewport.
+ *
+ * It opens UPWARD, its bottom edge on the field's top, when it does not fit
+ * below the field and there is more room above (owner ruling 2026-11-12):
+ * near the foot of the screen it used to open into the fold.
+ */
+function panelPosition(trigger: Element, panelHeight: number): PanelPosition {
+  const rect = trigger.getBoundingClientRect();
+  const viewport = document.documentElement.clientWidth || window.innerWidth;
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+  const dir = directionOf(trigger);
+  const width = Math.min(rect.width, viewport);
+  const start = dir === 'rtl' ? viewport - rect.right : rect.left;
+  const roomBelow = viewportHeight - rect.bottom - PANEL_GAP;
+  const roomAbove = rect.top - PANEL_GAP;
+  const upward = panelHeight > roomBelow && roomAbove > roomBelow;
+  return {
+    ...(upward
+      ? { bottom: viewportHeight - rect.top + PANEL_GAP }
+      : { top: rect.bottom + PANEL_GAP }),
+    start: Math.min(Math.max(start, 0), viewport - width),
+    width,
+    dir,
+  };
+}
+
 export function Select({
   label,
   helperText,
@@ -186,9 +236,7 @@ export function Select({
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(
-    null
-  );
+  const [position, setPosition] = useState<PanelPosition | null>(null);
   const [announce, setAnnounce] = useState('');
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -231,8 +279,10 @@ export function Select({
       return;
     }
     const update = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (rect) setPosition({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      const trigger = triggerRef.current;
+      // The panel is already in the DOM (hidden until placed), so its own
+      // height — capped by `max-block-size` — decides whether it fits below.
+      if (trigger) setPosition(panelPosition(trigger, panelRef.current?.offsetHeight ?? 0));
     };
     update();
     window.addEventListener('resize', update);
@@ -452,9 +502,15 @@ export function Select({
             aria-label={typeof label === 'string' ? label : undefined}
             className={styles.panel}
             data-surface={surface}
+            dir={position?.dir}
             style={
               position
-                ? { top: position.top, left: position.left, minWidth: position.width }
+                ? {
+                    top: position.top,
+                    bottom: position.bottom,
+                    [position.dir === 'rtl' ? 'right' : 'left']: position.start,
+                    width: position.width,
+                  }
                 : { visibility: 'hidden' }
             }
           >

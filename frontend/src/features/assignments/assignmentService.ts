@@ -15,8 +15,10 @@ import type {
   MatchingRunDto,
   MatchingViewerDto,
   PoolDecisionInput,
+  RequestedNomineeDto,
   SendPoolInput,
 } from './matching.types';
+import type { ProspectiveStatusAction, ProspectiveTrainerDto } from './prospectiveTrainer.types';
 
 /**
  * Expert Hub assignment-request service — EH-INT-09 (CAP-05).
@@ -163,11 +165,14 @@ export interface AssignmentService {
   /* ── J-17 — matching and nomination ──────────────────────────────────── */
 
   /** The pool and the viewer's rights for one request. */
-  getMatching(
-    requestId: string
-  ): Promise<
+  getMatching(requestId: string): Promise<
     Result<
-      { readonly pool: CandidatePoolDto; readonly viewer: MatchingViewerDto },
+      {
+        readonly pool: CandidatePoolDto;
+        readonly viewer: MatchingViewerDto;
+        /** UAT `BUG-081` — the centre's named people, for staff review. */
+        readonly requestedNominees?: readonly RequestedNomineeDto[] | null;
+      },
       ExpertHubApiError
     >
   >;
@@ -208,6 +213,27 @@ export interface AssignmentService {
     requestId: string,
     input: PoolDecisionInput
   ): Promise<Result<CandidatePoolDto, ExpertHubApiError>>;
+
+  /* ── UAT `BUG-080` — new trainers named by their CV ─────────────────── */
+
+  /** Store a referral's CV first; the request carries the returned id. */
+  uploadProspectiveCv(file: File): Promise<Result<UploadedAttachmentDto, ExpertHubApiError>>;
+  /** The request's referrals, with their served status. */
+  listProspectiveTrainers(
+    requestId: string
+  ): Promise<Result<readonly ProspectiveTrainerDto[], ExpertHubApiError>>;
+  /** «تم التواصل» / «استبعاد» — answers with the updated list. */
+  setProspectiveStatus(
+    requestId: string,
+    prospectiveId: string,
+    status: ProspectiveStatusAction
+  ): Promise<Result<readonly ProspectiveTrainerDto[], ExpertHubApiError>>;
+  /** `P-350` — link the referral to an existing user, by user id. */
+  linkProspectiveTrainer(
+    requestId: string,
+    prospectiveId: string,
+    userId: string
+  ): Promise<Result<readonly ProspectiveTrainerDto[], ExpertHubApiError>>;
 }
 
 /** Future-API provider — already wired to the versioned endpoint shape. */
@@ -271,9 +297,11 @@ export function createHttpAssignmentProvider(
       return client.post<AssignmentRequestSummaryDto>(base, input);
     },
     getMatching(requestId) {
-      return client.get<{ pool: CandidatePoolDto; viewer: MatchingViewerDto }>(
-        `${base}/${encodeURIComponent(requestId)}/matching`
-      );
+      return client.get<{
+        pool: CandidatePoolDto;
+        viewer: MatchingViewerDto;
+        requestedNominees?: readonly RequestedNomineeDto[] | null;
+      }>(`${base}/${encodeURIComponent(requestId)}/matching`);
     },
     runMatching(requestId) {
       return client.post<MatchingRunDto>(`${base}/${encodeURIComponent(requestId)}/matching/run`);
@@ -291,6 +319,32 @@ export function createHttpAssignmentProvider(
       return client.post<CandidatePoolDto>(
         `${base}/${encodeURIComponent(requestId)}/pool/decision`,
         input
+      );
+    },
+    uploadProspectiveCv(file) {
+      const payload = new FormData();
+      payload.append('purpose', 'prospective-trainer-cv');
+      payload.append('file', file);
+      return client.post<UploadedAttachmentDto>(
+        `${ASSIGNMENTS_API_VERSION}/internal/attachments`,
+        payload
+      );
+    },
+    listProspectiveTrainers(requestId) {
+      return client.get<readonly ProspectiveTrainerDto[]>(
+        `${base}/${encodeURIComponent(requestId)}/prospective-trainers`
+      );
+    },
+    setProspectiveStatus(requestId, prospectiveId, status) {
+      return client.post<readonly ProspectiveTrainerDto[]>(
+        `${base}/${encodeURIComponent(requestId)}/prospective-trainers/${encodeURIComponent(prospectiveId)}/status`,
+        { status }
+      );
+    },
+    linkProspectiveTrainer(requestId, prospectiveId, userId) {
+      return client.post<readonly ProspectiveTrainerDto[]>(
+        `${base}/${encodeURIComponent(requestId)}/prospective-trainers/${encodeURIComponent(prospectiveId)}/link`,
+        { userId }
       );
     },
   };

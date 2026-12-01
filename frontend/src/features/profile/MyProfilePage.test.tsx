@@ -181,10 +181,9 @@ describe('EH-TP-04 — My Profile', () => {
     await expand(content.certificates.heading);
     const permissive = userEvent.setup({ applyAccept: false });
     await permissive.upload(fileInput(container), new File(['x'], 'bad.exe'));
-    // The served `professional-certificate` rule, not a page-local guess.
-    expect(
-      await screen.findByText(content.certificates.formatError('pdf, doc, docx'))
-    ).toBeInTheDocument();
+    // The served `professional-certificate` rule, not a page-local guess —
+    // PDF only since dm-gap-01.2026-11-10 (BUG-066).
+    expect(await screen.findByText(content.certificates.formatError('pdf'))).toBeInTheDocument();
 
     const user = userEvent.setup();
     await user.upload(fileInput(container), pdf('new-cert.pdf'));

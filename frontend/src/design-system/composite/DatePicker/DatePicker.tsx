@@ -133,8 +133,11 @@ export interface DatePickerProps {
   /**
    * Maps to the official Hijri/Gregorian auto-detect behavior described in
    * the live node's own helper text ("Date will automatically detect Hijri
-   * or Georgian date"). `'auto'` (default) shows Hijri for Arabic-family
-   * locales and Gregorian otherwise — the exact typed-input numeral-
+   * or Georgian date"). Defaults to `'gregorian'` (BUG-077: every date the
+   * products store and show is Gregorian, and the former `'auto'` default
+   * put Arabic screens on Hijri unless each call site remembered to opt
+   * out). `'auto'` shows Hijri for Arabic-family locales and Gregorian
+   * otherwise; `'hijri'` forces Hijri — the exact typed-input numeral-
    * ambiguity detection Figma's copy alludes to is not specified anywhere in
    * the live data beyond that one sentence, so it is not implemented;
    * disclosed in the spec, not guessed at.
@@ -149,8 +152,20 @@ export interface DatePickerProps {
   readonly rangeStartLabel?: string;
   readonly rangeEndLabel?: string;
   readonly yearDropdownLabel?: string;
+  /**
+   * Earliest/latest date the field accepts. They bound the year dropdown's
+   * list (BUG-063); without them it spans 100 years before today to 10 after.
+   * A day outside them is shown disabled and cannot be picked (owner ruling
+   * 2026-11-12), but stays in the keyboard path so arrows can cross it.
+   */
+  readonly minDate?: Date | null;
+  readonly maxDate?: Date | null;
   readonly className?: string;
 }
+
+/** Years the dropdown offers around today when no bound is given. */
+const DEFAULT_YEARS_BEFORE_TODAY = 100;
+const DEFAULT_YEARS_AFTER_TODAY = 10;
 
 export function DatePicker({
   label,
@@ -165,7 +180,7 @@ export function DatePicker({
   helperText,
   errorText,
   requiredField = false,
-  calendar = 'auto',
+  calendar = 'gregorian',
   quickOptions = false,
   range = false,
   rangeValue = [null, null],
@@ -173,12 +188,19 @@ export function DatePicker({
   rangeStartLabel = 'Start date',
   rangeEndLabel = 'End date',
   yearDropdownLabel = 'Select year',
+  minDate = null,
+  maxDate = null,
   className,
 }: DatePickerProps) {
   const today = useMemo(() => new Date(), []);
   const resolvedCalendar: 'gregorian' | 'hijri' =
     calendar === 'auto' ? (locale.startsWith('ar') ? 'hijri' : 'gregorian') : calendar;
   const isHijri = resolvedCalendar === 'hijri';
+  // BUG-077 — the calendar is always named in the tag. A bare locale leaves it
+  // to the runtime's CLDR default, and `ar-SA` resolves to Hijri in some
+  // browsers. Only the calendar is pinned; the numbering system (the digits)
+  // stays the locale's own.
+  const calendarLocale = `${locale}-u-ca-${isHijri ? 'islamic-umalqura' : 'gregory'}`;
 
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(value ?? today);
@@ -192,6 +214,7 @@ export function DatePicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useFocusTrap<HTMLDivElement>(open);
   const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const yearMenuRef = useRef<HTMLUListElement>(null);
 
   const invalid = errorText != null && errorText !== false;
 
@@ -279,6 +302,15 @@ export function DatePicker({
     }
   };
 
+  /** Outside `minDate`/`maxDate`, compared as whole days. */
+  const isOutOfBounds = (date: Date) =>
+    (minDate != null &&
+      date.getTime() <
+        new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate()).getTime()) ||
+    (maxDate != null &&
+      date.getTime() >
+        new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()).getTime());
+
   const selectSingleDate = (date: Date) => {
     onChange?.(date);
     setFocusedDate(date);
@@ -320,41 +352,69 @@ export function DatePicker({
 
   const weekdayFormatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(isHijri ? `${locale}-u-ca-islamic-umalqura` : locale, {
+      new Intl.DateTimeFormat(calendarLocale, {
         weekday: 'short',
       }),
-    [locale, isHijri]
+    [calendarLocale]
   );
   const monthFormatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(isHijri ? `${locale}-u-ca-islamic-umalqura` : locale, {
+      new Intl.DateTimeFormat(calendarLocale, {
         month: 'long',
         year: 'numeric',
       }),
-    [locale, isHijri]
+    [calendarLocale]
   );
   const dayFormatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(isHijri ? `${locale}-u-ca-islamic-umalqura` : locale, {
+      new Intl.DateTimeFormat(calendarLocale, {
         day: 'numeric',
       }),
-    [locale, isHijri]
+    [calendarLocale]
   );
   const fullDateFormatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(isHijri ? `${locale}-u-ca-islamic-umalqura` : locale, {
+      new Intl.DateTimeFormat(calendarLocale, {
         dateStyle: 'full',
       }),
-    [locale, isHijri]
+    [calendarLocale]
   );
 
-  const currentSystemYear = isHijri
-    ? toHijri(visibleMonth, locale).year
-    : visibleMonth.getFullYear();
+  const systemYearOf = (date: Date) => (isHijri ? toHijri(date, locale).year : date.getFullYear());
+  const currentSystemYear = systemYearOf(visibleMonth);
+  // BUG-063 — the range is anchored on today (or the given bounds), never on
+  // the visible month: it used to be re-centred on whatever year was showing,
+  // so picking 1926 moved the list to 1826–1936. The visible year is always
+  // included, so a value outside the bounds can still be seen selected.
+  const todaySystemYear = systemYearOf(today);
+  const boundFirstYear =
+    minDate != null ? systemYearOf(minDate) : todaySystemYear - DEFAULT_YEARS_BEFORE_TODAY;
+  const boundLastYear =
+    maxDate != null ? systemYearOf(maxDate) : todaySystemYear + DEFAULT_YEARS_AFTER_TODAY;
+  const firstYear = Math.min(boundFirstYear, currentSystemYear);
+  const lastYear = Math.max(boundLastYear, currentSystemYear, firstYear);
   const yearOptions = useMemo(
-    () => Array.from({ length: 111 }, (_, index) => currentSystemYear - 100 + index),
-    [currentSystemYear]
+    () => Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index),
+    [firstYear, lastYear]
   );
+
+  // BUG-063 — the list opened scrolled to its first year (1926). Open it on
+  // the selected year instead, centred in the list and focused, so the
+  // keyboard starts where the eye does.
+  useEffect(() => {
+    if (!yearMenuOpen) return;
+    const menu = yearMenuRef.current;
+    const selected = menu?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (menu == null || selected == null) return;
+    menu.scrollTop = selected.offsetTop - (menu.clientHeight - selected.offsetHeight) / 2;
+    selected.focus({ preventScroll: true });
+  }, [yearMenuOpen]);
+
+  // Closing the popover closes the year list with it, so a reopen starts on
+  // the calendar.
+  useEffect(() => {
+    if (!open) setYearMenuOpen(false);
+  }, [open]);
 
   const setYear = (year: number) => {
     const next = isHijri
@@ -377,12 +437,15 @@ export function DatePicker({
 
     return (
       <div className={styles.calendar} key={panelIndex}>
+        {/* The flex row already mirrors the buttons' positions under RTL, and
+            the ‹ › glyphs are bidi-mirrored, so the step never flips: the
+            button labelled "next" always goes forward a month. */}
         <div className={styles.monthNav}>
           {panelIndex === 0 && (
             <button
               type="button"
               className={styles.navButton}
-              onClick={() => goToMonth(isRtl ? 1 : -1)}
+              onClick={() => goToMonth(-1)}
               aria-label={previousMonthLabel}
             >
               ‹
@@ -401,7 +464,12 @@ export function DatePicker({
               {panelYear}
             </button>
             {yearMenuOpen && panelIndex === 0 && (
-              <ul className={styles.yearMenu} role="listbox" aria-label={yearDropdownLabel}>
+              <ul
+                ref={yearMenuRef}
+                className={styles.yearMenu}
+                role="listbox"
+                aria-label={yearDropdownLabel}
+              >
                 {yearOptions.map((year) => (
                   <li key={year}>
                     <button
@@ -423,7 +491,7 @@ export function DatePicker({
             <button
               type="button"
               className={styles.navButton}
-              onClick={() => goToMonth(isRtl ? -1 : 1)}
+              onClick={() => goToMonth(1)}
               aria-label={nextMonthLabel}
             >
               ›
@@ -453,6 +521,12 @@ export function DatePicker({
                 const isToday = isSameDay(day, today);
                 const isFocusable = panelIndex === focusedPanel && isSameDay(day, focusedDate);
                 const outsideMonth = !isSameCalendarMonth(day, monthDate);
+                const unavailable = isOutOfBounds(day);
+                const pick = () => {
+                  if (unavailable) return;
+                  if (range) selectRangeDate(day);
+                  else selectSingleDate(day);
+                };
                 const accessibleLabel = isToday
                   ? `${todayLabel} ${fullDateFormatter.format(day)}`
                   : fullDateFormatter.format(day);
@@ -475,13 +549,15 @@ export function DatePicker({
                       tabIndex={isFocusable ? 0 : -1}
                       aria-current={isToday ? 'date' : undefined}
                       aria-label={accessibleLabel}
+                      aria-disabled={unavailable || undefined}
+                      data-disabled={unavailable || undefined}
                       data-outside={outsideMonth || undefined}
                       data-today={isToday || undefined}
                       data-selected={isSelected || undefined}
                       data-range-start={isRangeStart || undefined}
                       data-range-end={isRangeEnd || undefined}
                       data-in-range={isInRange || undefined}
-                      onClick={() => (range ? selectRangeDate(day) : selectSingleDate(day))}
+                      onClick={pick}
                       onKeyDown={(event) => {
                         if (event.key === nextKey) {
                           event.preventDefault();
@@ -503,8 +579,7 @@ export function DatePicker({
                           goToMonth(-1);
                         } else if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
-                          if (range) selectRangeDate(day);
-                          else selectSingleDate(day);
+                          pick();
                         }
                       }}
                     >

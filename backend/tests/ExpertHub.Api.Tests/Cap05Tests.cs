@@ -288,15 +288,15 @@ public sealed partial class Cap05Tests
             slot.GetProperty("backups").EnumerateArray().Single().GetProperty("trainerId").GetString());
     }
 
-    /* ── J-16/F5 — a named person skips matching, never governance ──────────── */
+    /* ── J-16/F5 (CR `BUG-081`) — a named person is reviewed, never auto-offered ── */
 
     [Fact]
-    public async Task A_named_trainer_goes_straight_to_the_offer_as_the_sole_candidate()
+    public async Task A_named_trainer_is_reviewed_by_staff_and_offered_through_the_normal_pool()
     {
         using var staff = await SignInAsync("cap05-staff-named", "موظف", RoleCode.Manager);
         using var centre = await SignInAsync(
             "cap05-centre-named", "منسق المركز", RoleCode.CentreCoordinator);
-        using var trainers = await SeedTrainersAsync(2);
+        using var trainers = await SeedTrainersAsync(3);
         var named = trainers.Clients.Keys.First();
 
         // The dropdown lists the people approved for THIS service — never the
@@ -314,17 +314,28 @@ public sealed partial class Cap05Tests
         body["specificNominee"] = named;
         var created = await PostAsync(centre, "/api/v1/internal/assignment-requests/", body);
         var requestId = created.GetProperty("requestId").GetString()!;
-        Assert.Equal("nominated", created.GetProperty("status").GetString());
-
-        // No matching run, no pool to assemble — the offer already went to them.
+        // UAT `BUG-081` — the request goes to matching like any other: no
+        // pool, no offer, until the trainer-management team has reviewed them.
+        Assert.Equal("matching", created.GetProperty("status").GetString());
         await using (var db = _database.CreateContext())
         {
             var id = Guid.Parse(requestId);
-            Assert.False(await db.MatchingRuns.AnyAsync(r => r.RequestId == id));
-            var pool = await db.CandidatePools.SingleAsync(p => p.RequestId == id);
-            Assert.Equal("named", pool.Path);
-            Assert.Equal("decided", pool.Status);
+            Assert.False(await db.CandidatePools.AnyAsync(p => p.RequestId == id));
+            Assert.False(await db.AssignmentOffers.AnyAsync());
         }
+
+        // J-17 shows them to staff as the centre's choice.
+        var matching = await GetAsync(staff, $"/api/v1/internal/assignment-requests/{requestId}/matching");
+        Assert.Equal("not-built", matching.GetProperty("pool").GetProperty("status").GetString());
+        var requested = matching.GetProperty("requestedNominees").EnumerateArray().Single();
+        Assert.Equal(named, requested.GetProperty("trainerId").GetString());
+        Assert.False(string.IsNullOrEmpty(requested.GetProperty("name").GetString()));
+        Assert.Empty(requested.GetProperty("reasons").EnumerateArray());
+
+        // Staff send the pool with them in it, the requesting party approves,
+        // and only then does the system open the offer — the normal path.
+        var others = trainers.Clients.Keys.Where(id => id != named).ToArray();
+        await RunCycleAsync(staff, centre, requestId, [named, .. others]);
         var slot = (await GetAsync(staff,
             $"/api/v1/internal/assignment-requests/{requestId}/slots")).EnumerateArray().Single();
         Assert.Equal(named, slot.GetProperty("currentOffer").GetProperty("trainerId").GetString());
@@ -375,12 +386,13 @@ public sealed partial class Cap05Tests
             await db.SaveChangesAsync();
         }
 
-        using var trainers = await SeedTrainersAsync(1);
-        var named = trainers.Clients.Keys.Single();
-        var body = GeneralProgramRequest();
-        body["specificNominee"] = named;
-        var created = await PostAsync(centre, "/api/v1/internal/assignment-requests/", body);
+        using var staff = await SignInAsync("cap05-staff-ev0501", "موظف", RoleCode.Manager);
+        using var trainers = await SeedTrainersAsync(3);
+        var created = await PostAsync(centre, "/api/v1/internal/assignment-requests/", GeneralProgramRequest());
         var reference = created.GetProperty("reference").GetString()!;
+        // UAT `BUG-081` — offers open only from a decided pool now.
+        var named = (await ApprovePoolAsync(
+            staff, centre, created.GetProperty("requestId").GetString()!, trainers))[0];
 
         await using (var db = _database.CreateContext())
         {
@@ -398,71 +410,41 @@ public sealed partial class Cap05Tests
     }
 
     [Fact]
-    public async Task A_named_trainer_who_fails_governance_creates_nothing()
+    public async Task A_named_trainer_who_fails_a_rule_is_a_note_to_staff_not_a_refusal()
     {
         using var centre = await SignInAsync(
             "cap05-centre-named2", "منسق المركز", RoleCode.CentreCoordinator);
+        using var staff = await SignInAsync("cap05-staff-named2", "موظف", RoleCode.Manager);
         using var trainers = await SeedTrainersAsync(1);
 
+        // Owner ruling 2026-11-12 (BUG-081 follow-up): a suspended file is
+        // accepted, and J-17 says why staff should look twice.
         var suspended = GeneralProgramRequest();
         suspended["specificNominee"] = trainers.Suspended.ToString();
-        var refused = await centre.PostAsJsonAsync("/api/v1/internal/assignment-requests/", suspended);
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("nominee-not-eligible", problem.GetProperty("detail").GetString());
-        Assert.Contains(problem.GetProperty("reasons").EnumerateArray(),
+        var accepted = await PostAsync(centre, "/api/v1/internal/assignment-requests/", suspended);
+        var matching = await GetAsync(staff,
+            $"/api/v1/internal/assignment-requests/{accepted.GetProperty("requestId").GetString()}/matching");
+        var flagged = matching.GetProperty("requestedNominees").EnumerateArray().Single();
+        Assert.Contains(flagged.GetProperty("reasons").EnumerateArray(),
             r => r.GetString() == "file-status");
 
-        // A trainer who is not accredited for the request's service is refused too.
+        // Not accredited for the request's service: accepted too, and said so.
         var consultation = ConsultationRequest("consultations");
         consultation["specificNominee"] = trainers.Clients.Keys.Single();
-        var wrongService = await centre.PostAsJsonAsync("/api/v1/internal/assignment-requests/", consultation);
-        Assert.Equal(HttpStatusCode.BadRequest, wrongService.StatusCode);
+        var wrongService = await PostAsync(centre, "/api/v1/internal/assignment-requests/", consultation);
+        var wrongMatching = await GetAsync(staff,
+            $"/api/v1/internal/assignment-requests/{wrongService.GetProperty("requestId").GetString()}/matching");
+        Assert.Contains(wrongMatching.GetProperty("requestedNominees").EnumerateArray().Single()
+            .GetProperty("reasons").EnumerateArray(), r => r.GetString() == "not-accredited");
 
+        // Someone who is not a trainer at all is still refused, and creates nothing.
         var unknown = GeneralProgramRequest();
         unknown["specificNominee"] = Guid.NewGuid().ToString();
         var notATrainer = await centre.PostAsJsonAsync("/api/v1/internal/assignment-requests/", unknown);
         Assert.Equal(HttpStatusCode.BadRequest, notATrainer.StatusCode);
 
         await using var db = _database.CreateContext();
-        Assert.False(await db.AssignmentRequests.AnyAsync());
-    }
-
-    [Fact]
-    public async Task When_the_named_trainer_declines_the_slot_falls_back_to_matching()
-    {
-        using var staff = await SignInAsync("cap05-staff-named3", "موظف", RoleCode.Manager);
-        using var centre = await SignInAsync(
-            "cap05-centre-named3", "منسق المركز", RoleCode.CentreCoordinator);
-        using var trainers = await SeedTrainersAsync(3);
-        var named = trainers.Clients.Keys.First();
-        var body = GeneralProgramRequest();
-        body["specificNominee"] = named;
-        var requestId = (await PostAsync(centre, "/api/v1/internal/assignment-requests/", body))
-            .GetProperty("requestId").GetString()!;
-
-        var offerId = await CurrentOfferIdAsync(staff, requestId);
-        await PostAsync(trainers.Clients[named],
-            $"/api/v1/me/assignment-offers/{offerId}/response", new { response = "reject" });
-
-        // UAT `RUN-013` — no backups exist (J-17 was bypassed), so the slot
-        // goes back into ORDINARY matching on its own: not an «exhausted» slot
-        // for staff to re-route by hand, and nobody is offered it meanwhile.
-        var slot = (await GetAsync(staff,
-            $"/api/v1/internal/assignment-requests/{requestId}/slots")).EnumerateArray().Single();
-        Assert.False(slot.GetProperty("exhausted").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, slot.GetProperty("currentOffer").ValueKind);
-        var request = await GetAsync(staff, $"/api/v1/internal/assignment-requests/{requestId}");
-        Assert.Equal("matching", request.GetProperty("status").GetString());
-        var matching = await GetAsync(staff, $"/api/v1/internal/assignment-requests/{requestId}/matching");
-        Assert.Equal("not-built", matching.GetProperty("pool").GetProperty("status").GetString());
-        Assert.True(matching.GetProperty("pool").GetProperty("returnedToMatching").GetBoolean());
-
-        // …and the ordinary cycle runs again: three candidates, the requesting
-        // party's approval, an offer.
-        var others = trainers.Clients.Keys.Where(id => id != named).ToArray();
-        await RunCycleAsync(staff, centre, requestId, [.. others, named]);
-        Assert.Equal(others[0], await CurrentOfferTrainerAsync(staff, requestId));
+        Assert.Equal(2, await db.AssignmentRequests.CountAsync());
     }
 
     /* ── J-22 + UAT `BUG-049` — an Academy de-link re-offers to nobody ─────── */
@@ -611,11 +593,12 @@ public sealed partial class Cap05Tests
         var notNominated = await centre.GetAsync($"/api/v1/internal/trainers/{trainers.Suspended}");
         Assert.Equal(HttpStatusCode.NotFound, notNominated.StatusCode);
 
-        // The named path refuses him for nothing but the two exclusions.
+        // The named path refuses him for nothing but the two exclusions (and,
+        // UAT `BUG-081`, then sends the request to matching for review).
         var named = GeneralProgramRequest();
         named["specificNominee"] = ahmedId.ToString();
         var created = await PostAsync(centre, "/api/v1/internal/assignment-requests/", named);
-        Assert.Equal("nominated", created.GetProperty("status").GetString());
+        Assert.Equal("matching", created.GetProperty("status").GetString());
     }
 
     /// <summary>
@@ -1156,11 +1139,13 @@ public sealed partial class Cap05Tests
         using var centre = await SignInAsync("cap05-ctr-centre", "منسق المركز", RoleCode.CentreCoordinator);
         using var staff = await SignInAsync("cap05-ctr-staff", "موظف", RoleCode.Manager);
 
-        // The five operational centres of the approved Assignment Matrix…
+        // The five operational centres of the approved Assignment Matrix, and
+        // the sixth the owner added in UAT (`BUG-075`)…
         var centres = await GetAsync(staff, "/api/v1/internal/assignment-requests/lookups/centres");
         Assert.Equal(
-            ["البنوك والتمويل", "الأوراق المالية", "التامين", "البرامج الخاصة", "القيادات"],
+            ["البنوك والتمويل", "الأوراق المالية", "التامين", "البرامج الخاصة", "القيادات", "مركز التدريب الرقمي"],
             centres.EnumerateArray().Select(c => c.GetProperty("labelAr").GetString()));
+        Assert.Equal("Digital Training Centre", centres[5].GetProperty("labelEn").GetString());
         // …of which a coordinator is offered only their own (P-351).
         var own = await GetAsync(centre, "/api/v1/internal/assignment-requests/lookups/centres");
         Assert.Equal(["البنوك والتمويل"], own.EnumerateArray().Select(c => c.GetProperty("labelAr").GetString()));
@@ -1935,64 +1920,16 @@ public sealed partial class Cap05Tests
     }
 
     /// <summary>
-    /// `DEF-03` — naming fewer experts than the headcount must leave the rest
-    /// to matching.
-    ///
-    /// <para>
-    /// The code's own comment promised it («Name fewer experts than the
-    /// headcount and the rest still go through J-17»), then opened offers
-    /// against EVERY slot, so — through `DEF-02` — nominee #1 took them all and
-    /// no slot was free. Worse, the partially-named pool is `open`, and sending
-    /// a matching pool REMOVED any undecided pool, cascading the named
-    /// approvals away.
-    /// </para>
+    /// UAT `BUG-081` (replacing `DEF-03`'s two tests) — naming experts opens
+    /// no offer and reserves no slot: every slot goes to matching, and the
+    /// named people are listed for the trainer-management team to review.
     /// </summary>
     [Fact]
-    public async Task Naming_one_expert_of_three_leaves_two_slots_for_matching()
+    public async Task Naming_experts_opens_no_offer_and_leaves_every_slot_to_matching()
     {
         using var staff = await SignInAsync("cap05-staff-partial", "موظف", RoleCode.Manager);
         using var centre = await SignInAsync(
             "cap05-centre-partial", "منسق المركز", RoleCode.CentreCoordinator);
-        using var trainers = await SeedTrainersAsync(8);
-        var named = trainers.Clients.Keys.First();
-
-        var body = GeneralProgramRequest();
-        body["requiredHeadcount"] = 3;
-        body["specificNominees"] = new[] { named };
-        var created = await PostAsync(centre, "/api/v1/internal/assignment-requests/", body);
-        var requestId = created.GetProperty("requestId").GetString()!;
-
-        // Not «nominated» — two slots still need people.
-        Assert.Equal("matching", created.GetProperty("status").GetString());
-
-        var slots = (await GetAsync(staff,
-            $"/api/v1/internal/assignment-requests/{requestId}/slots")).EnumerateArray().ToArray();
-        Assert.Equal(3, slots.Length);
-
-        var offered = slots
-            .Select(s => s.GetProperty("currentOffer"))
-            .Where(o => o.ValueKind == JsonValueKind.Object)
-            .Select(o => o.GetProperty("trainerId").GetString()!)
-            .ToArray();
-
-        // EXACTLY one offer, and it went to the person who was named.
-        Assert.Single(offered);
-        Assert.Equal(named, offered[0]);
-
-        // The named approval survives the matching run for the other slots.
-        await using (var db = _database.CreateContext())
-        {
-            var id = Guid.Parse(requestId);
-            Assert.True(await db.CandidatePools.AnyAsync(p => p.RequestId == id && p.Path == "named"));
-        }
-    }
-
-    [Fact]
-    public async Task Naming_every_expert_leaves_nothing_for_matching()
-    {
-        using var staff = await SignInAsync("cap05-staff-full", "موظف", RoleCode.Manager);
-        using var centre = await SignInAsync(
-            "cap05-centre-full", "منسق المركز", RoleCode.CentreCoordinator);
         using var trainers = await SeedTrainersAsync(5);
         var named = trainers.Clients.Keys.Take(3).ToArray();
 
@@ -2001,22 +1938,19 @@ public sealed partial class Cap05Tests
         body["specificNominees"] = named;
         var created = await PostAsync(centre, "/api/v1/internal/assignment-requests/", body);
         var requestId = created.GetProperty("requestId").GetString()!;
-
-        Assert.Equal("nominated", created.GetProperty("status").GetString());
+        Assert.Equal("matching", created.GetProperty("status").GetString());
 
         var slots = (await GetAsync(staff,
             $"/api/v1/internal/assignment-requests/{requestId}/slots")).EnumerateArray().ToArray();
-        var offered = slots
-            .Select(s => s.GetProperty("currentOffer"))
-            .Where(o => o.ValueKind == JsonValueKind.Object)
-            .Select(o => o.GetProperty("trainerId").GetString()!)
-            .ToArray();
+        Assert.Equal(3, slots.Length);
+        Assert.All(slots, s => Assert.Equal(JsonValueKind.Null, s.GetProperty("currentOffer").ValueKind));
 
-        // Three slots, three named people, three distinct offers.
-        Assert.Equal(3, offered.Length);
-        Assert.Equal(named.Order(StringComparer.Ordinal), offered.Order(StringComparer.Ordinal));
+        // Three slots open → a pool of nine, and the named three listed in order.
+        var matching = await GetAsync(staff, $"/api/v1/internal/assignment-requests/{requestId}/matching");
+        Assert.Equal(3, matching.GetProperty("pool").GetProperty("requiredHeadcount").GetInt32());
+        Assert.Equal(named, matching.GetProperty("requestedNominees").EnumerateArray()
+            .Select(n => n.GetProperty("trainerId").GetString()!));
     }
-
     /// <summary>A complete «برنامج تدريبي عام» (Notion Assignment Matrix, form 1).</summary>
     private static Dictionary<string, object?> GeneralProgramRequest() => new()
     {

@@ -111,6 +111,9 @@ export interface NewApplicationContent {
     /** Appended to an unexpected failure so it can be reported precisely. */
     readonly uploadFailureCode: (status: number) => string;
     readonly removeFailed: string;
+    /** BUG-064 — open an uploaded file to check it. */
+    readonly openFile: string;
+    readonly openFileLabel: (fileName: string) => string;
   };
   readonly review: {
     readonly intro: string;
@@ -250,6 +253,11 @@ export interface NewApplicationContent {
   readonly validation: ValidationMessages & {
     readonly summaryTitle: string;
     readonly missingAttachment: (label: string) => string;
+    /**
+     * BUG-066 — a stored file in a format the form no longer accepts (a DOC or
+     * DOCX saved before the join request became PDF-only): replace it.
+     */
+    readonly replaceAttachment: (label: string, fileName: string, formats: string) => string;
   };
 }
 
@@ -329,6 +337,8 @@ const ar: NewApplicationContent = {
       'حجم الملف أكبر مما يقبله الخادم. جرّب ملفًا أصغر، أو أبلغ الدعم الفني بذلك.',
     uploadFailureCode: (status) => ` (رمز ${status})`,
     removeFailed: 'تعذّر حذف الملف، وما زال محفوظًا في الطلب. أعد المحاولة.',
+    openFile: 'عرض الملف',
+    openFileLabel: (fileName) => `عرض الملف ${fileName} في نافذة جديدة`,
   },
   review: {
     intro: 'راجع بيانات طلبك قبل التقديم. يمكنك تعديل أي قسم قبل الإرسال.',
@@ -466,12 +476,15 @@ const ar: NewApplicationContent = {
     invalidValue: 'القيمة المدخلة غير صحيحة.',
     dateNotFuture: 'لا يمكن أن يكون التاريخ في المستقبل.',
     dateNotPast: 'لا يمكن أن يكون التاريخ في الماضي.',
+    dateTooEarly: (earliestYear) => `لا يمكن أن يسبق التاريخ عام ${earliestYear}.`,
     dateBeforeStart: 'لا يمكن أن يسبق تاريخ الانتهاء تاريخ البدء.',
     fileFormat: (formats) => `صيغة الملف غير مقبولة. الصيغ المسموحة: ${formats}.`,
     fileSize: (maxMb) => `حجم الملف يتجاوز الحد الأقصى (${maxMb} م.ب).`,
     fileCount: (max) => `الحد الأقصى لعدد الملفات هو ${max}.`,
     summaryTitle: 'أكمل العناصر التالية للمتابعة:',
     missingAttachment: (label) => `المرفق «${label}» مطلوب.`,
+    replaceAttachment: (label, fileName, formats) =>
+      `الملف «${fileName}» في «${label}» بصيغة لم تعد مقبولة. احذفه وارفع بدلًا منه ملفًا بصيغة ${formats}.`,
   },
 };
 
@@ -552,6 +565,8 @@ const en: NewApplicationContent = {
       'The file is larger than the server accepts. Try a smaller one, or report this to support.',
     uploadFailureCode: (status) => ` (code ${status})`,
     removeFailed: 'The file could not be removed and is still on the application. Try again.',
+    openFile: 'View file',
+    openFileLabel: (fileName) => `View the file ${fileName} in a new window`,
   },
   review: {
     intro: 'Review your application before submitting. You can edit any section first.',
@@ -690,12 +705,15 @@ const en: NewApplicationContent = {
     invalidValue: 'The entered value is invalid.',
     dateNotFuture: 'The date cannot be in the future.',
     dateNotPast: 'The date cannot be in the past.',
+    dateTooEarly: (earliestYear) => `The date cannot be earlier than ${earliestYear}.`,
     dateBeforeStart: 'The end date cannot be before the start date.',
     fileFormat: (formats) => `File format not accepted. Allowed formats: ${formats}.`,
     fileSize: (maxMb) => `The file exceeds the maximum size (${maxMb} MB).`,
     fileCount: (max) => `The maximum number of files is ${max}.`,
     summaryTitle: 'Complete the following to continue:',
     missingAttachment: (label) => `The attachment “${label}” is required.`,
+    replaceAttachment: (label, fileName, formats) =>
+      `The file “${fileName}” in “${label}” is in a format no longer accepted. Remove it and upload a ${formats} file instead.`,
   },
 };
 

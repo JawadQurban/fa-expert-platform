@@ -347,3 +347,21 @@ export function entrySummaryParts(
   }
   return parts;
 }
+
+/**
+ * BUG-067 — «لا يوجد بحث في القوائم المنسدلة»: a single-choice dropdown longer
+ * than this is searchable, so the applicant types to find a university, a
+ * certificate or a specialization instead of scrolling hundreds of rows.
+ *
+ * A count, not a list of field ids: the schema is served (and versioned) by
+ * the API, so a list that grows in a later version becomes searchable without
+ * a frontend change. Ten is the point past which a list no longer fits the
+ * open panel without scrolling — short ones (yes/no, gender, the experience
+ * buckets) stay plain pick lists.
+ */
+export const SEARCHABLE_SELECT_MIN_OPTIONS = 10;
+
+/** Whether a `select` field renders as a searchable dropdown (BUG-067). */
+export function isSearchableSelect(field: ApplicationFieldSchema): boolean {
+  return field.type === 'select' && (field.options?.length ?? 0) > SEARCHABLE_SELECT_MIN_OPTIONS;
+}

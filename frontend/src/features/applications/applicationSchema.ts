@@ -12,7 +12,7 @@ import type {
 import type { ApplicationService } from './application.types';
 
 /**
- * THE APPLICATION FIELD MAP — version `dm-gap-01.2026-10-28`: the Notion
+ * THE APPLICATION FIELD MAP — version `dm-gap-01.2026-11-10`: the Notion
  * «Application Form Matrix» (Matrices) applied on top of `DM-GAP-01`, the
  * workbook delivered 2026-08-30 as
  * `docs/inputs/trainer-application-form.xlsx`, plus the
@@ -103,7 +103,7 @@ import type { ApplicationService } from './application.types';
  *   unresolved until the business decides — REQUIRES REVIEW.
  * Nothing else changed; every earlier version keeps exactly what it published.
  *
- * `dm-gap-01.2026-10-28` (this version) answers the UAT re-test of 2026-10-28,
+ * `dm-gap-01.2026-10-28` answers the UAT re-test of 2026-10-28,
  * which still marked BUG-006/007/014/015 open:
  * - «التخصص» no longer offers the workbook's footnote row as a value
  *   (`spec-025`, «*عند اختيار اخرى تتيح للخبير أو المدرب كتابة التخصص» — the
@@ -132,6 +132,28 @@ import type { ApplicationService } from './application.types';
  *   A chosen programme is stored with its names (`fieldChoices.ts`), so the
  *   answer stays readable if FAST changes. With FAST unreachable, «أخرى» and
  *   its text still work — submission never waits on FAST.
+ *
+ * `dm-gap-01.2026-11-10` (this version) answers UAT round 1 of 2026-11
+ * (lead-approved, migration `M60`):
+ * - BUG-062: the workbook's footnote rows are no longer options. The
+ *   extraction drops them at source (`tools/data/extract-reference-lists.py`)
+ *   with their «*» markers, so «اسم الجامعة» loses `uni-517` and its «أخرى»
+ *   (`uni-516`) opens «اسم الجامعة (أخرى)» to name it, as «التخصص» already does.
+ *
+ * - BUG-060 (owner ruling 2026-11-10): «التخصص العام» is a searchable dropdown
+ *   over the «جميع التخصصات» list «التخصص» uses, with «أخرى» named in
+ *   «التخصص العام (أخرى)». A draft's typed answer is carried over (P-381).
+ * - BUG-066: the join request's documents (CV, both certificates, client
+ *   referrals) are PDF only. A draft still holding a DOC/DOCX is asked to
+ *   replace it, and the API refuses to submit it.
+ * - BUG-069: «الفترات المفضلة» is a multi-select of صباحًا، ظهرًا، مساءً and
+ *   «جميع الفترات المذكورة» (exclusive); «نهاية الأسبوع» is gone.
+ *
+ * Corrected IN PLACE before it was ever deployed (the `M46` precedent; the
+ * delta ships as migration `M61`): «تاريخ الحصول على المؤهل» is no earlier
+ * than 1950-01-01 (BUG-063 follow-up, owner ruling 2026-11-12, `P-402`).
+ *
+ * Every earlier version keeps exactly what it published.
  *
  * `TEMPORARY_TRANSLATION_REQUIRES_BUSINESS_REVIEW` marks option labels the
  * matrix gives in one language only; the other language is a working
@@ -262,8 +284,24 @@ export const OTHER_PROGRAMME_OPTION: ApplicationFieldOption = {
   labelEn: 'Other',
 };
 
+/**
+ * BUG-066 — «طلب الانضمام يقبل DOC و DOCX»: the join request's documents are
+ * PDF only (lead-approved 2026-11-10). The service request keeps its own rules.
+ */
+const PDF_ONLY: readonly string[] = ['pdf'];
+
 /** A date that has already happened — obtained, or started (AC-6, BUG-014). */
 const PAST_DATE_VALIDATION: ApplicationFieldSchema['validation'] = { maxDate: 'today' };
+
+/**
+ * BUG-063 (owner ruling 2026-11-12) — «تاريخ الحصول على المؤهل» has an
+ * earliest year as well. 1950 is the lead's working floor: older than any
+ * applicant's qualification, and recorded in `P-402` for the owner to change.
+ */
+const QUALIFICATION_DATE_VALIDATION: ApplicationFieldSchema['validation'] = {
+  minDate: '1950-01-01',
+  maxDate: 'today',
+};
 
 /**
  * The reference lists carry scoring columns (`relevant` on specializations and
@@ -299,24 +337,21 @@ export const OTHER_DOMAIN_OPTION: ApplicationFieldOption = {
 export const OTHER_SPECIALIZATION_VALUE = 'spec-024';
 
 /**
- * The «جميع التخصصات» sheet's footnote — «*عند اختيار اخرى تتيح للخبير أو
- * المدرب كتابة التخصص» — which the extraction read as a 25th specialization.
- * It is the requirement BUG-006 asks for, not a value anyone can hold.
- */
-const SPECIALIZATION_FOOTNOTE_VALUE = 'spec-025';
-
-/**
- * «التخصص»'s options since `dm-gap-01.2026-10-28`: the master list without its
- * footnote row, and without the footnote's asterisk on «أخرى*». The master
- * list keeps both, verbatim, as every earlier schema version does.
+ * «التخصص»'s options. Since `dm-gap-01.2026-11-10` the master list itself no
+ * longer carries the workbook's footnote row or «أخرى*»'s asterisk — the
+ * extraction drops them at source (BUG-062) — so it is used as it is. Every
+ * earlier version keeps the list it published, in its own seed.
  */
 const SPECIALIZATION_OPTIONS: readonly ApplicationFieldOption[] = asOptions(
-  ACADEMIC_SPECIALIZATION_OPTIONS.filter((option) => option.value !== SPECIALIZATION_FOOTNOTE_VALUE)
-).map((option) => ({
-  value: option.value,
-  labelAr: option.labelAr.replace(/\*+$/, '').trim(),
-  labelEn: option.labelEn.replace(/\*+$/, '').trim(),
-}));
+  ACADEMIC_SPECIALIZATION_OPTIONS
+);
+
+/**
+ * «أخرى» in «اسم الجامعة» — the owner's own list carries it as `uni-516`; its
+ * footnote («**عند اختياراخرى تتيح للخبيرأوالمدرب كتابة التخصص», once
+ * `uni-517`) asks for exactly what «اسم الجامعة (أخرى)» does (BUG-062).
+ */
+export const OTHER_UNIVERSITY_VALUE = 'uni-516';
 
 /** «أخرى» in «اسم الشهادة» — not one of the master list's `cert-###` codes. */
 export const OTHER_CERTIFICATE_OPTION: ApplicationFieldOption = {
@@ -331,7 +366,7 @@ const YES_NO_OPTIONS: readonly ApplicationFieldOption[] = [
 ];
 
 export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
-  version: 'dm-gap-01.2026-10-28',
+  version: 'dm-gap-01.2026-11-10',
   // Speaker intentionally absent (`BR-0113`) — and the workbook's own `*`
   // legend confirms the form is for the four contractual services. The
   // workbook's «الخدمة | Service Type» row IS the service-selection step the
@@ -660,19 +695,36 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       order: 1,
     },
     {
-      // Free text — the matrix table's own type (business decision,
-      // 2026-09-16). FAST holds the same field as free text too
-      // (`qualifications-education.generalSpecialization`); no authoritative list
-      // exists to offer instead.
+      // BUG-060 (owner ruling 2026-11-10): «التخصص العام» is a dropdown over
+      // the SAME «جميع التخصصات» list «التخصص» uses, «أخرى» included, named in
+      // «التخصص العام (أخرى)». Searchable (a long list, BUG-067). Free text
+      // from 2026-09-16 until this version; a draft's typed answer is carried
+      // over (P-381): an exact option name becomes that option, anything else
+      // becomes «أخرى» with the text kept in `generalSpecializationOther`.
       id: 'generalSpecialization',
-      type: 'text',
+      type: 'select',
       sectionId: 'education',
       labelAr: 'التخصص العام',
       labelEn: 'General specialization',
       requiredFor: ALL_SERVICES,
-      validation: textValidation(200),
+      options: SPECIALIZATION_OPTIONS,
       ownership: 'expert-hub',
       order: 2,
+    },
+    {
+      // BUG-060 — «أخرى» named. Shown, and then mandatory, only for `spec-024`.
+      id: 'generalSpecializationOther',
+      type: 'text',
+      sectionId: 'education',
+      labelAr: 'التخصص العام (أخرى)',
+      labelEn: 'General specialization (other)',
+      helpAr: 'اكتب تخصصك العام إن لم يكن في القائمة.',
+      helpEn: 'Name your general specialization if it is not in the list.',
+      requiredFor: ALL_SERVICES,
+      dependsOn: { fieldId: 'generalSpecialization', equals: OTHER_SPECIALIZATION_VALUE },
+      validation: textValidation(200),
+      ownership: 'expert-hub',
+      order: 2.1,
     },
     {
       // The owner's «جميع التخصصات» list, delivered 2026-09-21 — this closes
@@ -713,9 +765,26 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       labelAr: 'اسم الجامعة',
       labelEn: 'University name',
       requiredFor: ALL_SERVICES,
+      // BUG-062 — without the workbook's footnote row since 2026-11-10.
       options: asOptions(UNIVERSITY_OPTIONS),
       ownership: 'expert-hub',
       order: 4,
+    },
+    {
+      // BUG-062 — «أخرى» named, as the list's own footnote asks. Shown, and
+      // then mandatory, only for `uni-516`.
+      id: 'universityNameOther',
+      type: 'text',
+      sectionId: 'education',
+      labelAr: 'اسم الجامعة (أخرى)',
+      labelEn: 'University name (other)',
+      helpAr: 'اكتب اسم جامعتك إن لم تكن في القائمة.',
+      helpEn: 'Name your university if it is not in the list.',
+      requiredFor: ALL_SERVICES,
+      dependsOn: { fieldId: 'universityName', equals: OTHER_UNIVERSITY_VALUE },
+      validation: textValidation(200),
+      ownership: 'expert-hub',
+      order: 4.1,
     },
     {
       // ⚠️ The «at least 3 years old» rule from the earlier reference form is
@@ -726,7 +795,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       labelAr: 'تاريخ الحصول على المؤهل',
       labelEn: 'Date obtained',
       requiredFor: ALL_SERVICES,
-      validation: PAST_DATE_VALIDATION,
+      validation: QUALIFICATION_DATE_VALIDATION,
       ownership: 'expert-hub',
       order: 5,
     },
@@ -1377,17 +1446,31 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
     {
       // TEMPORARY_TRANSLATION_REQUIRES_BUSINESS_REVIEW — English option labels.
       // Optional — REQUIRES REVIEW.
+      //
+      // BUG-069 (owner, 2026-11-10): «صباحًا، ظهرًا، مساءً، جميع الفترات
+      // المذكورة», several at once — «نهاية الأسبوع» is gone. Until this
+      // version a single choice; an answer given then is carried by the
+      // draft carry-over (P-381): morning/noon/evening become a one-element
+      // list, «weekend» is dropped. «جميع الفترات المذكورة» is `exclusive`:
+      // chosen alone it is the whole answer.
       id: 'preferredPeriods',
-      type: 'select',
+      type: 'multi-select',
       sectionId: 'availability',
       labelAr: 'الفترات المفضلة',
       labelEn: 'Preferred periods',
+      helpAr: 'اختر فترة أو أكثر، أو «جميع الفترات المذكورة».',
+      helpEn: 'Choose one or more periods, or “All of the periods above”.',
       requiredFor: [],
       options: [
         { value: 'morning', labelAr: 'صباحًا', labelEn: 'Morning' },
         { value: 'noon', labelAr: 'ظهرًا', labelEn: 'Noon' },
         { value: 'evening', labelAr: 'مساءً', labelEn: 'Evening' },
-        { value: 'weekend', labelAr: 'نهاية الأسبوع', labelEn: 'Weekend' },
+        {
+          value: 'all-periods',
+          labelAr: 'جميع الفترات المذكورة',
+          labelEn: 'All of the periods above',
+          exclusive: true,
+        },
       ],
       ownership: 'expert-hub',
       order: 7,
@@ -1415,9 +1498,10 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
     },
   ],
   // The workbook's file fields, as attachment rules. ⚠️ It marks formats and
-  // sizes as «still need to be defined» — so the values reuse J-01's APPROVED
-  // attachment-validation table unchanged (images JPG/PNG · documents
-  // PDF/DOC/DOCX · 1 MB), exactly as before.
+  // sizes as «still need to be defined» — so the values reused J-01's APPROVED
+  // attachment-validation table (images JPG/PNG · documents PDF/DOC/DOCX ·
+  // 1 MB) until UAT BUG-066 (2026-11-10, lead-approved): documents are PDF
+  // only in the join request. The photo keeps JPG/PNG.
   attachments: [
     {
       id: 'photo',
@@ -1432,7 +1516,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'cv',
       labelAr: 'السيرة الذاتية',
       labelEn: 'CV / résumé',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 1,
       requiredFor: ALL_SERVICES,
@@ -1444,7 +1528,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'qualification-certificate',
       labelAr: 'شهادة التأهيل العلمي',
       labelEn: 'Qualification certificate',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 1,
       requiredFor: ALL_SERVICES,
@@ -1457,7 +1541,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'professional-certificate',
       labelAr: 'الشهادة المهنية',
       labelEn: 'Professional certificate',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 1,
       requiredFor: ALL_SERVICES,
@@ -1475,7 +1559,7 @@ export const APPLICATION_FORM_SCHEMA: ApplicationFormSchemaDto = {
       id: 'client-referrals',
       labelAr: 'إحالات العملاء / شهادات المشاركين',
       labelEn: 'Client referrals / testimonials',
-      acceptedFormats: ['pdf', 'doc', 'docx'],
+      acceptedFormats: PDF_ONLY,
       maxSizeMb: 1,
       maxCount: 20,
       requiredFor: [],

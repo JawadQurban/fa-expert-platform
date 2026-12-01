@@ -8,7 +8,11 @@ import {
 } from './reRouting.types';
 import { arNumber } from '../../shared/formatting';
 import { getTrainerClassificationLabels } from '../directory/directory.content';
-import type { MatchExclusionReason, WeightedCriterionId } from '../assignments/matching.types';
+import type {
+  CandidatePreviousOffer,
+  MatchExclusionReason,
+  WeightedCriterionId,
+} from '../assignments/matching.types';
 import type { RankOrderLabels } from '../assignments/rankOrder';
 
 /**
@@ -75,6 +79,8 @@ export interface ReRoutingContent {
   readonly priceLabel: string;
   readonly priceUnavailable: string;
   readonly returningCandidate: string;
+  /** UAT `BUG-074` — how their earlier offer on this request ended, beside the name. */
+  readonly previousOffer: Readonly<Record<CandidatePreviousOffer, string>>;
   /** F3/AC-2 — where the price comes from, and the identity card. */
   readonly priceSource: (reference: string) => string;
   readonly identityCardLink: string;
@@ -196,7 +202,7 @@ const ar: ReRoutingContent = {
   poolSizeNote: (required) =>
     `المقعد الواحد يحتاج ${fmtAr(required)} مرشحين بالضبط — لا أقل ولا أكثر.`,
   sendPool: 'إرسال القائمة إلى الجهة الطالبة',
-  priceLabel: 'السعر',
+  priceLabel: 'تفاصيل الاتفاقية',
   priceUnavailable: 'لا يوجد سعر لهذا النمط في اتفاقيته.',
   priceSource: (reference) => `المصدر: الاتفاقية ${reference}`,
   identityCardLink: 'عرض البطاقة التعريفية',
@@ -206,6 +212,10 @@ const ar: ReRoutingContent = {
   decidedCount: (decided, total) => `قررت ${fmtAr(decided)} من ${fmtAr(total)}`,
   historySentOn: (sentOn) => `أُرسل العرض في ${sentOn}`,
   returningCandidate: 'سبق ترشيحه لهذا المقعد',
+  previousOffer: {
+    rejected: 'سبق ترشيحه — رفض العرض',
+    expired: 'سبق ترشيحه — انتهاء المدة دون رد',
+  },
 
   decisionHeading: 'قرار الجهة الطالبة',
   decisionNote: 'راجع كل مرشح على حدة: اقبله أو ارفضه، ثم رتّب المقبولين حسب الأفضلية.',
@@ -324,7 +334,7 @@ const en: ReRoutingContent = {
   selectedCount: (selected, required) => `${selected} of ${required} selected`,
   poolSizeNote: (required) => `One slot needs exactly ${required} candidates — no fewer, no more.`,
   sendPool: 'Send the list to the requesting party',
-  priceLabel: 'Price',
+  priceLabel: 'Agreement details',
   priceUnavailable: 'No price for this delivery mode in their agreement.',
   priceSource: (reference) => `Source: agreement ${reference}`,
   identityCardLink: 'View the identity card',
@@ -334,6 +344,10 @@ const en: ReRoutingContent = {
   decidedCount: (decided, total) => `Decided ${decided} of ${total}`,
   historySentOn: (sentOn) => `Offered on ${sentOn}`,
   returningCandidate: 'Previously nominated for this slot',
+  previousOffer: {
+    rejected: 'Nominated before — declined the offer',
+    expired: 'Nominated before — the offer expired unanswered',
+  },
 
   decisionHeading: 'Requesting party decision',
   decisionNote:

@@ -7,6 +7,7 @@ import type { ApplicationAttachmentRule, ApplicationFormSchemaDto } from '../app
 import { isRuleRequired, ruleLabel } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
 import { IconTile } from '../../../shared/workspace/IconTile';
+import { UploadedFileLinks } from './UploadedFileLinks';
 import styles from './AttachmentSection.module.css';
 
 /**
@@ -32,6 +33,7 @@ export function AttachmentSection({
   content,
   onSelect,
   onRemove,
+  fileUrl,
 }: {
   readonly schema: ApplicationFormSchemaDto;
   /**
@@ -47,6 +49,8 @@ export function AttachmentSection({
   readonly content: NewApplicationContent;
   readonly onSelect: (rule: ApplicationAttachmentRule, selected: File[]) => void;
   readonly onRemove: (ruleId: string, fileId: string) => void;
+  /** BUG-064 — a stored file's download route, by its id. */
+  readonly fileUrl: (fileId: string) => string | null | undefined;
 }) {
   return (
     <div className={styles.rules}>
@@ -100,6 +104,7 @@ export function AttachmentSection({
                 browseLabel={content.attachmentsStep.browseLabel}
                 removeLabel={content.attachmentsStep.removeLabel}
               />
+              <UploadedFileLinks files={files[rule.id] ?? []} urlOf={fileUrl} content={content} />
             </div>
           );
         })}

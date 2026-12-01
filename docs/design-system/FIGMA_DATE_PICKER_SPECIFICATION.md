@@ -37,11 +37,11 @@ Date Picker (open, range=True)
 
 ## 2. Variant Properties
 
-| Property | Values | Notes |
-|---|---|---|
-| `rtl` | `False`, `True` | Mirrors day-arrow-key direction and (per the pre-existing implementation) month-nav button function |
-| `range` | `False`, `True` | Single date vs. two-calendar range selection |
-| `picker` | closed (trigger only) / open (trigger + popover) | Not a runtime prop — corresponds to the component's own open/closed UI state |
+| Property | Values                                           | Notes                                                                                               |
+| -------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `rtl`    | `False`, `True`                                  | Mirrors day-arrow-key direction and (per the pre-existing implementation) month-nav button function |
+| `range`  | `False`, `True`                                  | Single date vs. two-calendar range selection                                                        |
+| `picker` | closed (trigger only) / open (trigger + popover) | Not a runtime prop — corresponds to the component's own open/closed UI state                        |
 
 Non-variant properties confirmed by inspecting the underlying instances: `showHint` (boolean, the Hijri/Gregorian helper text), `inputField`/`dualMonthView` (booleans controlling whether the date-value text fields and the second calendar render), `quickOptions` (boolean, sidebar visibility — only sampled with `range=True`).
 
@@ -97,10 +97,15 @@ the **only** specification of this behavior anywhere in the live data — no
 further detail on the exact typed-input numeral-ambiguity detection
 mechanism exists in Figma beyond that one sentence. Implemented as:
 
-- A `calendar` prop (`'gregorian' | 'hijri' | 'auto'`, default `'auto'`).
+- A `calendar` prop (`'gregorian' | 'hijri' | 'auto'`, default `'gregorian'`). The
+  default was `'auto'` until BUG-077 (UAT round 1, 2026-11-10): every date the
+  products store is Gregorian, and the `'auto'` default put any Arabic screen
+  that did not opt out on Hijri. Every formatter names its calendar explicitly
+  (`-u-ca-gregory` / `-u-ca-islamic-umalqura`), so no runtime's CLDR default
+  for a locale can pick it.
 - `'auto'` resolves to Hijri for Arabic-family locales (`locale.startsWith('ar')`) and Gregorian otherwise — a deterministic, verifiable convention (matching how DGA/Saudi government sites commonly default), **not** an attempt at parsing typed numerals to guess calendar intent, which is not specified anywhere in the live data.
 - Built entirely on the native `Intl` API's `islamic-umalqura` calendar (`hijriCalendar.ts`) — no external date library, consistent with the pre-existing `dateGrid.ts`'s own convention. `Intl.DateTimeFormat('*-u-ca-islamic-umalqura', ...)` gives correct Hijri year/month/day parts and month/weekday names directly (verified: 2024-01-01 CE ⇔ 19 Jumada II 1445 AH, live-verified against a documented reference date in `hijriCalendar.test.ts`).
-- Hijri month-grid generation, month-length calculation, and month-arithmetic are done via a bounded scan-and-converge algorithm against `Intl`'s own Hijri↔Gregorian mapping (since `Intl` converts a *Gregorian instant to Hijri parts*, not the reverse) — see `hijriCalendar.ts`'s own doc comments for the exact technique and its known local-noon-anchoring caveat.
+- Hijri month-grid generation, month-length calculation, and month-arithmetic are done via a bounded scan-and-converge algorithm against `Intl`'s own Hijri↔Gregorian mapping (since `Intl` converts a _Gregorian instant to Hijri parts_, not the reverse) — see `hijriCalendar.ts`'s own doc comments for the exact technique and its known local-noon-anchoring caveat.
 
 ---
 
@@ -137,16 +142,16 @@ a documented no-op outside `range` mode, since it was never sampled there.
 
 ## 9. Node Reference
 
-| Variant sampled | Node ID |
-|---|---|
-| Component set root | `30150:10582` |
+| Variant sampled                                    | Node ID       |
+| -------------------------------------------------- | ------------- |
+| Component set root                                 | `30150:10582` |
 | RTL=False, Range=False, Picker=True (open, single) | `30150:10583` |
-| RTL=False, Range=True, Picker=True (open, range) | `30150:10748` |
-| RTL=True, Range=True, Picker=True | `30150:10916` |
-| RTL=True, Range=False, Picker=True | `30150:11084` |
-| RTL=True, Range=False, Picker=False (closed) | `30150:11249` |
-| RTL=False, Range=False, Picker=False (closed) | `30150:11255` |
-| `_Date field` sub-component | `30150:11261` |
+| RTL=False, Range=True, Picker=True (open, range)   | `30150:10748` |
+| RTL=True, Range=True, Picker=True                  | `30150:10916` |
+| RTL=True, Range=False, Picker=True                 | `30150:11084` |
+| RTL=True, Range=False, Picker=False (closed)       | `30150:11249` |
+| RTL=False, Range=False, Picker=False (closed)      | `30150:11255` |
+| `_Date field` sub-component                        | `30150:11261` |
 
 ---
 

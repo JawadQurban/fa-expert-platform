@@ -20,6 +20,7 @@ import type { AssignmentRequestSummaryDto } from './assignment.types';
 import {
   BROCHURE_FORMATS,
   CENTRE_REQUEST_TYPES,
+  acceptsDescriptionForBrochure,
   CONSULTATION_TYPES,
   LANGUAGES,
   MAX_LISTED_DAYS,
@@ -86,6 +87,17 @@ import { numberFormatter } from '../../shared/formatting';
 
 type Phase = 'form' | 'submitted';
 
+/** UAT `BUG-080` — one new trainer being named by their CV, as the page holds it. */
+interface ProspectDraft {
+  readonly key: number;
+  readonly fullName: string;
+  readonly email: string;
+  readonly mobile: string;
+  /** The stored CV's id; `''` until the upload succeeds. */
+  readonly cvAttachmentId: string;
+  readonly file: UploadedFile | null;
+}
+
 /** «عدد الأيام» — 1…8 and «أخرى». */
 const DAYS_OTHER = 'other';
 
@@ -130,7 +142,9 @@ function fieldId(code: CentreRequestValidationCode): string {
       ? 'dates-required'
       : code === 'duplicate-nominee'
         ? 'nominees-exceed-headcount'
-        : code;
+        : code === 'brochure-or-description-required'
+          ? 'attachment-required'
+          : code;
   return `eh-field-assignment-${target}`;
 }
 
@@ -163,6 +177,9 @@ export default function NewAssignmentRequestPage() {
    * so the card count and the list of named ids are not the same thing.
    */
   const [nomineeRows, setNomineeRows] = useState<readonly string[]>([]);
+  /** UAT `BUG-080` — new trainers named by their CV (the second way to name). */
+  const [prospects, setProspects] = useState<readonly ProspectDraft[]>([]);
+  const prospectKey = useRef(0);
   /** What the uploader shows, and — once stored — what the server returned. */
   const [brochureFile, setBrochureFile] = useState<UploadedFile | null>(null);
   const [brochure, setBrochure] = useState<UploadedAttachmentDto | null>(null);
@@ -292,6 +309,63 @@ export default function NewAssignmentRequestPage() {
     setNomineeRows((rows) => [...rows, '']);
   };
 
+  const updateProspect = (key: number, patch: Partial<Omit<ProspectDraft, 'key'>>) =>
+    setProspects((rows) => rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+
+  const addProspect = () => {
+    prospectKey.current += 1;
+    const key = prospectKey.current;
+    setProspects((rows) => [
+      ...rows,
+      { key, fullName: '', email: '', mobile: '', cvAttachmentId: '', file: null },
+    ]);
+  };
+
+  const removeProspect = (key: number) =>
+    setProspects((rows) => rows.filter((row) => row.key !== key));
+
+  /** The CV is stored when chosen, like the brochure; the request carries its id. */
+  const selectProspectCv = (key: number, files: File[]) => {
+    const file = files[0];
+    if (file == null) {
+      return;
+    }
+    const id = `prospect-cv-${key}`;
+    const issue = brochureFileIssue(file);
+    if (issue != null) {
+      updateProspect(key, {
+        cvAttachmentId: '',
+        file: {
+          id,
+          name: file.name,
+          status: 'error',
+          errorMessage: issue === 'format' ? copy.upload.formatError : copy.upload.sizeError,
+        },
+      });
+      return;
+    }
+    updateProspect(key, { cvAttachmentId: '', file: { id, name: file.name, status: 'uploading' } });
+    void service.uploadProspectiveCv(file).then((result) => {
+      updateProspect(
+        key,
+        result.ok
+          ? {
+              cvAttachmentId: result.value.attachmentId,
+              file: { id, name: result.value.fileName, status: 'success' },
+            }
+          : {
+              cvAttachmentId: '',
+              file: {
+                id,
+                name: file.name,
+                status: 'error',
+                errorMessage: uploadErrorFor(result.error),
+              },
+            }
+      );
+    });
+  };
+
   const removeNominee = (index: number) => {
     // Land on the row that takes this one's place, or on «+ إضافة خبير» when
     // the list empties — never on nothing.
@@ -301,6 +375,8 @@ export default function NewAssignmentRequestPage() {
   };
 
   const programLike = requestType !== '' && isProgramLike(requestType);
+  /** UAT `BUG-079` — forms 2–3: the brochure OR a written description. */
+  const describable = requestType !== '' && acceptsDescriptionForBrochure(requestType);
   const consultation = form === 'consultation';
   const withClient = requestType !== '' && hasClientField(requestType);
   const digits = numberFormatter(locale);
@@ -371,7 +447,15 @@ export default function NewAssignmentRequestPage() {
     specializationDomain: values.specializationDomain,
     attachmentId: brochure?.attachmentId ?? null,
     attachmentName: brochure?.fileName ?? null,
+    // Only the types that accept it send it; a type switch leaves no stray text.
+    requestDescription: describable ? values.requestDescription : undefined,
     notes: values.notes,
+    prospectiveTrainers: prospects.map((prospect) => ({
+      fullName: prospect.fullName,
+      email: prospect.email.trim() === '' ? undefined : prospect.email,
+      mobile: prospect.mobile.trim() === '' ? undefined : prospect.mobile,
+      cvAttachmentId: prospect.cvAttachmentId,
+    })),
   });
 
   const uploadErrorFor = (error: ExpertHubApiError) =>
@@ -434,13 +518,11 @@ export default function NewAssignmentRequestPage() {
    * the expert block as a whole, not against one card.
    */
   const nomineeRefusalFor = (detail: string): string | undefined =>
-    detail === 'nominee-not-eligible'
-      ? copy.nomineeNotEligible
-      : detail === 'duplicate-nominee'
-        ? copy.errors['duplicate-nominee']
-        : detail === 'nominees-exceed-headcount'
-          ? copy.errors['nominees-exceed-headcount']
-          : undefined;
+    detail === 'duplicate-nominee'
+      ? copy.errors['duplicate-nominee']
+      : detail === 'nominees-exceed-headcount'
+        ? copy.errors['nominees-exceed-headcount']
+        : undefined;
 
   const submit = () => {
     const input = buildInput();
@@ -480,6 +562,8 @@ export default function NewAssignmentRequestPage() {
 
   const errorFor = (code: CentreRequestValidationCode) =>
     issues.includes(code) ? copy.errors[code] : undefined;
+  const attachmentError =
+    errorFor('attachment-required') ?? errorFor('brochure-or-description-required');
 
   const dateField = (key: 'dateFrom' | 'dateTo', label: string) => (
     // Both date codes land on the first date; the second has no target of its own.
@@ -575,6 +659,7 @@ export default function NewAssignmentRequestPage() {
                 setValues({});
                 setHeadcount(1);
                 setNomineeRows([]);
+                setProspects([]);
                 setNomineeRefusal(null);
                 linkFastPlan(null);
                 removeBrochure();
@@ -629,7 +714,11 @@ export default function NewAssignmentRequestPage() {
             <Button
               variant="primary"
               size="md"
-              disabled={busy || brochureFile?.status === 'uploading'}
+              disabled={
+                busy ||
+                brochureFile?.status === 'uploading' ||
+                prospects.some((prospect) => prospect.file?.status === 'uploading')
+              }
               onClick={submit}
             >
               {copy.submit}
@@ -876,22 +965,38 @@ export default function NewAssignmentRequestPage() {
                 </>
               )}
 
-              {/* «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — mandatory. */}
+              {/* «النشرة التعريفية» (forms 1–5) / «المرفقات» (form 6) — mandatory;
+                  on forms 2–3 a written «وصف الطلب» is enough instead (BUG-079). */}
               <div id={fieldId('attachment-required')} className={styles.stack}>
-                <FileUploader
-                  label={attachmentLabel}
-                  hint={copy.upload.hint}
-                  accept={BROCHURE_FORMATS.map((format) => `.${format}`).join(',')}
-                  requiredField={fastPlan?.hasProspectus !== true}
-                  files={brochureFile == null ? [] : [brochureFile]}
-                  onFilesSelected={selectBrochure}
-                  onRemove={removeBrochure}
-                  browseLabel={copy.upload.browseLabel}
-                  removeLabel={copy.upload.removeLabel}
-                />
-                {errorFor('attachment-required') != null && (
+                {describable && (
+                  <p className={styles.limitNote}>
+                    <Icon name="information-circle" size="sm" tone="inherit" decorative />
+                    {copy.briefOrDescriptionHint}
+                  </p>
+                )}
+                <div className={describable ? styles.grid2 : styles.stack}>
+                  <FileUploader
+                    label={attachmentLabel}
+                    hint={copy.upload.hint}
+                    accept={BROCHURE_FORMATS.map((format) => `.${format}`).join(',')}
+                    requiredField={fastPlan?.hasProspectus !== true && !describable}
+                    files={brochureFile == null ? [] : [brochureFile]}
+                    onFilesSelected={selectBrochure}
+                    onRemove={removeBrochure}
+                    browseLabel={copy.upload.browseLabel}
+                    removeLabel={copy.upload.removeLabel}
+                  />
+                  {describable && (
+                    <Textarea
+                      label={copy.fields.requestDescription}
+                      value={values.requestDescription ?? ''}
+                      onChange={(event) => set('requestDescription', event.target.value)}
+                    />
+                  )}
+                </div>
+                {attachmentError != null && (
                   <Alert tone="error" surface="tinted" role="alert">
-                    {errorFor('attachment-required')}
+                    {attachmentError}
                   </Alert>
                 )}
               </div>
@@ -903,6 +1008,9 @@ export default function NewAssignmentRequestPage() {
                 <div id={fieldId('domain-required')}>
                   <Select
                     label={copy.fields.specializationDomain}
+                    /* UAT `BUG-078` — ~150 values: typing narrows the list. */
+                    searchable
+                    noOptionsText={copy.domainNoMatches}
                     options={SPECIALIZATION_DOMAIN_OPTIONS.map((option) => ({
                       value: option.value,
                       label: locale === 'en' ? option.labelEn : option.labelAr,
@@ -1063,6 +1171,121 @@ export default function NewAssignmentRequestPage() {
                     {copy.nomineeLimit(requiredHeadcount)}
                   </p>
                 )}
+              </section>
+
+              {/* UAT `BUG-080` — «إرفاق السيرة الذاتية لمدرب جديد»: the second way
+                  to name someone, for a trainer not yet accredited. The team is
+                  told and contacts them; the slots still go to matching. */}
+              <section
+                id={fieldId('prospective-incomplete')}
+                className={styles.nominees}
+                aria-labelledby="eh-new-assignment-prospective"
+              >
+                <div className={styles.nomineesHead}>
+                  <IconTile icon="note-01" />
+                  <div className={styles.nomineesText}>
+                    <Typography
+                      as="h3"
+                      id="eh-new-assignment-prospective"
+                      variant="text-md"
+                      weight="bold"
+                    >
+                      {copy.prospective.heading}
+                    </Typography>
+                    <Typography as="p" variant="text-xs" color="muted">
+                      {`${copy.optionalHint} ${copy.prospective.hint}`}
+                    </Typography>
+                  </div>
+                </div>
+
+                {prospects.length > 0 && (
+                  <ol className={styles.nomineeList}>
+                    {prospects.map((prospect, index) => (
+                      <li key={prospect.key}>
+                        <div
+                          role="group"
+                          aria-label={copy.prospective.card(index + 1)}
+                          className={styles.nomineeRow}
+                        >
+                          <span className={styles.slotNumber} aria-hidden="true">
+                            {digits.format(index + 1)}
+                          </span>
+                          <div className={styles.nomineeBody}>
+                            <div className={styles.grid3}>
+                              <TextInput
+                                label={copy.prospective.fullName}
+                                value={prospect.fullName}
+                                onChange={(event) =>
+                                  updateProspect(prospect.key, { fullName: event.target.value })
+                                }
+                                requiredField
+                              />
+                              <TextInput
+                                label={copy.prospective.email}
+                                type="email"
+                                value={prospect.email}
+                                onChange={(event) =>
+                                  updateProspect(prospect.key, { email: event.target.value })
+                                }
+                              />
+                              <TextInput
+                                label={copy.prospective.mobile}
+                                type="tel"
+                                value={prospect.mobile}
+                                onChange={(event) =>
+                                  updateProspect(prospect.key, { mobile: event.target.value })
+                                }
+                              />
+                            </div>
+                            <Typography as="p" variant="text-xs" color="muted">
+                              {copy.prospective.contactHint}
+                            </Typography>
+                            <FileUploader
+                              label={copy.prospective.cv}
+                              hint={copy.upload.hint}
+                              accept={BROCHURE_FORMATS.map((format) => `.${format}`).join(',')}
+                              requiredField
+                              files={prospect.file == null ? [] : [prospect.file]}
+                              onFilesSelected={(files) => selectProspectCv(prospect.key, files)}
+                              onRemove={() =>
+                                updateProspect(prospect.key, { cvAttachmentId: '', file: null })
+                              }
+                              browseLabel={copy.upload.browseLabel}
+                              removeLabel={copy.upload.removeLabel}
+                            />
+                          </div>
+                          <Button
+                            variant="tertiary"
+                            size="sm"
+                            iconStart={
+                              <Icon name="delete-02" size="sm" tone="inherit" decorative />
+                            }
+                            onClick={() => removeProspect(prospect.key)}
+                          >
+                            {copy.prospective.remove(index + 1)}
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                {errorFor('prospective-incomplete') != null && (
+                  <Alert tone="error" surface="tinted" role="alert">
+                    {errorFor('prospective-incomplete')}
+                  </Alert>
+                )}
+
+                <div className={styles.actions}>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    iconStart={<Icon name="add-01" size="sm" tone="inherit" decorative />}
+                    onClick={addProspect}
+                  >
+                    {copy.prospective.add}
+                  </Button>
+                </div>
               </section>
 
               {/* «ملاحظات» */}

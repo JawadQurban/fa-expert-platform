@@ -1706,7 +1706,7 @@ public sealed class Cap02Tests
                     {
                         ["qualificationType"] = "bachelor",
                         ["universityName"] = "uni-001",
-                        ["generalSpecialization"] = "قيمة تجريبية",
+                        ["generalSpecialization"] = "spec-002", // a list since BUG-060
                         ["specializationDetail"] = "spec-001",
                         ["qualificationDate"] = "2015-06-01",
                     },
@@ -1718,7 +1718,7 @@ public sealed class Cap02Tests
                     {
                         ["qualificationType"] = "doctorate",
                         ["universityName"] = "uni-002",
-                        ["generalSpecialization"] = "قيمة تجريبية",
+                        ["generalSpecialization"] = "spec-002", // a list since BUG-060
                         ["specializationDetail"] = "spec-002",
                         ["qualificationDate"] = "2015-06-01",
                     },
@@ -1784,7 +1784,7 @@ public sealed class Cap02Tests
                         ApplicationAttachmentId = Guid.NewGuid(),
                         ApplicationId = Guid.Parse(draftId),
                         RuleCode = rule.RuleCode,
-                        FileName = $"{rule.RuleCode}.pdf",
+                        FileName = TestFormValues.FileNameFor(rule),
                         SizeBytes = 100_000,
                         EntryId = entryId,
                     });

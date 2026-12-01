@@ -15,9 +15,12 @@ import {
   fieldHelp,
   fieldLabel,
   isFieldRequired,
+  multiSelectValue,
   requiringServices,
+  toggleChoice,
 } from '../applicationValidation';
 import type { NewApplicationContent } from '../newApplication.content';
+import { isSearchableSelect } from '../applicationFormLayout';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import styles from './DynamicFieldRenderer.module.css';
 
@@ -28,6 +31,17 @@ function parseIsoDate(value: string): Date | null {
     return null;
   }
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+/**
+ * A schema date bound (`validation.minDate`/`maxDate`) as the picker's `Date`.
+ * `'today'` is resolved at render, the same rule `dateBoundError` applies.
+ */
+function resolveDateBound(bound: string | undefined): Date | null {
+  if (bound == null) {
+    return null;
+  }
+  return bound === 'today' ? new Date() : parseIsoDate(bound);
 }
 
 function toIsoDate(date: Date): string {
@@ -125,6 +139,9 @@ export function DynamicFieldRenderer({
             }))}
             value={textValue === '' ? undefined : textValue}
             onValueChange={(next) => onChange(field.id, next)}
+            // BUG-067 — a long list is searched by typing, not scrolled.
+            searchable={isSearchableSelect(field)}
+            noOptionsText={content.multiSelect.noOptions}
             requiredField={required}
             helperText={helperText}
             errorText={error}
@@ -173,6 +190,10 @@ export function DynamicFieldRenderer({
             // Arabic default (Hijri) offered birth years only around the
             // visible Hijri year. Gregorian is what the value is.
             calendar="gregorian"
+            // BUG-063 — the field's own bounds bound the year list, so a
+            // past-only date («تاريخ الحصول على المؤهل») offers no future year.
+            minDate={resolveDateBound(field.validation?.minDate)}
+            maxDate={resolveDateBound(field.validation?.maxDate)}
             requiredField={required}
             helperText={helperText}
             errorText={error}
@@ -189,7 +210,8 @@ export function DynamicFieldRenderer({
         // «اختر كل ما ينطبق» — a fieldset of approved Checkboxes, mirroring
         // the ServiceSelection group pattern. The stored value is the array
         // of selected option values.
-        const selected: readonly string[] = Array.isArray(value) ? value : [];
+        // BUG-069 — an answer from when the field was single-choice reads as a list.
+        const selected = multiSelectValue(field, value);
         if (field.display === 'dropdown') {
           // A list too long for checkboxes — the Kingdom's cities, the
           // Academy's programmes (BUG-004/BUG-005).
@@ -207,13 +229,9 @@ export function DynamicFieldRenderer({
             />
           );
         }
+        // BUG-069 — an `exclusive` option («جميع الفترات المذكورة») is the whole answer.
         const toggle = (optionValue: string) =>
-          onChange(
-            field.id,
-            selected.includes(optionValue)
-              ? selected.filter((candidate) => candidate !== optionValue)
-              : [...selected, optionValue]
-          );
+          onChange(field.id, toggleChoice(field, selected, optionValue));
         const errorId = error != null ? `${wrapperId}-error` : undefined;
         return (
           <fieldset className={styles.group} aria-describedby={errorId}>

@@ -936,6 +936,12 @@ public static class EngagementEndpoints
             // engagement view, from the plan; null otherwise, never fabricated.
             meetingUrl,
             prospectus = ProspectusOf(form),
+            // UAT `BUG-079` — «وصف الطلب»: a private programme or workshop may
+            // be described in writing instead of a prospectus, so the trainer
+            // reads that description where the prospectus would be.
+            requestDescription = string.IsNullOrWhiteSpace(form.RequestDescription)
+                ? null
+                : form.RequestDescription,
         };
     }
 

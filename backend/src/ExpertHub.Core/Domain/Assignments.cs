@@ -467,13 +467,18 @@ public static class AssignmentCentres
 {
     public const string ListCode = "assignment-centre";
 
-    public static readonly IReadOnlyList<(Guid ValueId, string Code, string LabelAr)> Approved =
+    /// <remarks>`LabelEn` is null where the matrix gives no English name; the
+    /// Arabic then stands in (see the class remarks). UAT `BUG-075` added the
+    /// sixth centre, «مركز التدريب الرقمي», at the owner's request.</remarks>
+    public static readonly IReadOnlyList<(Guid ValueId, string Code, string LabelAr, string? LabelEn)> Approved =
     [
-        (new Guid("ac000000-0000-0000-0000-000000000001"), "banking-finance", "البنوك والتمويل"),
-        (new Guid("ac000000-0000-0000-0000-000000000002"), "securities", "الأوراق المالية"),
-        (new Guid("ac000000-0000-0000-0000-000000000003"), "insurance", "التامين"),
-        (new Guid("ac000000-0000-0000-0000-000000000004"), "special-programs", "البرامج الخاصة"),
-        (new Guid("ac000000-0000-0000-0000-000000000005"), "leadership", "القيادات"),
+        (new Guid("ac000000-0000-0000-0000-000000000001"), "banking-finance", "البنوك والتمويل", null),
+        (new Guid("ac000000-0000-0000-0000-000000000002"), "securities", "الأوراق المالية", null),
+        (new Guid("ac000000-0000-0000-0000-000000000003"), "insurance", "التامين", null),
+        (new Guid("ac000000-0000-0000-0000-000000000004"), "special-programs", "البرامج الخاصة", null),
+        (new Guid("ac000000-0000-0000-0000-000000000005"), "leadership", "القيادات", null),
+        (new Guid("ac000000-0000-0000-0000-000000000006"), "digital-training", "مركز التدريب الرقمي",
+            "Digital Training Centre"),
     ];
 }
 
@@ -497,4 +502,60 @@ public static class SubmissionStatuses
     public const string PendingApproval = "pending_approval";
     public const string ChangesRequested = "changes_requested";
     public const string Approved = "approved";
+}
+
+/// <summary>
+/// UAT `BUG-080` (owner CR, reversing J-16/F5/AC-1) — `PROSPECTIVE_TRAINER`:
+/// a NEW, not yet accredited trainer the centre or client names on a request
+/// by attaching their CV. The trainer-management team contacts them (no
+/// outbound message to the address), links them by user id once they have
+/// signed in (`P-350`), and nominates them through J-02. The slot does NOT
+/// wait: it carries on through ordinary matching while this is tracked.
+/// </summary>
+public sealed class ProspectiveTrainer
+{
+    public Guid ProspectiveId { get; set; }
+
+    public Guid RequestId { get; set; }
+
+    public required string FullName { get; set; }
+
+    /// <summary>Contact for the team; at least one of email or mobile.</summary>
+    public string? Email { get; set; }
+
+    public string? Mobile { get; set; }
+
+    /// <summary>The CV, stored through the ordinary attachments code.</summary>
+    public Guid CvAttachmentId { get; set; }
+
+    /// <summary><see cref="ProspectiveTrainerStatuses"/>.</summary>
+    public required string Status { get; set; }
+
+    /// <summary>The Expert Hub user they turned out to be — set by staff once
+    /// the person has signed in (`P-350`: linked by user id).</summary>
+    public Guid? LinkedUserId { get; set; }
+
+    /// <summary>The application their nomination produced, once there is one.</summary>
+    public Guid? ApplicationId { get; set; }
+
+    public Guid CreatedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// `PROSPECTIVE_TRAINER.status`. `new` → `contacted` (the team reached
+/// them) → `registered` (linked to their user) → `applied` → `accredited`
+/// follow the application; `dropped` ends the referral.
+/// </summary>
+public static class ProspectiveTrainerStatuses
+{
+    public const string New = "new";
+    public const string Contacted = "contacted";
+    public const string Registered = "registered";
+    public const string Applied = "applied";
+    public const string Accredited = "accredited";
+    public const string Dropped = "dropped";
 }

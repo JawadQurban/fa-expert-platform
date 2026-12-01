@@ -1,7 +1,12 @@
 import type { Locale } from '@/types';
 import { getMyApplicationsContent } from '../applications/myApplications.content';
 import type { AssignmentRequestStatus, AssignmentServiceType } from './assignment.types';
-import type { MatchExclusionReason, WeightedCriterionId } from './matching.types';
+import type {
+  MatchExclusionReason,
+  CandidatePreviousOffer,
+  WeightedCriterionId,
+} from './matching.types';
+import type { ProspectiveTrainerStatus } from './prospectiveTrainer.types';
 import type { RankOrderLabels } from './rankOrder';
 import type {
   CentreRequestType,
@@ -123,6 +128,8 @@ export interface AssignmentsContent {
       readonly material: string;
       /** Form 6 «المرفقات». */
       readonly attachments: string;
+      /** UAT `BUG-079` — forms 2–3 «وصف الطلب», in place of the brochure. */
+      readonly requestDescription: string;
       readonly notes: string;
     };
     /** The matrix's option lists. */
@@ -139,9 +146,21 @@ export interface AssignmentsContent {
     readonly headcountHint: string;
     /** J-16/F5 — what naming a person does to the request. */
     readonly nomineeHint: string;
-    readonly nomineeNotEligible: string;
     /* — the repeatable named-expert picker (up to `requiredHeadcount`) — */
     readonly addNominee: string;
+    /** UAT `BUG-080` — «إرفاق السيرة الذاتية لمدرب جديد»: a new trainer by CV. */
+    readonly prospective: {
+      readonly heading: string;
+      readonly hint: string;
+      readonly add: string;
+      readonly card: (position: number) => string;
+      readonly remove: (position: number) => string;
+      readonly fullName: string;
+      readonly email: string;
+      readonly mobile: string;
+      readonly contactHint: string;
+      readonly cv: string;
+    };
     /** Names the picker on slot n, and the card it fills. */
     readonly nomineeSlot: (position: number) => string;
     readonly nomineeRemove: (position: number) => string;
@@ -152,6 +171,10 @@ export interface AssignmentsContent {
     /** Why «+ إضافة خبير» is unavailable. */
     readonly nomineeLimit: (headcount: number) => string;
     readonly notesPlaceholder: string;
+    /** «مجال التخصص» is searchable (UAT `BUG-078`); said when nothing matches. */
+    readonly domainNoMatches: string;
+    /** UAT `BUG-079` — forms 2–3: the brochure OR a description, either is enough. */
+    readonly briefOrDescriptionHint: string;
     readonly optionalHint: string;
     /** RUN-030 / BUG-004 — picking the FAST programme and plan (forms 1–2). */
     readonly fast: {
@@ -238,6 +261,36 @@ export interface AssignmentsContent {
     readonly sendPool: string;
     readonly sendNote: string;
     readonly priceLabel: string;
+    /** UAT `BUG-074` — beside the name of someone offered this request before. */
+    readonly previousOffer: Readonly<Record<CandidatePreviousOffer, string>>;
+    /** UAT `BUG-081` — the people the centre or client named, for review. */
+    /** UAT `BUG-080` — the new trainers named by CV, tracked by the team. */
+    readonly prospective: {
+      readonly heading: string;
+      readonly description: string;
+      readonly statuses: Readonly<Record<ProspectiveTrainerStatus, string>>;
+      readonly cvLink: (fileName: string) => string;
+      readonly contact: string;
+      readonly markContacted: string;
+      readonly drop: string;
+      readonly userIdLabel: string;
+      readonly userIdHint: string;
+      readonly link: string;
+      readonly linkedTo: (name: string) => string;
+      readonly application: (reference: string) => string;
+      readonly nominate: string;
+      readonly failed: string;
+      readonly userNotFound: string;
+      readonly alreadyLinked: string;
+      readonly changed: string;
+    };
+    readonly requestedNominees: {
+      readonly tag: string;
+      readonly title: string;
+      readonly body: (names: string) => string;
+      /** Owner ruling 2026-11-12 — a named person who fails a rule is a note, not a refusal. */
+      readonly reasonsNote: string;
+    };
     readonly priceUnavailable: string;
     readonly priceSource: (reference: string) => string;
     readonly identityCardLink: string;
@@ -381,6 +434,7 @@ const ar: AssignmentsContent = {
       briefBrochure: 'النشرة التعريفية',
       material: 'المادة',
       attachments: 'المرفقات',
+      requestDescription: 'وصف الطلب',
       notes: 'ملاحظات',
     },
     options: {
@@ -401,10 +455,20 @@ const ar: AssignmentsContent = {
     hoursHint: 'مثال: 6 ساعات.',
     headcountHint: 'عدد الخبراء المطلوبين لهذا الطلب (1 فأكثر).',
     nomineeHint:
-      'كل خبير تسمّيه هنا يشغل مقعدًا واحدًا من العدد المطلوب ويُرسل العرض إليه مباشرة بعد التحقق من أهليته، وتمر المقاعد غير المسمّاة بالمطابقة.',
-    nomineeNotEligible:
-      'الشخص المحدد غير مؤهل لهذا الطلب حاليًا (ملفه غير مفعّل، أو غير معتمد لهذه الخدمة، أو لديه ارتباط مؤكَّد يتعارض مع المواعيد).',
+      'كل خبير تسمّيه هنا يُعرض على فريق إدارة المدربين ليراجع ملاءمته أثناء المطابقة والترشيح، ولا يُرسل إليه العرض إلا بعد ذلك.',
     addNominee: 'إضافة خبير',
+    prospective: {
+      heading: 'إرفاق السيرة الذاتية لمدرب جديد',
+      hint: 'لمدرب غير معتمد بعد: أرفق سيرته الذاتية وبيانات التواصل، وسيتواصل معه فريق إدارة المدربين لتسجيله واستكمال إجراءات الاعتماد. يستمر الطلب في المطابقة دون انتظاره.',
+      add: 'إضافة مدرب جديد',
+      card: (position) => `مدرب جديد ${fmtAr(position)}`,
+      remove: (position) => `حذف المدرب الجديد ${fmtAr(position)}`,
+      fullName: 'الاسم الكامل',
+      email: 'البريد الإلكتروني',
+      mobile: 'رقم الجوال',
+      contactHint: 'أدخل البريد الإلكتروني أو رقم الجوال على الأقل.',
+      cv: 'السيرة الذاتية',
+    },
     nomineeSlot: (position) => `الخبير المحدد ${fmtAr(position)}`,
     nomineeRemove: (position) => `إزالة الخبير المحدد ${fmtAr(position)}`,
     nomineeReference: (id) => `المعرّف: ${id}`,
@@ -413,6 +477,8 @@ const ar: AssignmentsContent = {
     nomineeLimit: (headcount) =>
       `بلغت العدد المطلوب (${fmtAr(headcount)}). ارفع العدد المطلوب من الخبراء لإضافة المزيد.`,
     notesPlaceholder: 'اكتب ملاحظاتك هنا',
+    domainNoMatches: 'لا يوجد مجال مطابق.',
+    briefOrDescriptionHint: 'ارفع النشرة التعريفية أو اكتب وصفًا للطلب؛ يكفي أحدهما.',
     optionalHint: 'اختياري.',
     fast: {
       heading: 'البرنامج والخطة',
@@ -460,12 +526,15 @@ const ar: AssignmentsContent = {
       'hours-invalid': 'أدخل عدد ساعات صحيحًا (1 فأكثر).',
       'consultation-type-required': 'اختر نوع الاستشارة.',
       'attachment-required': 'أرفق الملف المطلوب.',
+      'brochure-or-description-required': 'ارفع النشرة التعريفية أو اكتب وصفًا للطلب.',
       'fast-plan-required': 'اختر البرنامج وخطته؛ الخطة إلزامية لهذا النوع من الطلبات.',
       'domain-required': 'اختر مجال التخصص.',
       'service-type-required': 'اختر الفئة المطلوبة.',
       'headcount-invalid': 'أدخل عددًا صحيحًا للخبراء (1 فأكثر).',
       'duplicate-nominee': 'لا يمكن اختيار الخبير نفسه أكثر من مرة.',
       'nominees-exceed-headcount': 'عدد الخبراء المحددين يتجاوز العدد المطلوب.',
+      'prospective-incomplete':
+        'أكمل بيانات كل مدرب جديد: الاسم، والبريد الإلكتروني أو رقم الجوال، والسيرة الذاتية.',
     },
     successTitle: 'تم إرسال الطلب',
     successBody: (reference) => `تم إنشاء طلب الإسناد برقم ${reference}.`,
@@ -519,7 +588,46 @@ const ar: AssignmentsContent = {
     removeSelected: (name) => `إزالة ${name}`,
     sendPool: 'إرسال القائمة إلى الجهة الطالبة',
     sendNote: 'تُرسل القائمة دفعة واحدة، ولا يُرسل المرشحون فرادى.',
-    priceLabel: 'السعر',
+    priceLabel: 'تفاصيل الاتفاقية',
+    previousOffer: {
+      rejected: 'سبق ترشيحه — رفض العرض',
+      expired: 'سبق ترشيحه — انتهاء المدة دون رد',
+    },
+    prospective: {
+      heading: 'مدربون جدد مقترحون',
+      description:
+        'أرفقت الجهة الطالبة سيرهم الذاتية. تواصل معهم بنفسك، ثم اربط كل واحد بحسابه بعد تسجيل دخوله وابدأ ترشيحه؛ تتبع الحالة طلبه بعد ذلك. لا يتوقف المقعد على ذلك ويستمر في المطابقة.',
+      statuses: {
+        new: 'جديد',
+        contacted: 'تم التواصل',
+        registered: 'مرتبط بحساب',
+        applied: 'قدّم طلبًا',
+        accredited: 'معتمد',
+        dropped: 'مستبعد',
+      },
+      cvLink: (fileName) => `تنزيل السيرة الذاتية ${fileName}`,
+      contact: 'التواصل',
+      markContacted: 'تم التواصل',
+      drop: 'استبعاد',
+      userIdLabel: 'معرّف المستخدم',
+      userIdHint: 'بعد أن يسجّل دخوله إلى المنصة.',
+      link: 'ربط بالحساب',
+      linkedTo: (name) => `مرتبط بالحساب: ${name}`,
+      application: (reference) => `الطلب ${reference}`,
+      nominate: 'بدء الترشيح',
+      failed: 'تعذّر تحميل المدربين الجدد المقترحين.',
+      userNotFound: 'لا يوجد مستخدم نشط بهذا المعرّف.',
+      alreadyLinked: 'هذا المستخدم مرتبط بمدرب آخر في هذا الطلب.',
+      changed: 'تغيّرت حالة هذا المدرب للتو؛ حدّث الصفحة.',
+    },
+    requestedNominees: {
+      tag: 'اختيار الجهة الطالبة',
+      title: 'مرشحون سمّتهم الجهة الطالبة',
+      body: (names) =>
+        `سمّت الجهة الطالبة: ${names}. راجع ملاءمتهم قبل إرسال القائمة؛ أُضيفوا إلى اختيارك ويمكنك إزالتهم، ولا يصلهم عرض إلا بعد اعتماد القائمة.`,
+      reasonsNote:
+        'لا يستوفي بعضهم قواعد المطابقة لهذا الطلب. يمكنك إبقاؤهم، وتظهر الأسباب لمن يعتمد القائمة؛ أما من لديه ارتباط مؤكَّد يتعارض مع المواعيد فلا يمكن إرساله.',
+    },
     priceUnavailable: 'لا يوجد سعر لهذا النمط في اتفاقيته.',
     priceSource: (reference) => `المصدر: الاتفاقية ${reference}`,
     identityCardLink: 'عرض البطاقة التعريفية',
@@ -664,6 +772,7 @@ const en: AssignmentsContent = {
       briefBrochure: 'Brief / brochure',
       material: 'Material',
       attachments: 'Attachments',
+      requestDescription: 'Request description',
       notes: 'Notes',
     },
     // The Assignment Matrix gives these values in Arabic only. `languages` is confirmed by the
@@ -687,10 +796,20 @@ const en: AssignmentsContent = {
     hoursHint: 'Example: 6 hours.',
     headcountHint: 'How many experts this request needs (1 or more).',
     nomineeHint:
-      'Each expert named here takes one of the required slots and receives the offer directly once their eligibility is checked; the slots left unnamed go through matching.',
-    nomineeNotEligible:
-      'The named person is not currently eligible for this request (their file is not active, they are not accredited for this service, or a confirmed engagement conflicts with the dates).',
+      'Each expert named here is shown to the trainer-management team, who review their suitability during matching and nomination; the offer is sent only after that.',
     addNominee: 'Add expert',
+    prospective: {
+      heading: 'Attach the CV of a new trainer',
+      hint: 'For a trainer not yet accredited: attach their CV and contact details, and the trainer-management team will contact them to register and complete accreditation. The request carries on through matching without waiting for them.',
+      add: 'Add a new trainer',
+      card: (position) => `New trainer ${position}`,
+      remove: (position) => `Remove new trainer ${position}`,
+      fullName: 'Full name',
+      email: 'Email',
+      mobile: 'Mobile number',
+      contactHint: 'Enter at least an email or a mobile number.',
+      cv: 'CV',
+    },
     nomineeSlot: (position) => `Named expert ${position}`,
     nomineeRemove: (position) => `Remove named expert ${position}`,
     nomineeReference: (id) => `Reference: ${id}`,
@@ -698,6 +817,8 @@ const en: AssignmentsContent = {
     nomineeLimit: (headcount) =>
       `The required number (${headcount}) is reached. Raise the required number of experts to add more.`,
     notesPlaceholder: 'Write your notes here',
+    domainNoMatches: 'No matching domain.',
+    briefOrDescriptionHint: 'Upload the prospectus or describe the request; either one is enough.',
     optionalHint: 'Optional.',
     fast: {
       heading: 'Programme and plan',
@@ -746,12 +867,15 @@ const en: AssignmentsContent = {
       'hours-invalid': 'Enter a valid number of hours (1 or more).',
       'consultation-type-required': 'Choose the consultation type.',
       'attachment-required': 'Attach the required file.',
+      'brochure-or-description-required': 'Upload the prospectus or describe the request.',
       'fast-plan-required': 'Choose the programme and its plan; this request type needs a plan.',
       'domain-required': 'Choose the specialization / domain.',
       'service-type-required': 'Choose the required category.',
       'headcount-invalid': 'Enter a valid number of experts (1 or more).',
       'duplicate-nominee': 'The same expert cannot be named more than once.',
       'nominees-exceed-headcount': 'More experts are named than the request requires.',
+      'prospective-incomplete':
+        'Complete each new trainer: their name, an email or mobile number, and their CV.',
     },
     successTitle: 'Request submitted',
     successBody: (reference) => `Assignment request ${reference} was created.`,
@@ -806,7 +930,46 @@ const en: AssignmentsContent = {
     removeSelected: (name) => `Remove ${name}`,
     sendPool: 'Send the list to the requesting party',
     sendNote: 'The list is sent as one batch; candidates are never sent one at a time.',
-    priceLabel: 'Price',
+    priceLabel: 'Agreement details',
+    previousOffer: {
+      rejected: 'Nominated before — declined the offer',
+      expired: 'Nominated before — the offer expired unanswered',
+    },
+    prospective: {
+      heading: 'Proposed new trainers',
+      description:
+        'The requesting party attached their CVs. Contact them yourselves, then link each one to their account once they have signed in and start their nomination; the status then follows their application. The slot does not wait and carries on through matching.',
+      statuses: {
+        new: 'New',
+        contacted: 'Contacted',
+        registered: 'Linked to an account',
+        applied: 'Applied',
+        accredited: 'Accredited',
+        dropped: 'Dropped',
+      },
+      cvLink: (fileName) => `Download the CV ${fileName}`,
+      contact: 'Contact',
+      markContacted: 'Mark as contacted',
+      drop: 'Drop',
+      userIdLabel: 'User id',
+      userIdHint: 'Once they have signed in to the platform.',
+      link: 'Link to account',
+      linkedTo: (name) => `Linked to the account: ${name}`,
+      application: (reference) => `Application ${reference}`,
+      nominate: 'Start the nomination',
+      failed: 'The proposed new trainers could not be loaded.',
+      userNotFound: 'No active user has this id.',
+      alreadyLinked: 'This user is already linked to another referral on this request.',
+      changed: 'This referral just changed; refresh the page.',
+    },
+    requestedNominees: {
+      tag: 'Requesting party’s choice',
+      title: 'Candidates named by the requesting party',
+      body: (names) =>
+        `The requesting party named: ${names}. Review their suitability before sending the list; they are already in your selection and can be removed, and no offer reaches them until the list is approved.`,
+      reasonsNote:
+        'Some of them do not meet the matching rules for this request. You may keep them, and whoever approves the list sees the reasons; someone with a confirmed engagement on these dates cannot be sent.',
+    },
     priceUnavailable: 'No price for this delivery mode in their agreement.',
     priceSource: (reference) => `Source: agreement ${reference}`,
     identityCardLink: 'View the identity card',

@@ -124,6 +124,14 @@ export interface CandidatePriceDto {
   readonly agreementReference: string;
 }
 
+/**
+ * UAT `BUG-074` — how this person's last offer on THIS request ended, when it
+ * ended unaccepted: they declined it (`rejected`) or nobody answered in time
+ * (`expired`). Served by the API from the offers; absent/null when they were
+ * never offered this request.
+ */
+export type CandidatePreviousOffer = 'rejected' | 'expired';
+
 /** A ranked, non-excluded candidate. */
 export interface MatchCandidateDto {
   readonly trainerId: string;
@@ -135,6 +143,8 @@ export interface MatchCandidateDto {
   /** Sum of `weighted`, server-computed. The UI ranks by it, never on it. */
   readonly totalScore: number;
   readonly price: CandidatePriceDto;
+  /** UAT `BUG-074` — said beside the name. */
+  readonly previousOffer?: CandidatePreviousOffer | null;
 }
 
 /**
@@ -147,6 +157,8 @@ export interface ExcludedCandidateDto {
   readonly name: string;
   /** F1/AC-2 — every exclusionary criterion this candidate failed. */
   readonly reasons: readonly MatchExclusionReason[];
+  /** UAT `BUG-074` — said beside the name. */
+  readonly previousOffer?: CandidatePreviousOffer | null;
 }
 
 /**
@@ -217,6 +229,22 @@ export interface CandidatePoolDto {
    * by the API, never derived here; absent/null/empty when there is none.
    */
   readonly reRoutingSlots?: readonly number[] | null;
+}
+
+/**
+ * UAT `BUG-081` (owner CR, reversing J-16/F5/AC-3) — a person the centre or
+ * client named on the request. They are no longer offered directly: the
+ * trainer-management team reviews them here, pre-selected and flagged, and
+ * the offer follows the ordinary pool → decision path.
+ */
+export interface RequestedNomineeDto {
+  readonly trainerId: string;
+  readonly name: string;
+  /**
+   * The rules they do not meet for this request, read when the page loads —
+   * a note to staff, not a refusal (owner ruling 2026-11-12). Empty when none.
+   */
+  readonly reasons: readonly MatchExclusionReason[];
 }
 
 /**

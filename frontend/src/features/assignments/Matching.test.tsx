@@ -13,6 +13,7 @@ import { createMockAssignmentProvider } from './mockAssignmentProvider';
 import type { MockAssignmentProviderOptions } from './mockAssignmentProvider';
 import { getAssignmentsContent } from './assignments.content';
 import { moveItem } from './rankOrder';
+import type { ProspectiveTrainerDto } from './prospectiveTrainer.types';
 import {
   CANDIDATES_PER_SLOT,
   candidatesGoingForward,
@@ -229,6 +230,226 @@ describe('EH-INT-09 — Matching & Nomination (J-17)', () => {
     expect(screen.getAllByText(new RegExp(copy.priceLabel)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/AGR-2026-/).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: copy.identityCardLink }).length).toBeGreaterThan(0);
+  });
+
+  it('UAT BUG-073: the agreement line is labelled «تفاصيل الاتفاقية», not «السعر»', async () => {
+    const { user } = await renderMatching();
+    await user.click(screen.getByRole('button', { name: copy.runEngine }));
+    await screen.findByText(/نسخة مبدئية/);
+    expect(
+      screen.getAllByText(`تفاصيل الاتفاقية: ${copy.priceUnavailable}`).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/^السعر:/)).not.toBeInTheDocument();
+    expect(getAssignmentsContent('en').matching.priceLabel).toBe('Agreement details');
+  });
+
+  it('UAT BUG-081: the centre’s chosen trainer is flagged and pre-selected for staff review, not offered', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    const ranked = await provider.runMatching(REQUEST);
+    if (!ranked.ok) {
+      throw new Error('no run');
+    }
+    const chosen = ranked.value.ranked[2];
+    const sent: string[][] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      getMatching: async (requestId) => {
+        const result = await provider.getMatching(requestId);
+        return result.ok
+          ? {
+              ok: true,
+              value: {
+                ...result.value,
+                requestedNominees: [
+                  { trainerId: chosen.trainerId, name: chosen.name, reasons: [] },
+                ],
+              },
+            }
+          : result;
+      },
+      sendPool: (requestId, input) => {
+        sent.push([...input.trainerIds]);
+        return provider.sendPool(requestId, input);
+      },
+    });
+    seedExpertHubSession(['internal']);
+    const { user } = renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    await screen.findByRole('heading', { level: 1, name: copy.heading });
+
+    // Said up front, and already in the selection — removable like any pick.
+    expect(screen.getByText(copy.requestedNominees.title)).toBeInTheDocument();
+    // Nobody here fails a rule, so there is no note about rules.
+    expect(screen.queryByText(copy.requestedNominees.reasonsNote)).not.toBeInTheDocument();
+    const selection = screen.getByRole('list', { name: copy.selectedHeading });
+    expect(
+      within(selection).getByRole('button', { name: copy.removeSelected(chosen.name) })
+    ).toBeInTheDocument();
+    expect(screen.getByText(copy.selectedCount(1, 6))).toBeInTheDocument();
+
+    // Flagged beside their name in the ranking.
+    await user.click(screen.getByRole('button', { name: copy.runEngine }));
+    await screen.findByText(/نسخة مبدئية/);
+    const row = screen
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByText(copy.requestedNominees.tag) != null);
+    expect(row).toBeDefined();
+    expect(within(row as HTMLElement).getByRole('checkbox', { name: chosen.name })).toBeChecked();
+
+    // Nothing was sent: the pool still goes out by hand, the normal way.
+    expect(sent).toHaveLength(0);
+    expect(copy.requestedNominees.tag).toBe('اختيار الجهة الطالبة');
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('BUG-081 follow-up: a named person who fails a rule is a note to staff, and a double booking is not pre-selected', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    setAssignmentServiceForTesting({
+      ...provider,
+      getMatching: async (requestId) => {
+        const result = await provider.getMatching(requestId);
+        return result.ok
+          ? {
+              ok: true,
+              value: {
+                ...result.value,
+                requestedNominees: [
+                  { trainerId: 'named-inactive', name: 'أ. منى الحربي', reasons: ['file-status'] },
+                  {
+                    trainerId: 'named-booked',
+                    name: 'أ. فهد القحطاني',
+                    reasons: ['schedule-conflict'],
+                  },
+                ],
+              },
+            }
+          : result;
+      },
+    });
+    seedExpertHubSession(['internal']);
+    renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    await screen.findByRole('heading', { level: 1, name: copy.heading });
+
+    // The reasons are stated beside each name, in the note.
+    expect(screen.getByText(copy.requestedNominees.reasonsNote)).toBeInTheDocument();
+    expect(screen.getByText(copy.exclusionReasons['file-status'])).toBeInTheDocument();
+    expect(screen.getByText(copy.exclusionReasons['schedule-conflict'])).toBeInTheDocument();
+
+    // The inactive file is kept as an override; the double booking cannot be sent.
+    const selection = screen.getByRole('list', { name: copy.selectedHeading });
+    expect(
+      within(selection).getByRole('button', { name: copy.removeSelected('أ. منى الحربي') })
+    ).toBeInTheDocument();
+    expect(
+      within(selection).queryByRole('button', { name: copy.removeSelected('أ. فهد القحطاني') })
+    ).not.toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('UAT BUG-080: staff see the new trainers named by CV, contact them, link them and start their nomination', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    let rows: readonly ProspectiveTrainerDto[] = [
+      {
+        prospectiveId: 'pt-1',
+        fullName: 'خالد الجديد',
+        email: 'khaled@example.com',
+        mobile: null,
+        cv: { fileName: 'cv.pdf', url: '/v1/attachments/att-cv-001' },
+        status: 'new',
+        linkedUserId: null,
+        linkedUserName: null,
+        applicationId: null,
+        applicationReference: null,
+        applicationStatus: null,
+        createdAt: '2026-11-11T09:00:00Z',
+      },
+    ];
+    const linked: string[] = [];
+    setAssignmentServiceForTesting({
+      ...provider,
+      listProspectiveTrainers: () => Promise.resolve({ ok: true, value: rows }),
+      setProspectiveStatus: (_requestId, _id, status) => {
+        rows = rows.map((row) => ({ ...row, status }));
+        return Promise.resolve({ ok: true, value: rows });
+      },
+      linkProspectiveTrainer: (_requestId, _id, userId) => {
+        linked.push(userId);
+        rows = rows.map((row) => ({
+          ...row,
+          status: 'registered' as const,
+          linkedUserId: userId,
+          linkedUserName: 'خالد الجديد',
+        }));
+        return Promise.resolve({ ok: true, value: rows });
+      },
+    });
+    seedExpertHubSession(['internal']);
+    const { user } = renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    const heading = await screen.findByRole('heading', { name: copy.prospective.heading });
+    const panel = heading.closest('section') as HTMLElement;
+
+    // The CV opens from the API's attachment route.
+    const cv = within(panel).getByRole('link', { name: copy.prospective.cvLink('cv.pdf') });
+    expect(cv.getAttribute('href')).toMatch(/\/v1\/attachments\/att-cv-001$/);
+    expect(within(panel).getByText(copy.prospective.statuses.new)).toBeInTheDocument();
+
+    await user.click(within(panel).getByRole('button', { name: copy.prospective.markContacted }));
+    expect(await within(panel).findByText(copy.prospective.statuses.contacted)).toBeInTheDocument();
+
+    await user.type(
+      within(panel).getByRole('textbox', { name: new RegExp(copy.prospective.userIdLabel) }),
+      'usr-777'
+    );
+    await user.click(within(panel).getByRole('button', { name: copy.prospective.link }));
+    expect(linked).toEqual(['usr-777']);
+    const nominate = await within(panel).findByRole('link', { name: copy.prospective.nominate });
+    expect(nominate.getAttribute('href')).toMatch(/internal\/nominations\/usr-777$/);
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('UAT BUG-074: someone offered this request before says how it ended, beside their name', async () => {
+    const provider = createMockAssignmentProvider({ latencyMs: 0 });
+    setAssignmentServiceForTesting({
+      ...provider,
+      runMatching: async (requestId) => {
+        const result = await provider.runMatching(requestId);
+        if (!result.ok) {
+          return result;
+        }
+        const [declined, lapsed, ...rest] = result.value.ranked;
+        const [excludedFirst, ...excludedRest] = result.value.excluded;
+        return {
+          ok: true,
+          value: {
+            ...result.value,
+            ranked: [
+              { ...declined, previousOffer: 'rejected' as const },
+              { ...lapsed, previousOffer: 'expired' as const },
+              ...rest,
+            ],
+            excluded: [{ ...excludedFirst, previousOffer: 'rejected' as const }, ...excludedRest],
+          },
+        };
+      },
+    });
+    seedExpertHubSession(['internal']);
+    const { user } = renderExpertHubAt(expertHubPaths.internalAssignmentMatching(REQUEST));
+    await screen.findByRole('heading', { level: 1, name: copy.heading });
+    await user.click(screen.getByRole('button', { name: copy.runEngine }));
+    await screen.findByText(/نسخة مبدئية/);
+
+    expect(copy.previousOffer.rejected).toBe('سبق ترشيحه — رفض العرض');
+    expect(copy.previousOffer.expired).toBe('سبق ترشيحه — انتهاء المدة دون رد');
+    const rows = screen.getAllByRole('listitem');
+    const rowOf = (text: string) => rows.filter((row) => within(row).queryByText(text) != null);
+    // On the ranked row of each, beside the name — not only at the foot.
+    expect(rowOf(copy.previousOffer.rejected).length).toBe(2); // ranked + excluded
+    expect(rowOf(copy.previousOffer.expired)).toHaveLength(1);
+    // Nobody else is flagged.
+    expect(screen.getAllByText(copy.previousOffer.rejected)).toHaveLength(2);
+    expect(getAssignmentsContent('en').matching.previousOffer.expired).toBe(
+      'Nominated before — the offer expired unanswered'
+    );
+    await expectNoA11yViolations(document.body);
   });
 
   /* ── F4 — the requesting party ─────────────────────────────────────────── */

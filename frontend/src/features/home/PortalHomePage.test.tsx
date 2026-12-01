@@ -17,6 +17,7 @@ import type { MockHomeProviderOptions } from './mockHomeProvider';
 import { getHomeContent } from './home.content';
 import type { PortalHomeDto } from './home.types';
 import { getEngagementsContent } from '../engagements/engagements.content';
+import { formatNumber } from '../../shared/formatting';
 
 const content = getHomeContent('ar');
 const NAME = MOCK_HOME.displayName;
@@ -66,6 +67,30 @@ describe('EH-TP-01 — Portal Home', () => {
     for (const label of Object.values(content.metrics)) {
       expect(within(stats).getByText(label)).toBeInTheDocument();
     }
+  });
+
+  it('BUG-057: one card per delivered service, each with its server count — a zero included', async () => {
+    injectProvider({
+      seed: {
+        ...MOCK_HOME,
+        services: { programs: 7, consultations: 2, contentDevelopment: 4, questionWriting: 0 },
+      },
+    });
+    await renderHome();
+
+    const services = await screen.findByRole('list', { name: content.services.heading });
+    const cards = within(services).getAllByRole('listitem');
+    expect(cards).toHaveLength(4);
+    const expected: readonly [string, number][] = [
+      [content.services.programs, 7],
+      [content.services.consultations, 2],
+      [content.services.contentDevelopment, 4],
+      [content.services.questionWriting, 0],
+    ];
+    expected.forEach(([label, value], index) => {
+      expect(within(cards[index]).getByText(label)).toBeInTheDocument();
+      expect(within(cards[index]).getByText(formatNumber(value, 'ar'))).toBeInTheDocument();
+    });
   });
 
   it('shows the calculated overall rating (P-06)', async () => {
@@ -261,16 +286,21 @@ describe('J-14 — the completion prompt, only for a trainer who came from FAST'
     sessionStorage.clear();
   });
 
-  it('asks somebody with no Expert Hub file to complete their data', async () => {
+  const owed: PortalHomeDto = { ...MOCK_HOME, profileCompletionRequired: true };
+
+  it('asks when the server says the data is owed', async () => {
     /*
      * Owner ruling, 2026-09-10: «it should pop up to complete the data when it
      * logs in, this only for the trainer come from the FAST».
+     *
+     * BUG-072 — the decision is the server's. The profile here says the
+     * person HAS a file, and the prompt must not care: it reads the home.
      */
-    injectProvider();
+    injectProvider({ seed: owed });
     setProfileServiceForTesting(
       createMockProfileProvider({
         latencyMs: 0,
-        seed: { ...MOCK_PROFILE, establishedInExpertHub: false },
+        seed: { ...MOCK_PROFILE, establishedInExpertHub: true },
       })
     );
 
@@ -282,33 +312,36 @@ describe('J-14 — the completion prompt, only for a trainer who came from FAST'
     // ⚠️ It says what is ALREADY filled, so the ask reads as «finish this»
     // rather than «start again» — they have given the Academy this data once.
     expect(within(dialog).getByText(content.completeProfile.fromAcademy)).toBeInTheDocument();
+
+    // A person owed this prompt has no trainer file, so the profile is locked
+    // for them: the action leads to the prefilled application instead.
+    expect(
+      within(dialog).getByRole('link', { name: content.completeProfile.complete })
+    ).toHaveAttribute('href', expertHubPaths.applicationsNew);
   });
 
-  it('never appears for an accredited trainer', async () => {
-    // ⚠️ The whole point of the flag. An accredited trainer has a file and
-    // being told to complete it would be simply false.
-    injectProvider();
-    setProfileServiceForTesting(
-      createMockProfileProvider({
-        latencyMs: 0,
-        seed: { ...MOCK_PROFILE, establishedInExpertHub: true },
-      })
-    );
-
-    await renderHome();
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('stays dismissed for the rest of the session', async () => {
-    // A prompt that returns on every navigation stops being a prompt.
-    injectProvider();
+  it('BUG-072: never asks when nothing is owed, even with no Expert Hub file', async () => {
+    // The defect: «no trainer file» was read as «data incomplete», so a person
+    // holding only the baseline role — or a trainer whose application was
+    // already under review — was asked on every visit.
+    injectProvider({ seed: { ...MOCK_HOME, profileCompletionRequired: false } });
     setProfileServiceForTesting(
       createMockProfileProvider({
         latencyMs: 0,
         seed: { ...MOCK_PROFILE, establishedInExpertHub: false },
       })
     );
+
+    await renderHome();
+    // Let any profile read the page might still make settle before asserting.
+    await screen.findByRole('list', { name: content.metricsLabel });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('BUG-072: «لاحقًا» hides it for the rest of the session; a new session asks again', async () => {
+    injectProvider({ seed: owed });
 
     const first = await renderHome();
     const dialog = await screen.findByRole('dialog');
@@ -318,7 +351,15 @@ describe('J-14 — the completion prompt, only for a trainer who came from FAST'
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     first.unmount();
 
-    await renderHome();
+    // Back on the home in the same session: not asked again.
+    const second = await renderHome();
+    await screen.findByRole('list', { name: content.metricsLabel });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    second.unmount();
+
+    // A new browser session, data still owed: asked again.
+    sessionStorage.clear();
+    await renderHome();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });

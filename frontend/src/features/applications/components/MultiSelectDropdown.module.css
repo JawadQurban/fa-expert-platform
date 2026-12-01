@@ -1,13 +1,19 @@
 /* A multi-select as a searchable dropdown with the chosen values beneath it —
-   layout-only, token-only (DC-04/DC-23). Every visual is the DS Select, Tag
-   and ButtonClose; this file only spaces them. Redesign: the chosen values
-   wrap under the field as one row of pills (`.v2-chips`), each with its own
-   remove control. */
+   layout-only, token-only (DC-04/DC-23). Every control is the DS Select and
+   ButtonClose; this file only spaces them. Redesign: the chosen values wrap
+   under the field as one row of pills (`.v2-chips`), each with its own
+   remove control.
+
+   BUG-068: a pill holds wrapping text in the information-tag colours, not the
+   DS `Tag` itself — a Tag is one line (`white-space: nowrap`), so a
+   sentence-long programme name ran past the field. A pill never grows wider
+   than the field, and its text wraps inside it, in either direction. */
 
 .root {
   display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
+  min-inline-size: 0;
 }
 
 .chosen {
@@ -23,7 +29,18 @@
   display: inline-flex;
   align-items: center;
   gap: var(--fads-ref-space-1);
-  padding-inline-end: var(--fads-ref-space-1);
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding-block: var(--fads-ref-space-1);
+  padding-inline: var(--fads-sys-tag-padding-inline-md) var(--fads-ref-space-1);
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-tag-information-border-light);
   border-radius: var(--fads-sys-radius-pill);
+  background-color: var(--fads-sys-tag-information-bg);
+  color: var(--fads-sys-tag-information-text);
+}
+
+.itemText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
 }

@@ -13,6 +13,139 @@ const groups = [
   { label: 'المجموعة الثانية', options: [{ value: 'b', label: 'ب' }] },
 ];
 
+/** A stand-in for the trigger's layout box — jsdom lays nothing out. */
+function placeTrigger(trigger: HTMLElement, left: number, width: number) {
+  vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+    left,
+    right: left + width,
+    width,
+    top: 60,
+    bottom: 100,
+    height: 40,
+    x: left,
+    y: 60,
+    toJSON: () => ({}),
+  });
+}
+
+const VIEWPORT = window.innerWidth;
+
+describe('BUG-068 — near the foot of the screen, the panel opens upward', () => {
+  /** The field at `top`, 40px tall, and the panel `height` tall once rendered. */
+  function placeAt(trigger: HTMLElement, top: number, height: number) {
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      right: 500,
+      width: 400,
+      top,
+      bottom: top + 40,
+      height: 40,
+      x: 100,
+      y: top,
+      toJSON: () => ({}),
+    });
+    return vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
+  }
+  const VIEWPORT_HEIGHT = window.innerHeight;
+
+  it('opens upward when it does not fit below and there is more room above', async () => {
+    const { user } = renderWithProviders(<Select label="البرامج" options={options} />, {
+      locale: 'ar',
+    });
+    const trigger = screen.getByRole('combobox');
+    const height = placeAt(trigger, VIEWPORT_HEIGHT - 60, 200);
+    await user.click(trigger);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.bottom).toBe('64px');
+    expect(panel.style.top).toBe('');
+    height.mockRestore();
+  });
+
+  it('still opens downward when it fits below', async () => {
+    const { user } = renderWithProviders(<Select label="البرامج" options={options} />, {
+      locale: 'ar',
+    });
+    const trigger = screen.getByRole('combobox');
+    const height = placeAt(trigger, 60, 200);
+    await user.click(trigger);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.top).toBe('104px');
+    expect(panel.style.bottom).toBe('');
+    height.mockRestore();
+  });
+});
+
+describe('BUG-068 — the option panel sits under its field, as wide as it', () => {
+  const longOptions = [
+    {
+      value: 'p1',
+      label: 'برنامج الشهادة المهنية في إدارة المخاطر المالية والامتثال للمؤسسات المصرفية',
+    },
+    { value: 'p2', label: 'ب' },
+  ];
+
+  it('RTL: anchors the panel’s right edge to the field’s right edge, at the field’s width', async () => {
+    const { user } = renderWithProviders(<Select label="البرامج" options={longOptions} />, {
+      locale: 'ar',
+    });
+    const trigger = screen.getByRole('combobox');
+    placeTrigger(trigger, 300, 400);
+    await user.click(trigger);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.right).toBe(`${VIEWPORT - 700}px`);
+    expect(panel.style.left).toBe('');
+    expect(panel.style.width).toBe('400px');
+    expect(panel.style.minWidth).toBe('');
+    expect(panel).toHaveAttribute('dir', 'rtl');
+  });
+
+  it('LTR: anchors the panel’s left edge to the field’s left edge, at the field’s width', async () => {
+    const { user } = renderWithProviders(<Select label="Programmes" options={longOptions} />, {
+      locale: 'en',
+    });
+    const trigger = screen.getByRole('combobox');
+    placeTrigger(trigger, 120, 400);
+    await user.click(trigger);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.left).toBe('120px');
+    expect(panel.style.right).toBe('');
+    expect(panel.style.width).toBe('400px');
+    expect(panel).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('keeps the panel inside the viewport', async () => {
+    const { user } = renderWithProviders(<Select label="Programmes" options={longOptions} />, {
+      locale: 'en',
+    });
+    const trigger = screen.getByRole('combobox');
+    // A field running off the end edge, wider than the viewport itself.
+    placeTrigger(trigger, VIEWPORT - 100, VIEWPORT + 200);
+    await user.click(trigger);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.width).toBe(`${VIEWPORT}px`);
+    expect(panel.style.left).toBe('0px');
+  });
+
+  it('the searchable field gets the same panel geometry', async () => {
+    const { user } = renderWithProviders(
+      <Select label="البرامج" options={longOptions} searchable />,
+      { locale: 'ar' }
+    );
+    const input = screen.getByRole('combobox');
+    placeTrigger(input, 300, 400);
+    await user.click(input);
+    const panel = screen.getByRole('listbox');
+    expect(panel.style.right).toBe(`${VIEWPORT - 700}px`);
+    expect(panel.style.width).toBe('400px');
+  });
+
+  it('shows a long option name whole', async () => {
+    const { user } = renderWithProviders(<Select label="البرامج" options={longOptions} />);
+    await user.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('option', { name: longOptions[0].label })).toBeInTheDocument();
+  });
+});
+
 describe('Select', () => {
   it('associates the label with the combobox', () => {
     renderWithProviders(<Select label="التصنيف" options={options} />);

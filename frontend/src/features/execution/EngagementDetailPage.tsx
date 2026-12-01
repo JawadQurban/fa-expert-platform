@@ -14,6 +14,7 @@ import {
 import { getEngagementsContent } from '../engagements/engagements.content';
 import { PlanDetailsList } from '../engagements/components/PlanDetailsList';
 import { ProspectusFile } from '../engagements/components/ProspectusFile';
+import { RequestDescription } from '../engagements/components/RequestDescription';
 import { getWithdrawalService } from '../withdrawal/withdrawalService';
 import { getWithdrawalContent, terminationErrorText } from '../withdrawal/withdrawal.content';
 import { TerminationPanel } from '../withdrawal/components/TerminationPanel';
@@ -338,6 +339,13 @@ export default function EngagementDetailPage() {
                           prospectus={details.prospectus}
                           content={sharedContent}
                           answered
+                        />
+                      )}
+                      {/* UAT `BUG-079` — or the request, described in writing. */}
+                      {details?.requestDescription != null && (
+                        <RequestDescription
+                          text={details.requestDescription}
+                          content={sharedContent}
                         />
                       )}
                     </Panel>

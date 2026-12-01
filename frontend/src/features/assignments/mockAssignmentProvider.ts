@@ -2,6 +2,7 @@ import type { ExpertHubApiError } from '../../shared/services/apiClient';
 import type { AssignmentService, FastPlanPrefillDto } from './assignmentService';
 import type { AssignmentRequestSummaryDto, PulledRequestDataDto } from './assignment.types';
 import {
+  acceptsDescriptionForBrochure,
   brochureFileIssue,
   isPlanDriven,
   isProgramLike,
@@ -12,6 +13,11 @@ import {
   type CreateCentreRequestInput,
 } from './centreRequestForm.types';
 import { matchesSearch } from './matchText';
+import {
+  prospectiveActions,
+  type ProspectiveStatusAction,
+  type ProspectiveTrainerDto,
+} from './prospectiveTrainer.types';
 import {
   poolSizeFor,
   validatePool,
@@ -24,6 +30,7 @@ import {
   type MatchingRunDto,
   type PoolDecisionInput,
   type PoolMemberDto,
+  type RequestedNomineeDto,
   type SendPoolInput,
   type WeightedCriterionId,
   type WeightedCriterionScore,
@@ -422,6 +429,12 @@ const MOCK_CENTRES = [
     labelEn: 'البرامج الخاصة',
   },
   { value: 'ac000000-0000-0000-0000-000000000005', labelAr: 'القيادات', labelEn: 'القيادات' },
+  // UAT `BUG-075` — the sixth centre.
+  {
+    value: 'ac000000-0000-0000-0000-000000000006',
+    labelAr: 'مركز التدريب الرقمي',
+    labelEn: 'Digital Training Centre',
+  },
 ] as const;
 
 const MOCK_RESPONSIBLE_EMPLOYEES = [
@@ -501,8 +514,13 @@ export function createMockAssignmentProvider(
   let counter = SEED_REQUESTS.length;
   /** Stored brochures by id, as the server's ATTACHMENT table holds them. */
   const brochures = new Map<string, string>();
+  /** UAT `BUG-080` — stored referral CVs by id, and each request's referrals. */
+  const cvs = new Map<string, string>();
+  const referrals = new Map<string, readonly ProspectiveTrainerDto[]>();
   /** J-17 — one pool per request, held as the server holds it. */
   const pools = new Map<string, CandidatePoolDto>();
+  /** UAT `BUG-081` — the people each request named, for staff review in J-17. */
+  const requested = new Map<string, readonly RequestedNomineeDto[]>();
 
   function pulledFor(plan: MockPlanSeed): PulledRequestDataDto {
     const program = MOCK_PROGRAMS[plan.programId as keyof typeof MOCK_PROGRAMS];
@@ -806,9 +824,20 @@ export function createMockAssignmentProvider(
       }
       if (
         validateCentreRequest(input, { brochureFromFast: fromFast }).length > 0 ||
-        (!fromFast && !brochures.has(input.attachmentId ?? ''))
+        // UAT `BUG-079` — on forms 2–3 a description stands in for the brochure.
+        (!fromFast &&
+          !brochures.has(input.attachmentId ?? '') &&
+          !(
+            acceptsDescriptionForBrochure(input.requestType) &&
+            (input.attachmentId ?? '') === '' &&
+            (input.requestDescription ?? '').trim() !== ''
+          ))
       ) {
         return { ok: false, error: { status: 400, message: 'required-field-missing' } };
+      }
+      // UAT `BUG-080` — a referral's CV must be one this server stored.
+      if ((input.prospectiveTrainers ?? []).some((draft) => !cvs.has(draft.cvAttachmentId))) {
+        return { ok: false, error: { status: 400, message: 'invalid-field-value' } };
       }
       // RUN-030 — the server re-reads the plan and refuses one no longer open.
       if (input.fastPlanId === MOCK_FAST_CLOSED_PLAN) {
@@ -832,14 +861,42 @@ export function createMockAssignmentProvider(
         serviceType: serviceTypeFor(input.requestType, input.serviceType) ?? 'trainer',
         programName: { ar: title, en: title },
         requiredHeadcount: headcountOf(input),
-        // J-16/F5 — a named expert skips matching on their own slot. Only when
-        // every slot is named does the whole request bypass matching; a
-        // partly-named request still has slots to match.
-        status: named.length > 0 && named.length >= headcountOf(input) ? 'nominated' : 'matching',
+        // UAT `BUG-081` — a named expert no longer skips matching: the
+        // request goes to J-17, where staff review them like anyone else.
+        status: 'matching',
         createdAt: now,
         createdByName: input.responsibleEmployee,
       };
       requests = [created, ...requests];
+      referrals.set(
+        created.requestId,
+        (input.prospectiveTrainers ?? []).map((draft, index) => ({
+          prospectiveId: `pt-${created.requestId}-${index + 1}`,
+          fullName: draft.fullName.trim(),
+          email: draft.email?.trim() || null,
+          mobile: draft.mobile?.trim() || null,
+          cv: {
+            fileName: cvs.get(draft.cvAttachmentId) ?? '',
+            url: `/v1/attachments/${draft.cvAttachmentId}`,
+          },
+          status: 'new',
+          linkedUserId: null,
+          linkedUserName: null,
+          applicationId: null,
+          applicationReference: null,
+          applicationStatus: null,
+          createdAt: now,
+        }))
+      );
+      requested.set(
+        created.requestId,
+        named.map((trainerId) => ({
+          trainerId,
+          name: MOCK_NOMINEES.find((option) => option.value === trainerId)?.labelAr ?? trainerId,
+          // ⚠️ MOCK — the mock keeps no eligibility for named people.
+          reasons: [],
+        }))
+      );
       return { ok: true, value: created };
     },
 
@@ -863,6 +920,7 @@ export function createMockAssignmentProvider(
           // (Trainer Management staff, and the requesting party); the mock
           // grants both so one session can walk the whole journey.
           viewer: { canMatch: viewer?.canMatch ?? true, canApprove: viewer?.canApprove ?? true },
+          requestedNominees: requested.get(requestId) ?? [],
         },
       };
     },
@@ -1047,6 +1105,87 @@ export function createMockAssignmentProvider(
         candidate.requestId === requestId ? { ...candidate, status: 'nominated' } : candidate
       );
       return { ok: true, value: decided };
+    },
+
+    /* ── UAT `BUG-080` — new trainers named by their CV ─────────────────── */
+
+    async uploadProspectiveCv(file: File) {
+      await delay(latencyMs);
+      if (failWith != null) {
+        return { ok: false, error: failWith };
+      }
+      const issue = brochureFileIssue(file);
+      if (file.size === 0 || issue != null) {
+        return { ok: false, error: { status: 422, message: 'Not an accepted file.' } };
+      }
+      const attachmentId = `att-cv-${String(cvs.size + 1).padStart(3, '0')}`;
+      cvs.set(attachmentId, file.name);
+      return {
+        ok: true,
+        value: {
+          attachmentId,
+          fileName: file.name,
+          sizeBytes: file.size,
+          downloadUrl: `/v1/attachments/${attachmentId}`,
+          scanStatus: 'not-scanned',
+        },
+      };
+    },
+
+    async listProspectiveTrainers(requestId: string) {
+      await delay(latencyMs);
+      return failWith != null
+        ? { ok: false, error: failWith }
+        : { ok: true, value: referrals.get(requestId) ?? [] };
+    },
+
+    async setProspectiveStatus(
+      requestId: string,
+      prospectiveId: string,
+      status: ProspectiveStatusAction
+    ) {
+      await delay(latencyMs);
+      const rows = referrals.get(requestId) ?? [];
+      const row = rows.find((candidate) => candidate.prospectiveId === prospectiveId);
+      if (row == null) {
+        return { ok: false, error: { status: 404, message: 'Referral not found.' } };
+      }
+      const allowed = prospectiveActions(row.status);
+      if (status === 'contacted' ? !allowed.contact : !allowed.drop) {
+        return { ok: false, error: { status: 409, message: 'status-changed' } };
+      }
+      const next = rows.map((candidate) =>
+        candidate.prospectiveId === prospectiveId ? { ...candidate, status } : candidate
+      );
+      referrals.set(requestId, next);
+      return { ok: true, value: next };
+    },
+
+    async linkProspectiveTrainer(requestId: string, prospectiveId: string, userId: string) {
+      await delay(latencyMs);
+      const rows = referrals.get(requestId) ?? [];
+      const row = rows.find((candidate) => candidate.prospectiveId === prospectiveId);
+      if (row == null) {
+        return { ok: false, error: { status: 404, message: 'Referral not found.' } };
+      }
+      if (userId.trim() === '') {
+        return { ok: false, error: { status: 400, message: 'user-not-found' } };
+      }
+      if (!prospectiveActions(row.status).link) {
+        return { ok: false, error: { status: 409, message: 'status-changed' } };
+      }
+      const next = rows.map((candidate) =>
+        candidate.prospectiveId === prospectiveId
+          ? {
+              ...candidate,
+              status: 'registered' as const,
+              linkedUserId: userId.trim(),
+              linkedUserName: candidate.fullName,
+            }
+          : candidate
+      );
+      referrals.set(requestId, next);
+      return { ok: true, value: next };
     },
   };
 }

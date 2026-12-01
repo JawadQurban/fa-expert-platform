@@ -1,5 +1,5 @@
 import { Alert, Card } from '@ds/composite';
-import { Button, Tag, Typography } from '@ds/primitives';
+import { Button, Link, Tag, Typography } from '@ds/primitives';
 import type { IconName } from '@ds/primitives';
 import type { Locale } from '@/types';
 import type { ApplicationService } from '../application.types';
@@ -15,6 +15,7 @@ import {
   entryAttachments,
   entryTitle,
   fieldLabel,
+  formatsLabel,
   isOtherTextField,
   orderedSections,
   otherAnswerText,
@@ -23,11 +24,13 @@ import {
   splitEntryKey,
   visibleAttachmentRules,
   visibleSectionFields,
+  wrongFormatAttachments,
   type CompletenessResult,
 } from '../applicationValidation';
 import { answerText, entrySummaryParts } from '../applicationFormLayout';
 import type { NewApplicationContent } from '../newApplication.content';
 import { IconTile } from '../../../shared/workspace/IconTile';
+import { apiUrl } from '../../../shared/services/apiClient';
 import styles from './ApplicationReview.module.css';
 
 /** A flat section with more answers than this reads better across the row. */
@@ -114,6 +117,8 @@ export function ApplicationReview({
     </Button>
   );
 
+  const wrongFormat = wrongFormatAttachments(schema, attachments, entries);
+
   /*
    * Each missing item names the step that fixes it, so the list can take the
    * applicant there and the section's card can be marked (J-Review-Missing).
@@ -133,12 +138,20 @@ export function ApplicationReview({
     ...completeness.missingAttachmentRuleIds.map((key) => {
       const { entryId: head, fieldId: tail } = splitEntryKey(key);
       const rule = schema.attachments.find((candidate) => candidate.id === (head ?? tail));
+      // BUG-066 — a slot holding a file it no longer accepts says which file to replace.
+      const wrong = wrongFormat[key];
       return rule == null
         ? { label: key, step: null }
         : {
-            label: `${entryPrefix(head == null ? null : tail)}${content.validation.missingAttachment(
-              ruleLabel(rule, locale)
-            )}`,
+            label: `${entryPrefix(head == null ? null : tail)}${
+              wrong == null
+                ? content.validation.missingAttachment(ruleLabel(rule, locale))
+                : content.validation.replaceAttachment(
+                    ruleLabel(rule, locale),
+                    wrong.fileName,
+                    formatsLabel(rule, locale)
+                  )
+            }`,
             step: rule.perEntryOf == null ? `attachment:${rule.id}` : `section:${rule.perEntryOf}`,
           };
     }),
@@ -330,7 +343,21 @@ export function ApplicationReview({
                           <ul className={styles.fileList}>
                             {ruleFiles.map((file) => (
                               <li key={file.id}>
-                                <bdi>{file.fileName}</bdi>
+                                {/* BUG-064 — a stored file opens to be checked. */}
+                                {file.url != null && file.url !== '' ? (
+                                  <Link
+                                    href={apiUrl(file.url)}
+                                    external
+                                    size="sm"
+                                    aria-label={content.attachmentsStep.openFileLabel(
+                                      file.fileName
+                                    )}
+                                  >
+                                    <bdi>{file.fileName}</bdi>
+                                  </Link>
+                                ) : (
+                                  <bdi>{file.fileName}</bdi>
+                                )}
                               </li>
                             ))}
                           </ul>

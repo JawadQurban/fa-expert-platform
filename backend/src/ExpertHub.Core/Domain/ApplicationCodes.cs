@@ -104,7 +104,7 @@ public static class FormSchemaVersions
     public const string UatRound = "dm-gap-01.2026-10-19";
 
     /// <summary>
-    /// The UAT re-test of 2026-10-28 — published. «التخصص» stops offering the
+    /// The UAT re-test of 2026-10-28 — superseded. «التخصص» stops offering the
     /// workbook's footnote row (`spec-025`) and «أخرى*» its asterisk
     /// (BUG-006); every typed field checks the kind of input it holds and a
     /// date obtained or started cannot be in the future (J-01/F1 AC-6,
@@ -115,7 +115,14 @@ public static class FormSchemaVersions
     /// <c>preferredProgramsOther</c> (BUG-004, `P-386`). Same sections,
     /// attachment rules and requiredness.
     /// </summary>
-    public const string Current = "dm-gap-01.2026-10-28";
+    public const string UatRetest = "dm-gap-01.2026-10-28";
+
+    /// <summary>
+    /// UAT round 1 of 2026-11 — published (`M60`). The reference lists stop
+    /// offering the workbook's footnote rows, and «اسم الجامعة» names its
+    /// «أخرى» in <c>universityNameOther</c> (BUG-062).
+    /// </summary>
+    public const string Current = "dm-gap-01.2026-11-10";
 }
 
 /// <summary>`FORM_SCHEMA.status` — exactly one version is published at a time.</summary>

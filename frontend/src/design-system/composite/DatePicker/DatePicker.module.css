@@ -224,7 +224,12 @@
   color: var(--fads-sys-color-text-on-primary);
 }
 
+/* BUG-063 — the grid is its own stacking context. The day buttons carry
+   `z-index: 1` to sit above the range band (.gridcell::before); without this
+   they joined the popover's stacking context and, coming after the year menu
+   in the DOM at the same z-index, painted through the open year list. */
 .grid {
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--fads-ref-space-1);
@@ -274,6 +279,14 @@
 
 .day[data-outside='true'] {
   color: var(--fads-sys-color-text-disabled);
+}
+
+/* Outside minDate/maxDate (owner ruling 2026-11-12): the existing disabled
+   text token, as the outside-month days already use — no new visual value.
+   Figma re-verification owed: the live node samples no disabled day. */
+.day[data-disabled='true'] {
+  color: var(--fads-sys-color-text-disabled);
+  cursor: not-allowed;
 }
 
 .day[data-today='true'] {

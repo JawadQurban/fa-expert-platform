@@ -65,12 +65,18 @@ internal sealed record WeightedScoreWire(
 internal sealed record CandidatePriceWire(
     decimal? InClass, decimal? Online, string Currency, string AgreementReference);
 
+/// <remarks><c>PreviousOffer</c> — UAT `BUG-074`: how this person's last offer
+/// on THIS request ended, when it ended unaccepted — <c>rejected</c> (they
+/// declined) or <c>expired</c> (nobody answered in time) — so the page says so
+/// beside their name. Null when they were never offered this request.</remarks>
 internal sealed record MatchCandidateWire(
     string TrainerId, string Name, string Classification, decimal? EvaluationOverall,
-    IReadOnlyList<WeightedScoreWire> Scores, decimal TotalScore, CandidatePriceWire Price);
+    IReadOnlyList<WeightedScoreWire> Scores, decimal TotalScore, CandidatePriceWire Price,
+    string? PreviousOffer = null);
 
+/// <remarks><c>PreviousOffer</c> — as on <see cref="MatchCandidateWire"/>.</remarks>
 internal sealed record ExcludedCandidateWire(
-    string TrainerId, string Name, IReadOnlyList<string> Reasons);
+    string TrainerId, string Name, IReadOnlyList<string> Reasons, string? PreviousOffer = null);
 
 internal sealed record MatchingModelWire(
     string Version, IReadOnlyDictionary<string, decimal> Weights, LocalizedTextWire? TieBreakNote);
@@ -103,7 +109,18 @@ internal sealed record CandidatePoolWire(
 
 internal sealed record MatchingViewerWire(bool CanMatch, bool CanApprove);
 
-internal sealed record MatchingPayloadWire(CandidatePoolWire Pool, MatchingViewerWire Viewer);
+/// <summary>UAT `BUG-081` — a person the centre or client named on the
+/// request: the trainer-management team reviews them in J-17 before any offer.
+/// <c>Reasons</c> — the rules they do not meet for this request, read now; a
+/// note to staff, not a refusal (owner ruling 2026-11-12). Empty when none.</summary>
+internal sealed record RequestedNomineeWire(
+    string TrainerId, string Name, IReadOnlyList<string> Reasons);
+
+/// <remarks><c>RequestedNominees</c> — UAT `BUG-081`: the people the centre or
+/// client named, flagged and pre-selected on the page; empty when none.</remarks>
+internal sealed record MatchingPayloadWire(
+    CandidatePoolWire Pool, MatchingViewerWire Viewer,
+    IReadOnlyList<RequestedNomineeWire>? RequestedNominees = null);
 
 internal sealed record CreateRequestInputWire(
     string? CentreId, string? RequestType, string? ResponsibleEmployee,
@@ -130,7 +147,14 @@ internal sealed record CreateRequestInputWire(
     // programme. Set, the plan's operational fields come from FAST
     // (`FastPlanSelection`), and the trainer is later assigned to it (B-07).
     string? FastPlanId = null,
-    string? FastProgramId = null);
+    string? FastProgramId = null,
+    // UAT `BUG-080` — new, not yet accredited trainers named by their CV.
+    // Stored in `PROSPECTIVE_TRAINER`, not in the form values.
+    IReadOnlyList<ProspectiveTrainerInputWire>? ProspectiveTrainers = null,
+    // UAT `BUG-079` — «وصف الطلب»: on «برنامج تدريبي خاص» / «ورشة عمل» a
+    // written description is enough in place of the brochure. Stored with the
+    // rest of the form in `FORM_VALUES` (JSON), so no column is needed.
+    string? RequestDescription = null);
 
 internal sealed record SendPoolInputWire(IReadOnlyList<string>? TrainerIds);
 
@@ -273,7 +297,14 @@ public static class AssignmentEndpoints
                     ? null
                     : await FastPlanSelection.ProspectusAsync(
                         fast, input.FastProgramId, actor.UserId, db, documents, scanner, ct));
-            if (brochure is null)
+            // UAT `BUG-079` — on the types that allow it, a description with no
+            // document at all is enough. A document that was named but is not
+            // stored is still refused: that is a broken upload, not a choice.
+            var describedInstead = brochure is null
+                && CentreRequestMatrix.AcceptsDescriptionForBrochure(rule)
+                && string.IsNullOrWhiteSpace(input.AttachmentId)
+                && !string.IsNullOrWhiteSpace(input.RequestDescription);
+            if (brochure is null && !describedInstead)
             {
                 return Results.Problem(
                     statusCode: 400,
@@ -283,11 +314,14 @@ public static class AssignmentEndpoints
             // UAT `BUG-042` — the stored form names the document by ID even when
             // it is FAST's prospectus copied in here: the offer serves the file
             // from that id, and a form carrying only the name had nothing to show.
-            input = input with
+            if (brochure is not null)
             {
-                AttachmentId = brochure.AttachmentId.ToString(),
-                AttachmentName = brochure.FileName,
-            };
+                input = input with
+                {
+                    AttachmentId = brochure.AttachmentId.ToString(),
+                    AttachmentName = brochure.FileName,
+                };
+            }
             var headcount = input.RequiredHeadcount ?? 1;
             if (headcount < 1)
             {
@@ -330,6 +364,22 @@ public static class AssignmentEndpoints
                     detail: "nominees-exceed-headcount",
                     extensions: new Dictionary<string, object?> { ["fields"] = SpecificNomineeField });
             }
+            // UAT `BUG-080` — the referrals, checked before anything is created.
+            var (referrals, referralProblem) = await ProspectiveTrainers.ValidateAsync(
+                db, input.ProspectiveTrainers, actor.UserId, ct);
+            if (referralProblem is not null)
+            {
+                return referralProblem;
+            }
+            // UAT `BUG-081` — the centre's choice is read back in J-17 from the
+            // form values, so it is stored as ONE list whichever shape it came in.
+            // The referrals live in their own table, not twice.
+            input = input with
+            {
+                SpecificNominees = [.. namedTrainerIds.Select(id => id.ToString())],
+                SpecificNominee = null,
+                ProspectiveTrainers = null,
+            };
             var now = DateTime.UtcNow;
             var request = new AssignmentRequest
             {
@@ -351,109 +401,37 @@ public static class AssignmentEndpoints
                 CreatedAt = now,
             };
             db.AssignmentRequests.Add(request);
-            var slots = new List<AssignmentSlot>();
             for (var number = 1; number <= request.RequiredHeadcount; number++)
             {
-                var slot = new AssignmentSlot
+                db.AssignmentSlots.Add(new AssignmentSlot
                 {
                     SlotId = Guid.NewGuid(),
                     RequestId = request.RequestId,
                     SlotNumber = number,
                     FastSyncState = "none",
-                };
-                slots.Add(slot);
-                db.AssignmentSlots.Add(slot);
+                });
             }
 
             /*
-             * J-16/F5 — a named person skips matching (J-17): no ranking, no
-             * pool to assemble, and the offer (J-18) goes to them as the sole
-             * candidate. Governance does NOT skip: they must be accredited for
-             * this service and pass both exclusionary rows — a file an
-             * agreement keeps active or idle, no conflicting engagement — or
-             * nothing is created. Specialization and location are WEIGHTED
-             * (UAT `BUG-038`), so they never refuse a named person. If they
-             * decline or let the offer lapse, the slot goes back to matching.
+             * J-16/F5, as changed by the owner's CR (UAT `BUG-081`, reversing
+             * F5/AC-3): a person the centre or client names NO LONGER skips
+             * matching or receives the offer directly. The trainer-management
+             * team reviews them first, in J-17, where they are flagged as the
+             * centre's choice and pre-selected; the offer then follows the
+             * ordinary pool → requesting-party decision path, like anyone
+             * else's. The choice itself is kept in the request's form values
+             * (`specificNominees`) — that is what J-17 reads.
+             *
+             * A named person who fails a rule (not accredited for this
+             * service, or an exclusionary row) is no longer refused here
+             * (owner ruling 2026-11-12, reversing `P-390`'s «trainer no» for
+             * this case): staff now review every named person, so J-17 shows
+             * the reasons beside them instead — `RequestedNomineesAsync`.
              */
-            if (namedTrainerIds.Count > 0)
-            {
-                var candidates = await CandidateInputsAsync(db, ct);
-                var model = await db.MatchingModels.SingleAsync(m => m.IsActive, ct);
-                var context = ContextFor(request);
-                var weights = MatchingEngine.ParseWeights(model.Weights);
 
-                // Every named expert is checked SEPARATELY and the whole
-                // request is refused on the first failure — naming four people
-                // and silently dropping one is the outcome this must not have.
-                // `trainerId` says WHICH card the page should point at.
-                foreach (var trainerId in namedTrainerIds)
-                {
-                    var candidate = candidates.First(c => c.TrainerId == trainerId);
-                    var reasons = RulesFailedBy(candidate, context, weights);
-                    if (reasons.Count > 0)
-                    {
-                        return Results.Problem(
-                            statusCode: 400,
-                            detail: "nominee-not-eligible",
-                            extensions: new Dictionary<string, object?>
-                            {
-                                ["reasons"] = reasons,
-                                ["trainerId"] = trainerId.ToString(),
-                                ["fields"] = SpecificNomineeField,
-                            });
-                    }
-                }
-
-                var pool = new CandidatePool
-                {
-                    PoolId = Guid.NewGuid(),
-                    RequestId = request.RequestId,
-                    // Only a FULLY named request is decided — it has no slot
-                    // left for matching to fill. Name fewer experts than the
-                    // headcount and the rest still go through J-17, which is
-                    // the same rule as before, counted per slot.
-                    Status = namedTrainerIds.Count >= headcount ? "decided" : "open",
-                    Path = "named",
-                    SentAt = now,
-                };
-                db.CandidatePools.Add(pool);
-                var prices = await PricesAsync(db, ct);
-                var members = namedTrainerIds.Select((trainerId, index) =>
-                {
-                    var price = prices.GetValueOrDefault(trainerId);
-                    return new PoolMember
-                    {
-                        PoolMemberId = Guid.NewGuid(),
-                        PoolId = pool.PoolId,
-                        TrainerId = trainerId,
-                        PriceInClass = price?.InClass,
-                        PriceOnline = price?.Online,
-                        Currency = price?.Currency ?? "SAR",
-                        // The requesting party chose them by name — that is the
-                        // approval. Rank follows the order they were named in.
-                        Decision = "approved",
-                        PreferenceRank = index + 1,
-                        DecidedAt = now,
-                    };
-                }).ToList();
-                db.PoolMembers.AddRange(members);
-                if (namedTrainerIds.Count >= headcount)
-                {
-                    request.Status = AssignmentRequestStatuses.Nominated;
-                }
-                /*
-                 * `DEF-03` — only the slots the named people occupy.
-                 *
-                 * This used to pass EVERY slot, so a partially named request
-                 * put its nominees' offers across all of them and left nothing
-                 * for J-17 — the opposite of what the comment above promises.
-                 * One named person takes slot 1, two take slots 1–2, and the
-                 * rest stay empty for matching to fill.
-                 */
-                var namedSlots = slots.Take(namedTrainerIds.Count).ToList();
-                await OfferService.OpenNextOffersAsync(
-                    db, dispatcher, request, namedSlots, members, now, ct);
-            }
+            // UAT `BUG-080` — the slot does not wait for them: the request still
+            // goes to matching; the referrals are tracked alongside it.
+            await ProspectiveTrainers.AddAsync(db, dispatcher, request, referrals, now, ct);
 
             await db.SaveChangesAsync(ct);
             return Results.Ok(await SummaryAsync(db, request, ct));
@@ -463,6 +441,9 @@ public static class AssignmentEndpoints
 
         // RUN-030 / BUG-004 — FAST programme → plan → pulled fields.
         FastPlanSelection.MapFastPlanLookups(requests);
+
+        // UAT `BUG-080` — the new trainers named by their CV, tracked by the team.
+        ProspectiveTrainers.MapProspectiveTrainerEndpoints(requests);
 
         // «اسم المركز» — the approved operational centres (Assignment Matrix).
         // Not `/internal/centres`: that list is access scope, and empty (`P-276`).
@@ -575,7 +556,8 @@ public static class AssignmentEndpoints
                 await PoolWireAsync(db, request, slotId: null, ct),
                 // P-J9 — J-17 has two actors, so the rights are served — and
                 // served from the viewer's REAL grants, not a constant `true`.
-                await ViewerAsync(http, db, ct)));
+                await ViewerAsync(http, db, ct),
+                await RequestedNomineesAsync(db, request, ct)));
         })
             .WithName("RequestMatching")
             .RequireAnyFeature("F-0503", "F-0504");
@@ -780,6 +762,7 @@ public static class AssignmentEndpoints
 
         var names = await TrainerNamesAsync(db, ct);
         var prices = await PricesAsync(db, ct);
+        var previous = await PreviousOffersAsync(db, request.RequestId, ct);
         return Results.Ok(new MatchingRunWire(
             new MatchingModelWire(
                 model.Version,
@@ -787,11 +770,12 @@ public static class AssignmentEndpoints
                 model.TieBreakNoteAr is null
                     ? null
                     : new LocalizedTextWire(model.TieBreakNoteAr, model.TieBreakNoteEn ?? model.TieBreakNoteAr)),
-            [.. result.Ranked.Select(r => CandidateWire(r, names, prices))],
+            [.. result.Ranked.Select(r => CandidateWire(r, names, prices, previous))],
             [.. result.Excluded.Select(e => new ExcludedCandidateWire(
                 e.TrainerId.ToString(),
                 names.GetValueOrDefault(e.TrainerId, string.Empty),
-                e.Reasons))],
+                e.Reasons,
+                previous.GetValueOrDefault(e.TrainerId)))],
             run.RequiredPoolSize));
     }
 
@@ -831,19 +815,21 @@ public static class AssignmentEndpoints
             select new { profile.TrainerId, user.FullNameEn })
             .ToDictionaryAsync(x => x.TrainerId, x => x.FullNameEn, ct);
         var prices = await PricesAsync(db, ct);
+        var previous = await PreviousOffersAsync(db, request.RequestId, ct);
         // UAT `BUG-039` — every word of the query, in either name, whatever
         // letter forms were typed: «احمد العتيبي» finds «أحمد بن سعد العتيبي».
         bool Hit(Guid trainerId) => MatchText.NameMatches(
             query, names.GetValueOrDefault(trainerId), englishNames.GetValueOrDefault(trainerId));
         return Results.Ok(new ManualSearchWire(
-            [.. result.Ranked.Where(r => Hit(r.TrainerId)).Select(r => CandidateWire(r, names, prices))],
+            [.. result.Ranked.Where(r => Hit(r.TrainerId)).Select(r => CandidateWire(r, names, prices, previous))],
             [.. candidates.Where(c => Hit(c.TrainerId))
                 .Select(c => (c.TrainerId, Reasons: RulesFailedBy(c, context, weights)))
                 .Where(c => c.Reasons.Count > 0)
                 .Select(c => new ExcludedCandidateWire(
                     c.TrainerId.ToString(),
                     names.GetValueOrDefault(c.TrainerId, string.Empty),
-                    c.Reasons))]));
+                    c.Reasons,
+                    previous.GetValueOrDefault(c.TrainerId)))]));
     }
 
     private static async Task<IResult> SendPoolAsync(
@@ -1364,7 +1350,8 @@ public static class AssignmentEndpoints
     private static MatchCandidateWire CandidateWire(
         RankedCandidate ranked,
         Dictionary<Guid, string> names,
-        Dictionary<Guid, CandidatePriceWire> prices) =>
+        Dictionary<Guid, CandidatePriceWire> prices,
+        Dictionary<Guid, string> previous) =>
         new(
             ranked.TrainerId.ToString(),
             names.GetValueOrDefault(ranked.TrainerId, string.Empty),
@@ -1377,7 +1364,66 @@ public static class AssignmentEndpoints
             // so the figures are null and only the SOURCE is named. A
             // fabricated price is the one number nobody should invent.
             prices.GetValueOrDefault(
-                ranked.TrainerId, new CandidatePriceWire(null, null, "SAR", string.Empty)));
+                ranked.TrainerId, new CandidatePriceWire(null, null, "SAR", string.Empty)),
+            previous.GetValueOrDefault(ranked.TrainerId));
+
+    /// <summary>
+    /// UAT `BUG-081` — who the centre or client named on the request, in the
+    /// order named, from the stored form (the single legacy value included),
+    /// each with the rules they do not meet for this request as of now.
+    /// </summary>
+    private static async Task<IReadOnlyList<RequestedNomineeWire>> RequestedNomineesAsync(
+        ExpertHubDbContext db, AssignmentRequest request, CancellationToken ct)
+    {
+        var form = JsonSerializer.Deserialize<CreateRequestInputWire>(request.FormValues, WireJson);
+        var ids = (form?.SpecificNominees ?? [])
+            .Concat(form?.SpecificNominee is { Length: > 0 } legacy ? [legacy] : [])
+            .Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty)
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+        var names = await TrainerNamesAsync(db, ct);
+        var model = await db.MatchingModels.SingleAsync(m => m.IsActive, ct);
+        var weights = MatchingEngine.ParseWeights(model.Weights);
+        var context = ContextFor(request);
+        var candidates = await CandidateInputsAsync(db, ct);
+        return [.. ids.Select(id => new RequestedNomineeWire(
+            id.ToString(),
+            names.GetValueOrDefault(id, string.Empty),
+            candidates.FirstOrDefault(c => c.TrainerId == id) is { } candidate
+                ? RulesFailedBy(candidate, context, weights)
+                : []))];
+    }
+
+    /// <summary>
+    /// UAT `BUG-074` — who was already offered THIS request (any of its slots)
+    /// and did not take it: <c>rejected</c> or <c>expired</c>, from their most
+    /// recent such offer. Read from the offers themselves, so the page states
+    /// it beside the name instead of only in the slot history at the foot.
+    /// </summary>
+    private static async Task<Dictionary<Guid, string>> PreviousOffersAsync(
+        ExpertHubDbContext db, Guid requestId, CancellationToken ct)
+    {
+        var rows = await (
+            from offer in db.AssignmentOffers
+            join slot in db.AssignmentSlots on offer.SlotId equals slot.SlotId
+            where slot.RequestId == requestId
+                && (offer.Status == OfferStatuses.Rejected || offer.Status == OfferStatuses.Expired)
+            select new { offer.TrainerId, offer.Status, offer.SentAt })
+            .AsNoTracking()
+            .ToListAsync(ct);
+        return rows
+            .GroupBy(r => r.TrainerId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(r => r.SentAt).First().Status == OfferStatuses.Rejected
+                    ? "rejected"
+                    : "expired");
+    }
 
     /// <summary>The request's (or one slot's) most recent pool — a re-routed
     /// slot keeps every earlier cycle's pool as history.</summary>

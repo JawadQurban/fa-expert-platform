@@ -43,6 +43,16 @@ export const WithHelperText: Story = {
 export const WithError: Story = { args: { errorText: 'الرجاء اختيار تاريخ' } };
 export const Required: Story = { args: { requiredField: true } };
 
+/** Days outside `minDate`/`maxDate` are greyed out and cannot be picked. */
+export const WithBounds: Story = {
+  args: {
+    label: 'تاريخ الحصول على المؤهل',
+    minDate: new Date(1950, 0, 1),
+    maxDate: new Date(),
+    value: new Date(),
+  },
+};
+
 export const HijriCalendar: Story = {
   args: { calendar: 'hijri', value: new Date() },
 };
@@ -52,7 +62,19 @@ export const AutoDetectArabic: Story = {
     docs: {
       description: {
         story:
-          '`calendar="auto"` (the default) shows Hijri for Arabic-family locales — pass `locale="ar"` explicitly to exercise this (independent of the app-wide RTL provider).',
+          '`calendar="auto"` (opt-in; the default is `"gregorian"`, BUG-077) shows Hijri for Arabic-family locales — pass `locale="ar"` explicitly to exercise this (independent of the app-wide RTL provider).',
+      },
+    },
+  },
+  args: { locale: 'ar', calendar: 'auto', value: new Date() },
+};
+
+export const GregorianArabic: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The default: an Arabic locale on the Gregorian calendar (BUG-077), with the locale’s own digits.',
       },
     },
   },

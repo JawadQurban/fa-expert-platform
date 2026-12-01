@@ -50,12 +50,31 @@ internal static class EmailMatrixSeedData
         new() { EventCode = "EV-0513", CapabilityCode = "CAP-05", NameAr = "استلام اعتذار المدرب", NameEn = "Trainer's withdrawal received", Source = "Email matrix E-071 (J-22)", JourneyAudienceAr = "المدرب المعتذر.", JourneyAudienceEn = "The trainer who withdrew." },
         new() { EventCode = "EV-0515", CapabilityCode = "CAP-05", NameAr = "مطلوب رفع المادة التدريبية", NameEn = "Training material upload needed", Source = "Email matrix E-076 (J-20)", JourneyAudienceAr = "المدرب.", JourneyAudienceEn = "The trainer." },
         new() { EventCode = "EV-0516", CapabilityCode = "CAP-05", NameAr = "مطلوب رفع المحتوى", NameEn = "Content upload needed", Source = "Email matrix E-077 (J-20)", JourneyAudienceAr = "مطوّر المحتوى.", JourneyAudienceEn = "The content developer." },
+        // UAT `BUG-080` — not a Notion row: the owner approved the referral flow
+        // on 2026-11-11 and asked that the team be told; wording awaits review.
+        new() { EventCode = "EV-0517", CapabilityCode = "CAP-05", NameAr = "ترشيح مدرب جديد بسيرة ذاتية", NameEn = "New trainer referred with a CV", Source = "Owner CR 2026-11-11 (UAT BUG-080, J-16)", JourneyAudienceAr = "فريق إدارة المدربين.", JourneyAudienceEn = "The trainer-management team." },
         new() { EventCode = "EV-0801", CapabilityCode = "CAP-08", NameAr = "تحديث أدوار المستخدم", NameEn = "User's roles updated", Source = "Email matrix E-050 (J-26)", JourneyAudienceAr = "المستخدم المعني.", JourneyAudienceEn = "The user concerned." },
     ];
 
     /// <summary>One template per Notion row, coded by its Notion id.</summary>
     internal static readonly NotificationTemplate[] Templates =
     [
+        // UAT `BUG-080` — not a Notion row (owner CR 2026-11-11); its wording
+        // awaits the owner's review, like every other row here.
+        new()
+        {
+            TemplateId = new Guid("3f6b2d8e-91c4-5a7e-b0d2-6e4a8c1f5b93"),
+            Code = "E-079",
+            SubjectAr = "ترشيح مدرب جديد مع طلب الإسناد {{referenceNumber}}",
+            SubjectEn = "New trainer referred on assignment request {{referenceNumber}}",
+            BodyAr = "أرفقت الجهة الطالبة السيرة الذاتية لمدرب جديد ({{trainerName}}) مع طلب الإسناد {{referenceNumber}}. يرجى التواصل معه لتسجيله في المنصة واستكمال إجراءات الاعتماد.",
+            BodyEn = "The requesting party attached the CV of a new trainer ({{trainerName}}) to assignment request {{referenceNumber}}. Please contact them to register on the platform and complete accreditation.",
+            Placeholders = "[\"trainerName\", \"referenceNumber\"]",
+            Version = 1,
+            Status = TemplateStatuses.Approved,
+            UpdatedAt = Seeded,
+            UpdatedBy = null,
+        },
         // Not a Notion row: the owner asked for it on 2026-11-01 (`P-389`), and
         // its wording awaits their review, like every other row here.
         new()
@@ -1115,6 +1134,7 @@ internal static class EmailMatrixSeedData
         new() { RowId = new Guid("7e03f3ae-ee91-5c55-81ba-77c8c40c6f92"), EventCode = "EV-0515", TemplateId = new Guid("f47aef8a-5d65-5887-a8b9-e00f86ed6a7f"), Audience = "[\"record_subject\"]", IsActive = true }, // E-076
         new() { RowId = new Guid("f2583c08-9da1-5f3c-8de7-2e575ed9fd5f"), EventCode = "EV-0516", TemplateId = new Guid("075db772-27e7-5cf7-91ae-321db671f3fe"), Audience = "[\"record_subject\"]", IsActive = true }, // E-077
         new() { RowId = new Guid("c41e7b92-08d3-5a6f-b7e4-91d2f05a3c18"), EventCode = "EV-0218", TemplateId = new Guid("7d2c9a41-5e0b-5f3a-9c1e-3b8f6a2d4e78"), Audience = "[\"record_subject\"]", IsActive = true }, // E-078
+        new() { RowId = new Guid("9a1e5c37-4b2d-5f80-8c6e-2d7f9b3a1e54"), EventCode = "EV-0517", TemplateId = new Guid("3f6b2d8e-91c4-5a7e-b0d2-6e4a8c1f5b93"), Audience = "[\"staff\", \"manager\"]", IsActive = true }, // E-079
         new() { RowId = new Guid("50648be2-cdb2-558d-b0f5-73f675258af9"), EventCode = "EV-0801", TemplateId = new Guid("73ba0ad2-3de2-5d2f-9f41-c6c4a8c74283"), Audience = "[\"record_subject\"]", IsActive = true }, // E-050
     ];
 }
