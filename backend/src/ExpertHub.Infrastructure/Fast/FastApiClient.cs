@@ -98,20 +98,27 @@ public sealed class FastApiClient
     private readonly HttpClient _http;
     private readonly IFastTokenProvider _tokens;
     private readonly string _baseUrl;
+    private readonly string _apiKey;
 
     /// <param name="baseUrlKey">The setting that holds the base URL: the portal
     /// API's <c>Fast:BaseUrl</c> by default, <c>Fast:TrainingBaseUrl</c> for
     /// <see cref="FastTrainingApi"/>. Same envelope, same fail-closed rules.</param>
+    /// <param name="apiKeyKey">The setting that holds the gateway key sent as
+    /// <c>x-api-key</c> beside the bearer token — <c>Fast:TrainingApiKey</c>
+    /// for the Training API on FAST's ESB (2026-12-02). None by default, and
+    /// an empty value sends no header.</param>
     public FastApiClient(
         HttpClient http,
         IFastTokenProvider tokens,
         IConfiguration configuration,
-        string baseUrlKey = "Fast:BaseUrl")
+        string baseUrlKey = "Fast:BaseUrl",
+        string? apiKeyKey = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         _http = http;
         _tokens = tokens;
         _baseUrl = (configuration[baseUrlKey] ?? string.Empty).TrimEnd('/');
+        _apiKey = apiKeyKey is null ? string.Empty : configuration[apiKeyKey]?.Trim() ?? string.Empty;
         if (_baseUrl.Length > 0)
         {
             _http.Timeout = TimeSpan.FromSeconds(
@@ -164,7 +171,7 @@ public sealed class FastApiClient
                 "No FAST access token is available for this call. See IFastTokenProvider.");
         }
         using var request = new HttpRequestMessage(HttpMethod.Get, $"{_baseUrl}/{path.TrimStart('/')}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        Authenticate(request, token);
         try
         {
             using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -225,7 +232,7 @@ public sealed class FastApiClient
 
         using var request = new HttpRequestMessage(
             method, $"{_baseUrl}/{path.TrimStart('/')}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        Authenticate(request, token);
         // Every endpoint switches its localized text on this header, so the
         // caller's locale travels with the call rather than being re-derived.
         request.Headers.AcceptLanguage.Add(
@@ -261,6 +268,16 @@ public sealed class FastApiClient
                     DescribeFailure(raw, response.ReasonPhrase), (int)response.StatusCode);
             }
             return Unwrap<T>(raw);
+        }
+    }
+
+    /// <summary>The bearer token, and the gateway key when one is configured.</summary>
+    private void Authenticate(HttpRequestMessage request, string token)
+    {
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (_apiKey.Length > 0)
+        {
+            request.Headers.Add("x-api-key", _apiKey);
         }
     }
 

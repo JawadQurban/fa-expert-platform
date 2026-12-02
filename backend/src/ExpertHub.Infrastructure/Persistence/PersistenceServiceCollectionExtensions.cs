@@ -174,7 +174,8 @@ public static class PersistenceServiceCollectionExtensions
         // The FAST Training API (B-03…B-15): its own base URL, and its own
         // token for its own scope (`ims_training_api`), from the same client
         // credential. Off — every call failing closed — until
-        // `Fast:TrainingBaseUrl` is set.
+        // `Fast:TrainingBaseUrl` is set. FAST's ESB also wants its gateway key
+        // as `x-api-key` (`Fast:TrainingApiKey`, a secret).
         services.TryAddSingleton(sp =>
         {
             var configuration = sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
@@ -186,7 +187,7 @@ public static class PersistenceServiceCollectionExtensions
                     scopeKey: "Fast:TrainingScope")
                 : new NoFastToken();
             return new FastTrainingApi(
-                new FastApiClient(NewHttpClient(TimeSpan.FromSeconds(30)), tokens, configuration, "Fast:TrainingBaseUrl"),
+                new FastApiClient(NewHttpClient(TimeSpan.FromSeconds(30)), tokens, configuration, "Fast:TrainingBaseUrl", "Fast:TrainingApiKey"),
                 tokens);
         });
         // INT-05's outbox channel (B-07, B-08, B-09) — configured exactly when

@@ -55,6 +55,8 @@ public sealed class ConfigurationSafetyTests
     [InlineData("Fast__BaseUrl")]
     [InlineData("Fast__ClientId")]
     [InlineData("Fast__ClientSecret")]
+    [InlineData("Fast__TrainingBaseUrl")]
+    [InlineData("Fast__TrainingApiKey")]
     [InlineData("Access__TrainerFastRoles")]
     [InlineData("Teams__ClientSecret")]
     [InlineData("Teams__OrganizerUpn")]
