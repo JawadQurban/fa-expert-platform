@@ -59,6 +59,11 @@ The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
 
 ### Added
 
+- **The FAST Training API's gateway key.** FAST serves the Training API through
+  its ESB (`https://esb.fa.gov.sa/admin-api-training`), which wants a key in an
+  `x-api-key` header as well as the service token. `Fast:TrainingApiKey`
+  (compose `EXPERT_HUB_FAST_TRAINING_API_KEY`, a secret) is sent on every
+  Training call when set, and no header is sent when it is empty.
 - **The email matrix from Notion is live (`P-372`).** All 71 emails in the
   owner's Notion «Email Notification Matrix» are seeded as bilingual templates in
   Notion's own words (migration M51), and 44 of them are routed and sent: the

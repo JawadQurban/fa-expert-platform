@@ -121,6 +121,34 @@ public sealed class FastTrainingApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_gateway_key_travels_as_x_api_key_beside_the_bearer_token_and_only_when_set()
+    {
+        var withKey = new FakeFast(_ => Envelope(Array.Empty<object>()));
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Fast:TrainingBaseUrl"] = "https://fast.test/training",
+                ["Fast:TrainingApiKey"] = " gateway-key ",
+            })
+            .Build();
+        var tokens = new StaticToken(ServiceToken);
+        var api = new FastTrainingApi(
+            new FastApiClient(new HttpClient(withKey), tokens, configuration, "Fast:TrainingBaseUrl", "Fast:TrainingApiKey"),
+            tokens);
+
+        await api.LookupAsync(FastReferenceLists.Sectors, CancellationToken.None);
+
+        var request = Assert.Single(withKey.Requests);
+        Assert.Equal("gateway-key", request.ApiKey);
+        Assert.Equal($"Bearer {ServiceToken}", request.Authorization);
+
+        // Without the setting, no header at all — never an empty one.
+        var withoutKey = new FakeFast(_ => Envelope(Array.Empty<object>()));
+        await Api(withoutKey).LookupAsync(FastReferenceLists.Sectors, CancellationToken.None);
+        Assert.Null(Assert.Single(withoutKey.Requests).ApiKey);
+    }
+
+    [Fact]
     public async Task A_refusal_in_the_envelope_is_a_failure_with_FASTs_message()
     {
         var fast = new FakeFast(_ => JsonSerializer.Serialize(new { success = false, message = "The plan is closed.", value = (object?)null }),
@@ -203,7 +231,7 @@ public sealed class FastTrainingApiTests : IAsyncLifetime
         public Task<string?> GetTokenAsync(CancellationToken cancellationToken) => Task.FromResult(token);
     }
 
-    private sealed record SeenRequest(string Url, string? Authorization, string? Body);
+    private sealed record SeenRequest(string Url, string? Authorization, string? Body, string? ApiKey);
 
     private sealed class FakeFast(Func<HttpRequestMessage, string> respond, HttpStatusCode status = HttpStatusCode.OK)
         : HttpMessageHandler
@@ -214,7 +242,11 @@ public sealed class FastTrainingApiTests : IAsyncLifetime
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-            Requests.Add(new SeenRequest(request.RequestUri!.ToString(), request.Headers.Authorization?.ToString(), body));
+            Requests.Add(new SeenRequest(
+                request.RequestUri!.ToString(),
+                request.Headers.Authorization?.ToString(),
+                body,
+                request.Headers.TryGetValues("x-api-key", out var keys) ? keys.Single() : null));
             return new HttpResponseMessage(status)
             {
                 Content = new StringContent(respond(request), Encoding.UTF8, "application/json"),
