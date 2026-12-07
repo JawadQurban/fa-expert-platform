@@ -170,9 +170,15 @@ describe('DatePicker', () => {
   });
 
   it('has no accessibility violations', async () => {
-    const { baseElement, user } = renderWithProviders(<DatePicker label="تاريخ الميلاد" />, {
-      locale: 'en',
-    });
+    // The whole page is checked (the calendar is portaled to <body>), so the
+    // field sits in a landmark as it does on every screen; the label above
+    // the field is page text, which axe's `region` rule wants in one.
+    const { baseElement, user } = renderWithProviders(
+      <main>
+        <DatePicker label="تاريخ الميلاد" />
+      </main>,
+      { locale: 'en' }
+    );
     await user.click(screen.getByRole('button', { name: /تاريخ الميلاد/ }));
     await expectNoA11yViolations(baseElement);
   });
@@ -414,12 +420,14 @@ describe('DatePicker', () => {
     it('a day outside minDate/maxDate is disabled and cannot be picked, by click or key', async () => {
       const onChange = vi.fn();
       const { user } = renderWithProviders(
-        <DatePicker
-          label="Date obtained"
-          value={new Date(2026, 6, 8)}
-          maxDate={new Date(2026, 6, 8)}
-          onChange={onChange}
-        />,
+        <main>
+          <DatePicker
+            label="Date obtained"
+            value={new Date(2026, 6, 8)}
+            maxDate={new Date(2026, 6, 8)}
+            onChange={onChange}
+          />
+        </main>,
         { locale: 'en' }
       );
       await user.click(screen.getByRole('button', { name: /Date obtained/ }));
@@ -458,5 +466,92 @@ describe('DatePicker', () => {
       const css = readFileSync(join(HERE, 'DatePicker.module.css'), 'utf8');
       expect(css).toMatch(/\.grid\s*\{[^}]*isolation:\s*isolate;/);
     });
+  });
+});
+
+describe('the closed field: label above, value inside (screenshot 2026-12-06)', () => {
+  it('puts the label above the 40px field, not inside it, and keeps it in the button name', () => {
+    renderWithProviders(
+      <DatePicker label="تاريخ الحصول على المؤهل" requiredField value={new Date(2023, 10, 2)} />,
+      { locale: 'ar' }
+    );
+    const trigger = screen.getByRole('button', { name: /تاريخ الحصول على المؤهل/ });
+    // The label is a sibling of the field, so it never shares its 40px box.
+    expect(trigger).not.toHaveTextContent('تاريخ الحصول على المؤهل');
+    const label = screen.getByText('تاريخ الحصول على المؤهل').closest('label');
+    expect(label).toHaveAttribute('for', trigger.id);
+    expect(label?.nextElementSibling).toBe(trigger);
+  });
+
+  it('fills its column instead of a 12rem inline box', () => {
+    const css = readFileSync(join(HERE, 'DatePicker.module.css'), 'utf8');
+    expect(css).toMatch(/\.datePicker\s*\{[^}]*inline-size:\s*100%;/);
+    expect(css).not.toMatch(/\.trigger\s*\{[^}]*min-inline-size:\s*12rem/);
+  });
+});
+
+describe('the calendar stays on screen (mobile)', () => {
+  const VIEWPORT_WIDTH = 360;
+  let widthSpy: ReturnType<typeof vi.spyOn>;
+  let heightSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(VIEWPORT_WIDTH);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(640);
+    widthSpy = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(320);
+    heightSpy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(380);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function placeTrigger(trigger: HTMLElement, left: number, right: number, top: number) {
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      left,
+      right,
+      width: right - left,
+      top,
+      bottom: top + 40,
+      height: 40,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    });
+  }
+
+  it('in RTL, anchors to the field’s right edge and never runs off the left of the screen', async () => {
+    const { user } = renderWithProviders(<DatePicker label="تاريخ الحصول" />, { locale: 'ar' });
+    const trigger = screen.getByRole('button', { name: /تاريخ الحصول/ });
+    // A narrow field near the left of a phone screen.
+    placeTrigger(trigger, 16, 176, 100);
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog');
+    const left = parseFloat(dialog.style.left);
+    expect(left).toBeGreaterThanOrEqual(4);
+    expect(left + 320).toBeLessThanOrEqual(VIEWPORT_WIDTH - 4);
+    expect(parseFloat(dialog.style.top)).toBe(144);
+  });
+
+  it('opens upward when it does not fit below and there is more room above', async () => {
+    const { user } = renderWithProviders(<DatePicker label="Date" />, { locale: 'en' });
+    const trigger = screen.getByRole('button', { name: /Date/ });
+    placeTrigger(trigger, 20, 300, 560);
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog');
+    expect(parseFloat(dialog.style.top)).toBe(560 - 4 - 380);
+    expect(parseFloat(dialog.style.left)).toBe(20);
+    expect(widthSpy).toHaveBeenCalled();
+    expect(heightSpy).toHaveBeenCalled();
+  });
+
+  it('a calendar taller than the room on either side still ends on screen', async () => {
+    heightSpy.mockReturnValue(600);
+    const { user } = renderWithProviders(<DatePicker label="Date" />, { locale: 'en' });
+    const trigger = screen.getByRole('button', { name: /Date/ });
+    placeTrigger(trigger, 20, 300, 100);
+    await user.click(trigger);
+    const top = parseFloat(screen.getByRole('dialog').style.top);
+    expect(top + 600).toBeLessThanOrEqual(640 - 4);
+    expect(top).toBeGreaterThanOrEqual(4);
   });
 });

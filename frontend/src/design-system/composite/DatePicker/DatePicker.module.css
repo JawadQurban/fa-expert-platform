@@ -5,32 +5,53 @@
    reports/VISUAL_COMPLIANCE/DatePicker/VISUAL_COMPLIANCE_DATE_PICKER.md for
    why the trigger stays a <button> rather than a literal <TextInput>. */
 
+/* Fills its column like TextInput and Select do. It used to be `inline-flex`
+   with a 12rem minimum, so in a form grid it stood narrower than its
+   neighbours, and on a phone the minimum pushed it past the column. */
 .datePicker {
   position: relative;
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   gap: var(--fads-sys-space-stack-xs);
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-family: var(--fads-sys-font-family-base);
 }
 
+/* The two range fields sit side by side and stack when there is no room. */
 .rangeTriggers {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--fads-sys-space-inline-sm);
+}
+.rangeTriggers > .field {
+  flex: 1 1 12rem;
+}
+
+/* Label above, 40px field below — the official `Date Picker (closed)` stack,
+   spaced exactly as TextInput's `.field`. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fads-sys-textinput-label-gap);
+  min-inline-size: 0;
 }
 
 .trigger {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--fads-sys-textinput-label-gap);
-  min-inline-size: 12rem;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
   block-size: var(--fads-sys-textinput-height-lg);
   padding-inline: var(--fads-sys-textinput-content-padding-start)
     var(--fads-sys-textinput-content-padding-end);
   border: var(--fads-sys-border-width-thin) solid var(--fads-sys-textinput-border-default);
   border-radius: var(--fads-sys-radius-sm);
   background-color: var(--fads-sys-textinput-bg-default);
+  font-family: inherit;
+  text-align: start;
   cursor: pointer;
-  justify-content: center;
 }
 
 .trigger:hover:not(:disabled) {
@@ -52,14 +73,28 @@
   color: var(--fads-sys-textinput-required-color);
 }
 
+/* TextInput's `.label`, token for token. */
 .triggerLabel {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--fads-sys-textinput-label-asterisk-gap);
   font-size: var(--fads-sys-typography-text-sm);
+  font-weight: var(--fads-ref-font-weight-regular);
+  line-height: var(--fads-sys-typography-line-height-sm);
   color: var(--fads-sys-textinput-label-text);
+}
+.triggerLabel[data-disabled] {
+  color: var(--fads-sys-textinput-label-disabled);
 }
 
 .triggerValue {
+  overflow: hidden;
+  min-inline-size: 0;
   font-size: var(--fads-sys-typography-text-md);
+  line-height: var(--fads-sys-typography-line-height-md);
   color: var(--fads-sys-textinput-text-filled);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .triggerValue[data-placeholder='true'] {
@@ -91,10 +126,18 @@
   border-radius: var(--fads-sys-datepicker-popover-radius);
   background-color: var(--fads-sys-color-surface-raised);
   box-shadow: var(--fads-sys-datepicker-popover-shadow);
+  /* On a phone the calendar never runs past the screen: it is capped to the
+     viewport and scrolls inside itself. DatePicker.tsx keeps it on-screen. */
+  max-inline-size: calc(100vw - 2 * var(--fads-ref-space-1));
+  max-block-size: calc(100vh - 2 * var(--fads-ref-space-1));
+  overflow: auto;
 }
 
+/* The quick options and the two range calendars wrap under each other when
+   the screen is too narrow for them side by side. */
 .popoverBody {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
 }
 
@@ -131,6 +174,7 @@
 
 .calendars {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--fads-sys-space-inset-md);
 }
 

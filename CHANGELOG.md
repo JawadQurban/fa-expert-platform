@@ -38,6 +38,14 @@ The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
   description in the offer (BUG-079).
 - **DatePicker.** In right-to-left, «الشهر التالي» goes forward again. Days
   outside a field's allowed range are greyed out and cannot be picked (`P-402`).
+- **DatePicker — the closed field and the phone view.** The label now sits above
+  a 40px field, as the official `Date Picker (closed)` and `TextInput` have it.
+  Before, it sat inside the field with the value, so both spilled past its
+  border («تاريخ الحصول على المؤهل», «تاريخ الحصول»). The field fills its
+  column like its neighbours instead of a 12rem inline box. The calendar opens
+  from the field's start edge (the right in RTL), stays inside the screen,
+  opens upward when there is no room below, and on a phone the range
+  calendars stack and scroll inside it. Fixes every screen with a date field.
 - **Select.** Near the foot of the screen, a dropdown opens upward (BUG-068,
   `P-402`).
 - **Qualification date.** No earlier than 1950, with a message naming the year

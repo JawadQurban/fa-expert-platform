@@ -62,6 +62,21 @@ is the correct WAI-ARIA APG pattern for this exact widget, and changing to an
 `<input>` would alter interactive semantics for no compliance benefit while
 risking 13 already-passing tests).
 
+**Label placement (fixed 2026-12-06).** Per §1 the Label is a sibling ABOVE
+the 40px `_Date field`, which holds only the value or placeholder. That is the
+same label/field stack as `TextInput`'s `.field`, with the same
+`--fads-sys-textinput-label-gap`. The implementation had put the label inside
+the 40px button, so label and value overflowed the border. The label is now a
+`<label for>` the button, the button is named by `aria-labelledby` (label +
+value), and the field fills its column (`inline-size: 100%`; the old 12rem
+minimum is gone). Live Figma re-verification is owed: the Figma MCP refused
+access to the file on 2026-12-06, so this follows the spec's own §1 hierarchy.
+
+**Popover placement.** Anchored to the field's inline-start edge, clamped
+inside the viewport, upward when it does not fit below (the same rule as
+`Select`, BUG-068), capped to the viewport and scrolling inside itself; the
+quick options and range calendars wrap on a narrow screen.
+
 **Helper text**: `"Date will automatically detect Hijri or Georgian date"` —
 the only textual evidence in the entire file of the Hijri/Gregorian
 auto-detect behavior (see §5).
