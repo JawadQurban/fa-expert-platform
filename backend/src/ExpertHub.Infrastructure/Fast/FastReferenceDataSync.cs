@@ -41,9 +41,14 @@ public sealed partial class FastReferenceDataSync
     /// <summary>`INTEGRATION_LOG.operation` for a reference-list run.</summary>
     public const string Operation = "reference-sync";
 
-    /// <summary>What a run without a service credential records.</summary>
+    /// <summary>What a run without a service token records.</summary>
+    /// <remarks>
+    /// The provider answers null both when no credential is configured and
+    /// when the token request fails, so the text names both — on 2026-12-03 a
+    /// blocked identity server read as "not configured" while it was.
+    /// </remarks>
     public const string WaitingForCredential =
-        "WAITING_FOR_FAST_SERVICE_CREDENTIAL — no FAST service credential is configured; nothing was called.";
+        "WAITING_FOR_FAST_SERVICE_CREDENTIAL — no FAST service token was obtained (no credential is configured, or the token request failed: see the 'FAST service token not obtained' warning); nothing was called.";
 
     private static readonly JsonSerializerOptions AttributeJson = new(JsonSerializerDefaults.Web)
     {
@@ -134,24 +139,33 @@ public sealed partial class FastReferenceDataSync
     /// list. One call carries both languages (`nameAr`/`nameEn`), so there is
     /// nothing to merge.
     /// </summary>
+    /// <remarks>
+    /// Read from the Training API when it is configured — production serves
+    /// the operation only there (FAST, 2026-12-03); the portal gateway answers
+    /// 404 — and from the portal API otherwise.
+    /// </remarks>
     public async Task<FastReferenceSyncResult> SyncCountriesAsync(
         ExpertHubDbContext db, DateTime nowUtc, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(db);
         const string list = FastReferenceLists.Countries;
-        if (!_client.IsConfigured)
+        var training = _training is { IsConfigured: true } configured ? configured : null;
+        if (training is null && !_client.IsConfigured)
         {
             // Nothing crossed, so nothing is logged — the product is simply off.
             return new FastReferenceSyncResult(list, false, 0, 0, 0, "The FAST API is not configured.");
         }
-        if (string.IsNullOrWhiteSpace(await _tokens.GetTokenAsync(ct).ConfigureAwait(false)))
+        var tokens = training?.Tokens ?? _tokens;
+        if (string.IsNullOrWhiteSpace(await tokens.GetTokenAsync(ct).ConfigureAwait(false)))
         {
             return await FailAsync(db, list, nowUtc, WaitingForCredential, ct).ConfigureAwait(false);
         }
 
-        var response = await _client
-            .GetAsync<List<FastCountryItem>>(FastLookups.Countries, "ar", ct)
-            .ConfigureAwait(false);
+        var response = training is not null
+            ? await training.CountriesAsync(ct).ConfigureAwait(false)
+            : await _client
+                .GetAsync<List<FastCountryItem>>(FastLookups.Countries, "ar", ct)
+                .ConfigureAwait(false);
         if (!response.Ok || response.Value is null)
         {
             return await FailAsync(

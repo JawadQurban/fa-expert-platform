@@ -25,17 +25,24 @@ public sealed partial class FastCountryReader : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly FastApiClient _client;
+    private readonly FastTrainingApi? _training;
     private readonly ILogger<FastCountryReader> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Dictionary<int, FastCountryItem>? _countries;
 
-    public FastCountryReader(FastApiClient client, ILogger<FastCountryReader> logger)
+    /// <param name="training">When configured, the lookup is read from the
+    /// Training API with the service token — production serves it only there
+    /// (FAST, 2026-12-03). Otherwise the portal API, with the signed-in
+    /// person's token.</param>
+    public FastCountryReader(
+        FastApiClient client, ILogger<FastCountryReader> logger, FastTrainingApi? training = null)
     {
         _client = client;
         _logger = logger;
+        _training = training;
     }
 
-    public bool IsConfigured => _client.IsConfigured;
+    public bool IsConfigured => _client.IsConfigured || _training?.IsConfigured == true;
 
     /// <summary>
     /// The country with this id, or null when the lookup is unavailable or
@@ -78,10 +85,12 @@ public sealed partial class FastCountryReader : IDisposable
              * left `nationality_code` null for every person on the server
              * (2026-09-10): the id was there, the resolution was not.
              */
-            var result = await _client
-                .GetWithTokenAsync<List<FastCountryItem>>(
-                    FastLookups.Countries, accessToken, "ar", ct)
-                .ConfigureAwait(false);
+            var result = _training is { IsConfigured: true } training
+                ? await training.CountriesAsync(ct).ConfigureAwait(false)
+                : await _client
+                    .GetWithTokenAsync<List<FastCountryItem>>(
+                        FastLookups.Countries, accessToken, "ar", ct)
+                    .ConfigureAwait(false);
 
             // ⚠️ A failed read is NOT cached — the next sign-in tries again.
             // Caching «the lookup was down once» would leave every nationality

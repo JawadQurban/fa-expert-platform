@@ -186,6 +186,14 @@ public sealed class FastTrainingApi
     public Task<FastResult<List<FastLookupRow>>> LookupAsync(string listCode, CancellationToken ct) =>
         _client.GetAsync<List<FastLookupRow>>(LookupPaths[listCode], "ar", ct);
 
+    /// <summary>
+    /// `Lookup/GetCountries` — the same operation and DTO as on the portal API.
+    /// FAST serves it here, not on the production gateway (FAST, 2026-12-03),
+    /// whose Expert Hub route exposes only `Program/Search` and `Users/Info`.
+    /// </summary>
+    public Task<FastResult<List<FastCountryItem>>> CountriesAsync(CancellationToken ct) =>
+        _client.GetAsync<List<FastCountryItem>>(FastLookups.Countries, "ar", ct);
+
     /// <summary>B-03.</summary>
     public Task<FastResult<FastPage<FastProgramListItem>>> SearchProgramsAsync(
         FastProgramSearch search, CancellationToken ct) =>

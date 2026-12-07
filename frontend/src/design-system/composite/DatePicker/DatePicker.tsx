@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@utils/cn';
@@ -163,6 +163,40 @@ export interface DatePickerProps {
   readonly className?: string;
 }
 
+/** Space between the field and the calendar, and between the calendar and the screen's edge. */
+const POPOVER_GAP = 4;
+
+/**
+ * Where the portaled calendar goes. It used to be `left: rect.left` under
+ * the field. In RTL that hung the calendar off the field's far (left) side,
+ * and on a phone it ran past the screen's edge. Now it is anchored to the
+ * field's inline-start edge (the right edge in RTL), kept inside the
+ * viewport, and opens upward when it does not fit below and there is more
+ * room above. That is the same placement `Select` uses (BUG-068).
+ */
+function popoverPosition(
+  trigger: HTMLElement,
+  popover: HTMLElement | null,
+  rtl: boolean
+): { top: number; left: number } {
+  const rect = trigger.getBoundingClientRect();
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+  const width = popover?.offsetWidth ?? 0;
+  const height = popover?.offsetHeight ?? 0;
+  const anchored = rtl ? rect.right - width : rect.left;
+  const left = Math.max(POPOVER_GAP, Math.min(anchored, viewportWidth - width - POPOVER_GAP));
+  const roomBelow = viewportHeight - rect.bottom - POPOVER_GAP;
+  const roomAbove = rect.top - POPOVER_GAP;
+  const upward = height > roomBelow && roomAbove > roomBelow;
+  const wanted = upward ? rect.top - POPOVER_GAP - height : rect.bottom + POPOVER_GAP;
+  // A calendar taller than the room on either side (the range calendars
+  // stacked on a phone) is slid up until its foot is on screen. Its CSS caps
+  // it at the viewport's height, and it scrolls inside itself.
+  const top = Math.max(POPOVER_GAP, Math.min(wanted, viewportHeight - height - POPOVER_GAP));
+  return { top, left };
+}
+
 /** Years the dropdown offers around today when no bound is given. */
 const DEFAULT_YEARS_BEFORE_TODAY = 100;
 const DEFAULT_YEARS_AFTER_TODAY = 10;
@@ -202,6 +236,7 @@ export function DatePicker({
   // stays the locale's own.
   const calendarLocale = `${locale}-u-ca-${isHijri ? 'islamic-umalqura' : 'gregory'}`;
 
+  const baseId = useId();
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(value ?? today);
   const [focusedDate, setFocusedDate] = useState(value ?? today);
@@ -268,8 +303,8 @@ export function DatePicker({
       return;
     }
     const updatePosition = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (rect) setPosition({ top: rect.bottom + 4, left: rect.left });
+      const trigger = triggerRef.current;
+      if (trigger) setPosition(popoverPosition(trigger, popoverRef.current, isRtl));
     };
     updatePosition();
     window.addEventListener('resize', updatePosition);
@@ -278,7 +313,7 @@ export function DatePicker({
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
     };
-  }, [open]);
+  }, [open, isRtl, popoverRef]);
 
   // The focus trap moves focus to the first focusable element. Once
   // mounted, re-focus the actual roving-tabindex day.
@@ -595,6 +630,65 @@ export function DatePicker({
     );
   }
 
+  /**
+   * One field as the official `Date Picker (closed)` composes it: the Label
+   * ABOVE a 40px `_Date field` that holds only the value or placeholder
+   * (FIGMA_DATE_PICKER_SPECIFICATION.md §1, §3), the same stack as
+   * `TextInput`. The label used to sit inside the 40px button with the
+   * value, so both overflowed its border and the field stood out of line
+   * with its neighbours. The button keeps the label as part of its name
+   * through `aria-labelledby`.
+   */
+  function renderField(field: {
+    key: string;
+    fieldLabel: string;
+    text: string;
+    empty: boolean;
+    required: boolean;
+    isAnchor: boolean;
+  }) {
+    const labelId = `${baseId}-${field.key}-label`;
+    const valueId = `${baseId}-${field.key}-value`;
+    const buttonId = `${baseId}-${field.key}-field`;
+    return (
+      <div className={styles.field} key={field.key}>
+        <label
+          id={labelId}
+          htmlFor={buttonId}
+          className={styles.triggerLabel}
+          data-disabled={disabled || undefined}
+        >
+          {field.required && (
+            <span className={styles.required} aria-hidden="true">
+              *
+            </span>
+          )}
+          <span>{field.fieldLabel}</span>
+        </label>
+        <button
+          id={buttonId}
+          ref={field.isAnchor ? triggerRef : undefined}
+          type="button"
+          className={styles.trigger}
+          data-invalid={(!range && invalid) || undefined}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-labelledby={`${labelId} ${valueId}`}
+          disabled={disabled}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <span
+            id={valueId}
+            className={styles.triggerValue}
+            data-placeholder={field.empty || undefined}
+          >
+            {field.text}
+          </span>
+        </button>
+      </div>
+    );
+  }
+
   const quickOptionsList = useMemo(
     () =>
       getQuickOptions({
@@ -613,59 +707,33 @@ export function DatePicker({
 
   return (
     <div ref={rootRef} className={cn(styles.datePicker, className)}>
-      {!range && (
-        <button
-          ref={triggerRef}
-          type="button"
-          className={styles.trigger}
-          data-invalid={invalid || undefined}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          disabled={disabled}
-          onClick={() => setOpen((current) => !current)}
-        >
-          <span className={styles.triggerLabel}>
-            {requiredField && (
-              <span className={styles.required} aria-hidden="true">
-                *
-              </span>
-            )}
-            {label}
-          </span>
-          <span className={styles.triggerValue} data-placeholder={!value || undefined}>
-            {triggerText}
-          </span>
-        </button>
-      )}
+      {!range &&
+        renderField({
+          key: 'single',
+          fieldLabel: label,
+          text: triggerText,
+          empty: !value,
+          required: requiredField,
+          isAnchor: true,
+        })}
       {range && (
         <div className={styles.rangeTriggers}>
-          <button
-            ref={triggerRef}
-            type="button"
-            className={styles.trigger}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            disabled={disabled}
-            onClick={() => setOpen((current) => !current)}
-          >
-            <span className={styles.triggerLabel}>{rangeStartLabel}</span>
-            <span className={styles.triggerValue} data-placeholder={!rangeValue?.[0] || undefined}>
-              {rangeStartText}
-            </span>
-          </button>
-          <button
-            type="button"
-            className={styles.trigger}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            disabled={disabled}
-            onClick={() => setOpen((current) => !current)}
-          >
-            <span className={styles.triggerLabel}>{rangeEndLabel}</span>
-            <span className={styles.triggerValue} data-placeholder={!rangeValue?.[1] || undefined}>
-              {rangeEndText}
-            </span>
-          </button>
+          {renderField({
+            key: 'start',
+            fieldLabel: rangeStartLabel,
+            text: rangeStartText,
+            empty: !rangeValue?.[0],
+            required: false,
+            isAnchor: true,
+          })}
+          {renderField({
+            key: 'end',
+            fieldLabel: rangeEndLabel,
+            text: rangeEndText,
+            empty: !rangeValue?.[1],
+            required: false,
+            isAnchor: false,
+          })}
         </div>
       )}
       {helperText != null && !invalid && <p className={styles.helper}>{helperText}</p>}

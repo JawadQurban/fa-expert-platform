@@ -82,6 +82,43 @@ public sealed class FastReferenceDataTests
     }
 
     [Fact]
+    public async Task With_the_Training_API_configured_the_countries_are_read_from_it_not_the_gateway()
+    {
+        // Production serves GetCountries only on the Training API (FAST,
+        // 2026-12-03); the portal gateway answers 404 for it.
+        var gateway = FakeFast.Failing(HttpStatusCode.NotFound);
+        var esb = new FakeFast(Countries(("1", "السعودية", "Saudi Arabia")));
+        var portalTokens = new StaticToken("portal-token");
+        var trainingTokens = new StaticToken(ServiceToken);
+        var training = new FastTrainingApi(
+            new FastApiClient(
+                new HttpClient(esb),
+                trainingTokens,
+                new ConfigurationBuilder()
+                    .AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Fast:TrainingBaseUrl"] = "https://esb.test/admin-api-training",
+                    })
+                    .Build(),
+                "Fast:TrainingBaseUrl"),
+            trainingTokens);
+        var sync = new FastReferenceDataSync(
+            new FastApiClient(new HttpClient(gateway), portalTokens, Config()),
+            portalTokens,
+            NullLogger<FastReferenceDataSync>.Instance,
+            training);
+        await using var db = _database.CreateContext();
+
+        var result = await sync.SyncCountriesAsync(db, Now(0), CancellationToken.None);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Empty(gateway.Requests);
+        var request = Assert.Single(esb.Requests);
+        Assert.Equal("https://esb.test/admin-api-training/api/v1/Lookup/GetCountries", request.Url);
+        Assert.Equal($"Bearer {ServiceToken}", request.Authorization);
+    }
+
+    [Fact]
     public async Task Rerunning_the_same_sync_changes_nothing_and_duplicates_nothing()
     {
         var fast = new FakeFast(Countries(("1", "السعودية", "Saudi Arabia"), ("2", "الكويت", "Kuwait")));
