@@ -109,11 +109,14 @@ Browser → server Nginx → Expert Hub containers (frontend 8085, API 8086, bot
   `docker compose down`.
 - EF migrations are applied at startup when `Database__AutoMigrate` is on (the
   compose default).
-- **CI covers the frontend only** — `frontend/.github/workflows/ci.yml` on push
-  to `main` and on pull requests: `typecheck`, `lint`, `format:check`,
+- **CI covers the frontend only** — `.github/workflows/ci.yml` on push
+  to `main` or `testing` and on pull requests: `typecheck`, `lint`, `format:check`,
   `coverage`, `tokens:validate`, `build`, `build-storybook`. There is **no
   backend workflow**: `dotnet build` and `dotnet test` from `backend`
   are run by hand. Pre-commit runs `lint-staged` through Husky.
+- **Branches:** `testing` deploys to the testing server
+  (`testingexperts.fa.gov.sa`), `main` to production on Edarat; a change reaches
+  `main` only through `testing` (`P-403`).
 - Full guide: `docs/operations/DEPLOYMENT.md`.
 
 ## Related decisions
