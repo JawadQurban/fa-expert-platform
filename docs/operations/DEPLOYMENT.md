@@ -192,6 +192,42 @@ routine image redeploy does not require it.
 
 ---
 
+## Branches and environments
+
+Two long-lived branches, one per server. A change reaches production only after
+it has run on the testing server.
+
+| Branch    | Server                       | Env file                       |
+| --------- | ---------------------------- | ------------------------------ |
+| `testing` | `testingexperts.fa.gov.sa`   | `deploy/env/local.env`         |
+| `main`    | `experts.fa.gov.sa` (Edarat) | `deploy/env/production.env`    |
+
+```
+work branch (fix/…, feat/…)  →  testing  →  (accepted on the testing server)  →  main
+```
+
+1. Work happens on a short-lived branch cut from `testing`.
+2. It is merged into `testing`, and the testing server is deployed from
+   `testing`.
+3. Once it is accepted there, `testing` is merged into `main` (fast-forward
+   where possible, so production runs exactly the commits that were tested),
+   and Edarat is deployed from `main`.
+4. A hotfix that cannot wait is branched from `main`, merged into `main`, and
+   then merged back into `testing` straight away, so the two never drift.
+
+Each server's clone stays on its own branch:
+
+```bash
+# testing server, once:  git checkout testing
+# Edarat, once:          git checkout main
+git pull                 # each deploy then pulls its own branch only
+```
+
+`api.secrets.env` and `docker-compose.override.yml` are not in git, so a pull
+or a branch switch never touches them.
+
+---
+
 ## Server deployment (CI/CD flow)
 
 All scripts target the Expert Hub service by explicit name and never touch other
