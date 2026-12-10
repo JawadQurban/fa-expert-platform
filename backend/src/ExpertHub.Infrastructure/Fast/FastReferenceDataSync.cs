@@ -131,6 +131,9 @@ public sealed partial class FastReferenceDataSync
         return await ApplyAsync(db, listCode, rows, nowUtc, ct).ConfigureAwait(false);
     }
 
+    private static async Task<bool> HasTokenAsync(IFastTokenProvider tokens, CancellationToken ct) =>
+        !string.IsNullOrWhiteSpace(await tokens.GetTokenAsync(ct).ConfigureAwait(false));
+
     /// <summary>`INTEGRATION_LOG.entity_type` for one list.</summary>
     public static string EntityTypeFor(string listCode) => $"REFERENCE_LIST:{listCode}";
 
@@ -140,9 +143,11 @@ public sealed partial class FastReferenceDataSync
     /// nothing to merge.
     /// </summary>
     /// <remarks>
-    /// Read from the Training API when it is configured — production serves
-    /// the operation only there (FAST, 2026-12-03); the portal gateway answers
-    /// 404 — and from the portal API otherwise.
+    /// The portal gateway first, the Training API as the fallback. FAST moved
+    /// the operation twice: on 2026-12-03 production served it only on the
+    /// Training API, and by 2026-12-10 the gateway answered 200 while the
+    /// Training API answered 404. Trying both means the next move costs a
+    /// failed request, not a release.
     /// </remarks>
     public async Task<FastReferenceSyncResult> SyncCountriesAsync(
         ExpertHubDbContext db, DateTime nowUtc, CancellationToken ct)
@@ -155,21 +160,41 @@ public sealed partial class FastReferenceDataSync
             // Nothing crossed, so nothing is logged — the product is simply off.
             return new FastReferenceSyncResult(list, false, 0, 0, 0, "The FAST API is not configured.");
         }
-        var tokens = training?.Tokens ?? _tokens;
-        if (string.IsNullOrWhiteSpace(await tokens.GetTokenAsync(ct).ConfigureAwait(false)))
+
+        var gatewayReady = _client.IsConfigured && await HasTokenAsync(_tokens, ct).ConfigureAwait(false);
+        var trainingReady = training is not null
+            && await HasTokenAsync(training.Tokens, ct).ConfigureAwait(false);
+        if (!gatewayReady && !trainingReady)
         {
             return await FailAsync(db, list, nowUtc, WaitingForCredential, ct).ConfigureAwait(false);
         }
 
-        var response = training is not null
-            ? await training.CountriesAsync(ct).ConfigureAwait(false)
-            : await _client
+        var failures = new List<string>(2);
+        FastResult<List<FastCountryItem>>? response = null;
+        if (gatewayReady)
+        {
+            response = await _client
                 .GetAsync<List<FastCountryItem>>(FastLookups.Countries, "ar", ct)
                 .ConfigureAwait(false);
-        if (!response.Ok || response.Value is null)
+            if (!response.Ok || response.Value is null)
+            {
+                failures.Add($"gateway: {response.Error ?? "no payload"}");
+                response = null;
+            }
+        }
+        if (response is null && trainingReady)
         {
-            return await FailAsync(
-                db, list, nowUtc, response.Error ?? "FAST returned no payload.", ct).ConfigureAwait(false);
+            response = await training!.CountriesAsync(ct).ConfigureAwait(false);
+            if (!response.Ok || response.Value is null)
+            {
+                failures.Add($"Training API: {response.Error ?? "no payload"}");
+                response = null;
+            }
+        }
+        if (response?.Value is null)
+        {
+            // Both sources named, so the log says which one to chase.
+            return await FailAsync(db, list, nowUtc, string.Join("; ", failures), ct).ConfigureAwait(false);
         }
 
         var rows = response.Value
