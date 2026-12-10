@@ -82,12 +82,61 @@ public sealed class FastReferenceDataTests
     }
 
     [Fact]
-    public async Task With_the_Training_API_configured_the_countries_are_read_from_it_not_the_gateway()
+    public async Task The_countries_are_read_from_the_gateway_first_and_the_Training_API_is_not_called()
     {
-        // Production serves GetCountries only on the Training API (FAST,
-        // 2026-12-03); the portal gateway answers 404 for it.
+        // FAST, 2026-12-10: the production gateway answers 200 for
+        // GetCountries and the Training API answers 404.
+        var gateway = new FakeFast(Countries(("1", "السعودية", "Saudi Arabia")));
+        var esb = new FakeFast(Countries(("9", "خطأ", "Wrong source")));
+        var sync = SyncWithBoth(gateway, esb);
+        await using var db = _database.CreateContext();
+
+        var result = await sync.SyncCountriesAsync(db, Now(0), CancellationToken.None);
+
+        Assert.True(result.Succeeded, result.Error);
+        var request = Assert.Single(gateway.Requests);
+        Assert.EndsWith("/api/v1/Lookup/GetCountries", request.Url, StringComparison.Ordinal);
+        Assert.Empty(esb.Requests);
+        Assert.True(await db.ReferenceValues.AnyAsync(v => v.ListCode == FastReferenceLists.Countries && v.Code == "1"));
+    }
+
+    [Fact]
+    public async Task When_the_gateway_fails_the_countries_are_read_from_the_Training_API()
+    {
+        // FAST, 2026-12-03: the other way round — the gateway answered 404.
         var gateway = FakeFast.Failing(HttpStatusCode.NotFound);
         var esb = new FakeFast(Countries(("1", "السعودية", "Saudi Arabia")));
+        var sync = SyncWithBoth(gateway, esb);
+        await using var db = _database.CreateContext();
+
+        var result = await sync.SyncCountriesAsync(db, Now(0), CancellationToken.None);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Single(gateway.Requests);
+        var request = Assert.Single(esb.Requests);
+        Assert.Equal("https://esb.test/admin-api-training/api/v1/Lookup/GetCountries", request.Url);
+        Assert.Equal($"Bearer {ServiceToken}", request.Authorization);
+    }
+
+    [Fact]
+    public async Task When_both_sources_fail_the_error_names_each_and_the_copy_is_kept()
+    {
+        await using var db = _database.CreateContext();
+        await Sync(new FakeFast(Countries(("1", "السعودية", "Saudi Arabia"))), ServiceToken)
+            .SyncCountriesAsync(db, Now(0), CancellationToken.None);
+
+        var result = await SyncWithBoth(FakeFast.Failing(HttpStatusCode.NotFound), FakeFast.Failing(HttpStatusCode.NotFound))
+            .SyncCountriesAsync(db, Now(1), CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("gateway:", result.Error, StringComparison.Ordinal);
+        Assert.Contains("Training API:", result.Error, StringComparison.Ordinal);
+        Assert.True(await db.ReferenceValues.AnyAsync(
+            v => v.ListCode == FastReferenceLists.Countries && v.Code == "1" && v.IsActive));
+    }
+
+    private static FastReferenceDataSync SyncWithBoth(FakeFast gateway, FakeFast esb)
+    {
         var portalTokens = new StaticToken("portal-token");
         var trainingTokens = new StaticToken(ServiceToken);
         var training = new FastTrainingApi(
@@ -102,20 +151,11 @@ public sealed class FastReferenceDataTests
                     .Build(),
                 "Fast:TrainingBaseUrl"),
             trainingTokens);
-        var sync = new FastReferenceDataSync(
+        return new FastReferenceDataSync(
             new FastApiClient(new HttpClient(gateway), portalTokens, Config()),
             portalTokens,
             NullLogger<FastReferenceDataSync>.Instance,
             training);
-        await using var db = _database.CreateContext();
-
-        var result = await sync.SyncCountriesAsync(db, Now(0), CancellationToken.None);
-
-        Assert.True(result.Succeeded, result.Error);
-        Assert.Empty(gateway.Requests);
-        var request = Assert.Single(esb.Requests);
-        Assert.Equal("https://esb.test/admin-api-training/api/v1/Lookup/GetCountries", request.Url);
-        Assert.Equal($"Bearer {ServiceToken}", request.Authorization);
     }
 
     [Fact]

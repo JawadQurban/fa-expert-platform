@@ -73,6 +73,12 @@ The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
   and the sign-in nationality lookup came back empty. Both now use the Training
   API (service token and `x-api-key`) when it is configured, and the portal API
   otherwise.
+- **FAST's country list: the gateway first, the Training API as the fallback.**
+  By 2026-12-10 FAST had moved `Lookup/GetCountries` again: the production
+  gateway answered 200 and the Training API answered 404, so `fast-country`
+  still did not sync. The sync and the sign-in nationality lookup now try the
+  gateway first and fall back to the Training API. When both fail, the error
+  names each source, and the last good copy is kept.
 - **The «no FAST service token» sync message names both causes** — no
   credential, or a failed token request — instead of claiming the credential
   is not configured.

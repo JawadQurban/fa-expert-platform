@@ -30,10 +30,8 @@ public sealed partial class FastCountryReader : IDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Dictionary<int, FastCountryItem>? _countries;
 
-    /// <param name="training">When configured, the lookup is read from the
-    /// Training API with the service token — production serves it only there
-    /// (FAST, 2026-12-03). Otherwise the portal API, with the signed-in
-    /// person's token.</param>
+    /// <param name="training">The fallback: when the portal gateway fails,
+    /// the lookup is read from the Training API with the service token.</param>
     public FastCountryReader(
         FastApiClient client, ILogger<FastCountryReader> logger, FastTrainingApi? training = null)
     {
@@ -85,12 +83,22 @@ public sealed partial class FastCountryReader : IDisposable
              * left `nationality_code` null for every person on the server
              * (2026-09-10): the id was there, the resolution was not.
              */
-            var result = _training is { IsConfigured: true } training
-                ? await training.CountriesAsync(ct).ConfigureAwait(false)
-                : await _client
+            // The gateway first, the Training API as the fallback — FAST has
+            // moved this operation between them (see SyncCountriesAsync).
+            FastResult<List<FastCountryItem>>? result = null;
+            if (_client.IsConfigured && !string.IsNullOrWhiteSpace(accessToken))
+            {
+                result = await _client
                     .GetWithTokenAsync<List<FastCountryItem>>(
                         FastLookups.Countries, accessToken, "ar", ct)
                     .ConfigureAwait(false);
+            }
+            if ((result is null || !result.Ok || result.Value is null)
+                && _training is { IsConfigured: true } training)
+            {
+                result = await training.CountriesAsync(ct).ConfigureAwait(false);
+            }
+            result ??= FastResult.Failure<List<FastCountryItem>>("no FAST source configured");
 
             // ⚠️ A failed read is NOT cached — the next sign-in tries again.
             // Caching «the lookup was down once» would leave every nationality
