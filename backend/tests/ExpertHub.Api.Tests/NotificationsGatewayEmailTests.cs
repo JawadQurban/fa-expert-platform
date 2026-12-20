@@ -51,6 +51,65 @@ public sealed class NotificationsGatewayEmailTests
         Assert.DoesNotContain("{Body}", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("E-021", "Welcoming")]
+    [InlineData("E-038", "greating")]
+    [InlineData("E-044", "lunghing")]
+    [InlineData("E-040", "upgrade")]
+    public void A_wasl_email_is_framed_by_its_stage_header_and_footer(string templateCode, string folder)
+    {
+        var html = NotificationsGatewayEmail.Html(
+            new EmailMessage("trainer@example.test", "s", "b", "ar", templateCode));
+
+        Assert.Contains($"Expert-hub/Wesl/{folder}/header.jpeg", html, StringComparison.Ordinal);
+        Assert.Contains($"Expert-hub/Wesl/{folder}/footer.jpeg", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Unified/v1", html, StringComparison.Ordinal);
+        Assert.Contains("alt=\"وصل — ", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("{Header", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("{Footer", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("E-001")]
+    [InlineData("E-079")]
+    [InlineData(null)]
+    public void Any_other_email_keeps_the_academy_unified_frame(string? templateCode)
+    {
+        var html = NotificationsGatewayEmail.Html(
+            new EmailMessage("a@example.test", "s", "b", "ar", templateCode));
+
+        Assert.Contains("Unified/v1/EmailHeader.jpg", html, StringComparison.Ordinal);
+        Assert.Contains("Unified/v1/EmailFooter.jpg", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Wesl", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_wasl_identity_covers_exactly_the_35_emails_of_the_notion_matrix()
+    {
+        // The Notion formula «هوية الإيميل / Email Identity», 2026-12-17.
+        string[] notion =
+        [
+            "E-021", "E-024", "E-026", "E-028", "E-031", "E-032", "E-033", "E-034", "E-035",
+            "E-036", "E-037", "E-038", "E-040", "E-042", "E-043", "E-044", "E-046", "E-047",
+            "E-052", "E-053", "E-054", "E-055", "E-056", "E-059", "E-061", "E-062", "E-063",
+            "E-068", "E-070", "E-071", "E-073", "E-074", "E-075", "E-076", "E-077",
+        ];
+        Assert.Equal(notion.Order(StringComparer.Ordinal), EmailBranding.WaslTemplateCodes.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Every_wasl_image_is_a_lowercase_file_on_the_academy_cdn()
+    {
+        // The CDN is case-sensitive: `Footer.jpeg` would be a 404 in the inbox.
+        var frames = EmailBranding.WaslTemplateCodes.Select(EmailBranding.For).Append(EmailBranding.Meet);
+        foreach (var url in frames.SelectMany(f => new[] { f.HeaderUrl, f.FooterUrl }))
+        {
+            Assert.StartsWith("https://cdn.fa.gov.sa/facdn-container/Expert-hub/Wesl/", url, StringComparison.Ordinal);
+            Assert.True(url.EndsWith("/header.jpeg", StringComparison.Ordinal)
+                || url.EndsWith("/footer.jpeg", StringComparison.Ordinal), url);
+        }
+    }
+
     [Fact]
     public async Task A_refusal_is_a_recorded_failure_not_an_exception()
     {

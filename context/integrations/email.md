@@ -49,9 +49,17 @@
   `NOTIFICATION_LOG.status` before concluding a person was told. With no SMTP
   settings nothing is delivered at all.
 - The template is plain text; the gateway HTML-encodes it and sets it inside
-  the Academy's unified email layout (v1: header and footer images from
-  `cdn.fa.gov.sa/facdn-container/Emails/Templates/Unified/v1/`), with
+  the Academy's email layout (`NotificationsGatewayEmail.Layout`), with
   `dir="rtl"` (or `ltr` for English) so Arabic reads correctly in mail clients.
-  The layout is `NotificationsGatewayEmail.UnifiedLayout`.
+- The header and footer depend on the template code (`EmailBranding`, `P-404`):
+  - the 35 trainer-facing emails of the وصل initiative use their stage's pair from
+    `cdn.fa.gov.sa/facdn-container/Expert-hub/Wesl/<stage>/{header,footer}.jpeg`
+    — `Welcoming` (نرحب بك), `greating` (نهيئك), `Meet` (نلتقي, no email yet),
+    `lunghing` (ننطلق), `upgrade` (نرتقي); the footer carries the وصل team's signature;
+  - every other email, and any template added later, uses the unified pair from
+    `cdn.fa.gov.sa/facdn-container/Emails/Templates/Unified/v1/`.
+  The CDN is case-sensitive: file names are lowercase. Moving an email between
+  identities or stages is a code change in `EmailBranding`, mirroring the Notion
+  «Email Notification Matrix» columns «هوية الإيميل» and «مرحلة وصل».
 - The SLA deadlines that drive reminders are read from `SLA_MATRIX`, never
   restated in code (`BR-0705`).
