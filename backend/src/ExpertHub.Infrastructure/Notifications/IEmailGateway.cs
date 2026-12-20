@@ -19,8 +19,10 @@ public interface IEmailGateway
     Task<IntegrationAttemptResult> SendAsync(EmailMessage message, CancellationToken cancellationToken);
 }
 
-/// <summary>One rendered, single-language email (`BR-0707`).</summary>
-public sealed record EmailMessage(string To, string Subject, string Body, string Language);
+/// <summary>One rendered, single-language email (`BR-0707`). The template
+/// code picks its header and footer (<see cref="EmailBranding"/>).</summary>
+public sealed record EmailMessage(
+    string To, string Subject, string Body, string Language, string? TemplateCode = null);
 
 /// <summary>The stand-in until infrastructure supplies gateway details.</summary>
 public sealed class NullEmailGateway : IEmailGateway

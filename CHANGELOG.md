@@ -67,6 +67,11 @@ The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
 
 ### Changed
 
+- **Emails carry the وصل brand.** The 35 trainer-facing emails of the Notion
+  matrix are framed by their وصل stage's header and footer (نرحب بك, نهيئك,
+  ننطلق, نرتقي) from the Academy CDN; every other email keeps the Academy's
+  unified template (`P-404`, `EmailBranding`).
+
 - **FAST's country list is read from the Training API.** Production serves
   `Lookup/GetCountries` only on `esb.fa.gov.sa/admin-api-training` (FAST,
   2026-12-03); the portal gateway answered 404, so `fast-country` never synced

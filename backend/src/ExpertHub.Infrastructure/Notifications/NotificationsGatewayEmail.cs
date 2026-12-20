@@ -90,23 +90,31 @@ public sealed partial class NotificationsGatewayEmail : IEmailGateway
     }
 
     /// <summary>The template is plain text, escaped and set inside the Academy's
-    /// unified email layout (header and footer images on cdn.fa.gov.sa), in
-    /// the recipient's direction so an Arabic email reads right-to-left.</summary>
+    /// email layout, framed by the header and footer its template code calls for
+    /// (<see cref="EmailBranding"/>: the unified pair, or a وصل stage's), in the
+    /// recipient's direction so an Arabic email reads right-to-left.</summary>
     internal static string Html(EmailMessage message)
     {
         var dir = message.Language == "en" ? "ltr" : "rtl";
         var body = WebUtility.HtmlEncode(message.Body)
             .Replace("\r\n", "\n", StringComparison.Ordinal)
             .Replace("\n", "<br>", StringComparison.Ordinal);
+        var frame = EmailBranding.For(message.TemplateCode);
         return $"<!doctype html><html lang=\"{message.Language}\" dir=\"{dir}\"><body style=\"margin:0\">"
-            + UnifiedLayout.Replace("{dir}", dir, StringComparison.Ordinal)
+            + Layout.Replace("{dir}", dir, StringComparison.Ordinal)
+                .Replace("{HeaderUrl}", frame.HeaderUrl, StringComparison.Ordinal)
+                .Replace("{HeaderAlt}", WebUtility.HtmlEncode(frame.HeaderAlt), StringComparison.Ordinal)
+                .Replace("{FooterUrl}", frame.FooterUrl, StringComparison.Ordinal)
+                .Replace("{FooterAlt}", WebUtility.HtmlEncode(frame.FooterAlt), StringComparison.Ordinal)
                 .Replace("{Body}", body, StringComparison.Ordinal)
             + "</body></html>";
     }
 
     /// <summary>The Academy's unified email template (v1), as supplied by the
-    /// owner 2026-10-22; the Arabic and English copies differ only in direction.</summary>
-    private const string UnifiedLayout = """
+    /// owner 2026-10-22, with its two images made slots; the Arabic and English
+    /// copies differ only in direction. The body is replaced last, so text in
+    /// a template can never be read as a slot.</summary>
+    private const string Layout = """
         <div style="margin:0 auto; padding:0; font-family: 'Sakkal Majalla','Calibri', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important; direction: {dir}; width: 100%;min-height: 100%; background-color: #DDD;">
         <style>
                 html, body {
@@ -126,11 +134,11 @@ public sealed partial class NotificationsGatewayEmail : IEmailGateway
                 }
         </style>
             <div style="margin: 0 auto; max-width: 1220px; background-color: #FFF;">
-                <img src="https://cdn.fa.gov.sa/facdn-container/Emails/Templates/Unified/v1/EmailHeader.jpg" alt="Header" style="display:block; width: 100%;" />
+                <img src="{HeaderUrl}" alt="{HeaderAlt}" style="display:block; width: 100%;" />
                 <div style="padding: 40px 60px; margin: 0 auto;  min-height:200px;">
                     {Body}
                 </div>
-                <img src="https://cdn.fa.gov.sa/facdn-container/Emails/Templates/Unified/v1/EmailFooter.jpg" alt="Footer" style="display:block; width: 100%;" />
+                <img src="{FooterUrl}" alt="{FooterAlt}" style="display:block; width: 100%;" />
             </div>
         </div>
         """;

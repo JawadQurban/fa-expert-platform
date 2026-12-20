@@ -58,7 +58,9 @@ public sealed class NotificationEmailChannel : ISystemChannel
 
         var result = await _gateway
             .SendAsync(
-                new EmailMessage(dispatch.RecipientEmail, dispatch.Subject, dispatch.Body, dispatch.Language),
+                new EmailMessage(
+                    dispatch.RecipientEmail, dispatch.Subject, dispatch.Body, dispatch.Language,
+                    dispatch.TemplateCode),
                 cancellationToken)
             .ConfigureAwait(false);
 
