@@ -506,6 +506,28 @@ export function createMockNotificationProvider(
       if (templateId != null && existing == null) {
         return { ok: false, error: { status: 404, message: 'Template not found.' } };
       }
+      // P-404 — the stage is the frame, not the wording: moving only the
+      // stage keeps the version, the approval and the routing.
+      if (
+        existing != null &&
+        existing.code === input.code.trim() &&
+        existing.subjectAr === input.subjectAr &&
+        existing.subjectEn === input.subjectEn &&
+        existing.bodyAr === input.bodyAr &&
+        existing.bodyEn === input.bodyEn
+      ) {
+        templates = templates.map((template) =>
+          template.templateId === existing.templateId
+            ? {
+                ...template,
+                brandStage: input.brandStage,
+                updatedAt: now,
+                updatedByName: actorName,
+              }
+            : template
+        );
+        return { ok: true, value: matrix() };
+      }
       // Editing an approved template returns it to draft: the approval was of
       // the wording, and the wording changed. The log keeps the sent version.
       const saved: NotificationTemplateDto = {
@@ -519,6 +541,7 @@ export function createMockNotificationProvider(
         version: (existing?.version ?? 0) + 1,
         updatedAt: now,
         updatedByName: actorName,
+        brandStage: input.brandStage,
         status: 'draft',
       };
       templates =

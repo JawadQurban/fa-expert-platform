@@ -30,6 +30,24 @@ public static class TemplateStatuses
 }
 
 /// <summary>
+/// The وصل stage that frames an email (`P-404`): its header and footer. A
+/// template with no stage carries the Academy's unified frame. Set per
+/// template by the System Administrator; the five stages themselves, and
+/// their images, are fixed.
+/// </summary>
+public static class EmailBrandStages
+{
+    public const string Welcome = "welcome";   // نرحب بك
+    public const string Prepare = "prepare";   // نهيئك
+    public const string Meet = "meet";         // نلتقي
+    public const string Launch = "launch";     // ننطلق
+    public const string Advance = "advance";   // نرتقي
+
+    /// <summary>In the journey's order.</summary>
+    public static readonly IReadOnlyList<string> All = [Welcome, Prepare, Meet, Launch, Advance];
+}
+
+/// <summary>
 /// Who an event may notify — `notification.types.ts` `AUDIENCE_CODES`. The
 /// six role codes are §8.8.5's approved roles; the two relationship targets
 /// are quoted from journeys (J-18/F2/AC-4 "the staff member who nominated",

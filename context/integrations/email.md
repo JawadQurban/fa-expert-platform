@@ -51,15 +51,20 @@
 - The template is plain text; the gateway HTML-encodes it and sets it inside
   the Academy's email layout (`NotificationsGatewayEmail.Layout`), with
   `dir="rtl"` (or `ltr` for English) so Arabic reads correctly in mail clients.
-- The header and footer depend on the template code (`EmailBranding`, `P-404`):
+- The header and footer depend on the template's email identity
+  (`NOTIFICATION_TEMPLATE.brand_stage`, `EmailBranding`, `P-404`):
   - the 35 trainer-facing emails of the وصل initiative use their stage's pair from
     `cdn.fa.gov.sa/facdn-container/Expert-hub/Wesl/<stage>/{header,footer}.jpeg`
     — `Welcoming` (نرحب بك), `greating` (نهيئك), `Meet` (نلتقي, no email yet),
     `lunghing` (ننطلق), `upgrade` (نرتقي); the footer carries the وصل team's signature;
-  - every other email, and any template added later, uses the unified pair from
+  - a null stage — every other email, and any new template until it is given
+    one — uses the unified pair from
     `cdn.fa.gov.sa/facdn-container/Emails/Templates/Unified/v1/`.
-  The CDN is case-sensitive: file names are lowercase. Moving an email between
-  identities or stages is a code change in `EmailBranding`, mirroring the Notion
-  «Email Notification Matrix» columns «هوية الإيميل» and «مرحلة وصل».
+  The System Administrator sets the identity in the template editor («هوية
+  البريد»); a change of identity alone keeps the template approved and routed.
+  Migration `M62EmailBrandStage` seeded it from the Notion «Email Notification
+  Matrix» columns «هوية الإيميل» and «مرحلة وصل». The stage is fixed into the
+  outbox payload at dispatch, so an email already queued keeps its frame.
+  The CDN is case-sensitive: file names are lowercase.
 - The SLA deadlines that drive reminders are read from `SLA_MATRIX`, never
   restated in code (`BR-0705`).

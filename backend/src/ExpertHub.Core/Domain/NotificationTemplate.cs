@@ -31,6 +31,11 @@ public sealed class NotificationTemplate
 
     public int Version { get; set; }
 
+    /// <summary>A value of <see cref="EmailBrandStages"/>, or null for the
+    /// Academy's unified frame (`P-404`). Not part of the wording: changing it
+    /// neither bumps the version nor withdraws the approval.</summary>
+    public string? BrandStage { get; set; }
+
     /// <summary>A value of <see cref="TemplateStatuses"/>.</summary>
     public required string Status { get; set; }
 

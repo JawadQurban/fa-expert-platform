@@ -40,7 +40,7 @@ internal sealed record EventWire(
 internal sealed record TemplateWire(
     string TemplateId, string Code, string SubjectAr, string SubjectEn,
     string BodyAr, string BodyEn, IReadOnlyList<string> Placeholders,
-    int Version, string UpdatedAt, string UpdatedByName, string Status);
+    int Version, string UpdatedAt, string UpdatedByName, string Status, string? BrandStage);
 
 /// <summary>Only routed rows are served; the frontend's `rowFor` supplies the
 /// `unrouted` default for the rest — presence is the routing.</summary>
@@ -91,8 +91,11 @@ internal sealed record RouteEventInputWire(string? TemplateId, IReadOnlyList<str
 
 internal sealed record SetActiveInputWire(bool IsActive);
 
+/// <summary>`BrandStage` — a value of <see cref="EmailBrandStages"/>, or null
+/// for the Academy's unified frame (`P-404`).</summary>
 internal sealed record TemplateInputWire(
-    string? Code, string? SubjectAr, string? SubjectEn, string? BodyAr, string? BodyEn);
+    string? Code, string? SubjectAr, string? SubjectEn, string? BodyAr, string? BodyEn,
+    string? BrandStage = null);
 
 internal sealed record SlaInputWire(
     string? Kind, int? Duration, string? Unit, IReadOnlyList<int>? ReminderOffsets);
@@ -398,7 +401,9 @@ public static class NotificationEndpoints
     /// `saveTemplate` for both create and edit. `BR-0704` — System
     /// Administrator only, decided here from `USER_ROLE`, never from a claim.
     /// Editing returns the template to draft and unroutes its rows: the
-    /// approval was of the wording, and the wording changed.
+    /// approval was of the wording, and the wording changed. The وصل stage
+    /// (`P-404`) is the frame, not the wording: a save that changes only the
+    /// stage keeps the version, the approval and the routing.
     /// </summary>
     private static async Task<IResult> SaveTemplateAsync(
         string? templateId,
@@ -425,6 +430,11 @@ public static class NotificationEndpoints
             // BR-0701's outer edge: even a template may only speak in the
             // served placeholder vocabulary (Q33).
             return Results.Problem(statusCode: 400, detail: "Unknown placeholder.");
+        }
+        var brandStage = string.IsNullOrWhiteSpace(input.BrandStage) ? null : input.BrandStage.Trim();
+        if (brandStage is not null && !EmailBrandStages.All.Contains(brandStage))
+        {
+            return Results.Problem(statusCode: 400, detail: "Unknown brand stage.");
         }
 
         NotificationTemplate? existing = null;
@@ -454,14 +464,23 @@ public static class NotificationEndpoints
                 BodyEn = input.BodyEn ?? string.Empty,
                 Placeholders = JsonSerializer.Serialize(used, PlainJson),
                 Version = 1,
+                BrandStage = brandStage,
                 Status = TemplateStatuses.Draft,
                 UpdatedAt = DateTime.UtcNow,
                 UpdatedBy = actor.UserId,
             };
             db.NotificationTemplates.Add(target);
         }
+        else if (!WordingChanges(target, code, input))
+        {
+            // P-404 — only the frame moved; the approved wording stands.
+            target.BrandStage = brandStage;
+            target.UpdatedAt = DateTime.UtcNow;
+            target.UpdatedBy = actor.UserId;
+        }
         else
         {
+            target.BrandStage = brandStage;
             target.Code = code;
             target.SubjectAr = input.SubjectAr ?? string.Empty;
             target.SubjectEn = input.SubjectEn ?? string.Empty;
@@ -483,6 +502,13 @@ public static class NotificationEndpoints
         await db.SaveChangesAsync(ct);
         return Results.Ok(await BuildMatrixAsync(http, db, ct));
     }
+
+    private static bool WordingChanges(NotificationTemplate template, string code, TemplateInputWire input) =>
+        !string.Equals(template.Code, code, StringComparison.Ordinal)
+        || !string.Equals(template.SubjectAr, input.SubjectAr ?? string.Empty, StringComparison.Ordinal)
+        || !string.Equals(template.SubjectEn, input.SubjectEn ?? string.Empty, StringComparison.Ordinal)
+        || !string.Equals(template.BodyAr, input.BodyAr ?? string.Empty, StringComparison.Ordinal)
+        || !string.Equals(template.BodyEn, input.BodyEn ?? string.Empty, StringComparison.Ordinal);
 
     private static async Task<MatrixWire> BuildMatrixAsync(
         HttpContext http,
@@ -525,7 +551,8 @@ public static class NotificationEndpoints
                 x.template.Version,
                 Iso(x.template.UpdatedAt),
                 x.FullNameAr,
-                x.template.Status)).ToList(),
+                x.template.Status,
+                x.template.BrandStage)).ToList(),
             // DM-GAP-08 — the approved routing does not exist; the matrix is a
             // working draft and says so (the same handling as DM-GAP-07).
             ModelStatus: "unapproved",

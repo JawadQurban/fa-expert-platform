@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, EmptyState, Loading } from '@ds/composite';
-import { Button, Icon, Tag, TextInput, Textarea, Typography } from '@ds/primitives';
+import { Button, Icon, Select, Tag, TextInput, Textarea, Typography } from '@ds/primitives';
 import { useLocale } from '@i18n/LocaleProvider';
 import { getNotificationService } from './notificationService';
 import { getNotificationsContent } from './notifications.content';
 import { NotificationsAreaNav } from './NotificationsAreaNav';
 import {
+  EMAIL_BRAND_STAGES,
   validateTemplate,
+  type EmailBrandStage,
   type NotificationMatrixDto,
   type TemplateInput,
   type TemplateValidationCode,
@@ -39,6 +41,10 @@ import { dateFormatter } from '../../shared/formatting';
  *
  * Editing an approved template returns it to draft, and any event routed to it
  * becomes unrouted. The approval was of *the wording*, and the wording changed.
+ *
+ * `P-404` — each template also carries its email identity: the Academy's
+ * unified frame, or one of the five وصل stages. That is the header and footer,
+ * not the wording, so changing only the identity keeps the approval.
  */
 
 type Phase = 'loading' | 'error' | 'ready';
@@ -49,7 +55,15 @@ const EMPTY_INPUT: TemplateInput = {
   subjectEn: '',
   bodyAr: '',
   bodyEn: '',
+  brandStage: null,
 };
+
+/** The Select's value for the Academy's unified frame (a `null` stage). */
+const UNIFIED = 'unified' as const;
+
+function isBrandStage(value: string): value is EmailBrandStage {
+  return (EMAIL_BRAND_STAGES as readonly string[]).includes(value);
+}
 
 export default function NotificationTemplatesPage() {
   const { locale } = useLocale();
@@ -152,6 +166,7 @@ export default function NotificationTemplatesPage() {
             subjectEn: existing.subjectEn,
             bodyAr: existing.bodyAr,
             bodyEn: existing.bodyEn,
+            brandStage: existing.brandStage,
           }
     );
   };
@@ -228,6 +243,7 @@ export default function NotificationTemplatesPage() {
         notes={[
           { id: 'admin-only', icon: 'information-circle', text: copy.adminOnlyNote },
           { id: 'bilingual', icon: 'note-done', text: copy.bilingualNote },
+          { id: 'brand', icon: 'information-circle', text: copy.brandNote },
         ]}
       />
 
@@ -278,9 +294,16 @@ export default function NotificationTemplatesPage() {
                       )}
                     </p>
                   </div>
-                  <Tag variant={template.status === 'approved' ? 'success' : 'warning'} size="sm">
-                    {copy.statuses[template.status]}
-                  </Tag>
+                  <div className={styles.rowTags}>
+                    <Tag variant={template.status === 'approved' ? 'success' : 'warning'} size="sm">
+                      {copy.statuses[template.status]}
+                    </Tag>
+                    {template.brandStage != null && (
+                      <Tag variant="information" size="sm">
+                        {copy.brandOptions[template.brandStage]}
+                      </Tag>
+                    )}
+                  </div>
                   {served.canManageTemplates && (
                     <div className={styles.rowActions}>
                       {/* Short visible words; the name carries the code. */}
@@ -332,6 +355,18 @@ export default function NotificationTemplatesPage() {
                 value={input.code}
                 onChange={(event) => setInput({ ...input, code: event.target.value })}
                 errorText={errorFor('code-required', content.errors.codeRequired)}
+              />
+              <Select
+                label={copy.brandLabel}
+                helperText={copy.brandHelp}
+                value={input.brandStage ?? UNIFIED}
+                options={[UNIFIED, ...EMAIL_BRAND_STAGES].map((value) => ({
+                  value,
+                  label: copy.brandOptions[value],
+                }))}
+                onValueChange={(value) =>
+                  setInput({ ...input, brandStage: isBrandStage(value) ? value : null })
+                }
               />
               {/* One group per language, the same fields in each, because
                   `BR-0701` approves them together. */}

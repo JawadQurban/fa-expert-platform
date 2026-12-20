@@ -54,6 +54,7 @@ const APPROVED_TEMPLATE: NotificationTemplateDto = {
   version: 1,
   updatedAt: '2026-08-27T09:00:00Z',
   updatedByName: 'مشرف النظام',
+  brandStage: null,
   status: 'approved',
 };
 
@@ -237,11 +238,14 @@ describe('CAP-07 — communication & notifications', () => {
   it('BR-0701: a template cannot be approved with one language missing', () => {
     const known = ['recipientName'];
     expect(
-      validateTemplate({ code: 'X', subjectAr: 'ع', subjectEn: '', bodyAr: 'ن', bodyEn: '' }, known)
+      validateTemplate(
+        { code: 'X', subjectAr: 'ع', subjectEn: '', bodyAr: 'ن', bodyEn: '', brandStage: null },
+        known
+      )
     ).toEqual(['subject-en-required', 'body-en-required']);
     expect(
       validateTemplate(
-        { code: 'X', subjectAr: 'ع', subjectEn: 'S', bodyAr: 'ن', bodyEn: 'B' },
+        { code: 'X', subjectAr: 'ع', subjectEn: 'S', bodyAr: 'ن', bodyEn: 'B', brandStage: null },
         known
       )
     ).toEqual([]);
@@ -250,7 +254,14 @@ describe('CAP-07 — communication & notifications', () => {
   it('BR-0701: the editor refuses a body with an unknown placeholder', () => {
     expect(
       validateTemplate(
-        { code: 'X', subjectAr: 'ع', subjectEn: 'S', bodyAr: '{{nope}}', bodyEn: 'B' },
+        {
+          code: 'X',
+          subjectAr: 'ع',
+          subjectEn: 'S',
+          bodyAr: '{{nope}}',
+          bodyEn: 'B',
+          brandStage: null,
+        },
         ['recipientName']
       )
     ).toContain('unknown-placeholder');
@@ -342,6 +353,24 @@ describe('CAP-07 — communication & notifications', () => {
     expect(screen.getByLabelText(content.templates.subjectEnLabel)).toHaveValue(
       APPROVED_TEMPLATE.subjectEn
     );
+  });
+
+  it('P-404: changing only the email identity keeps the template approved, and the row shows it', async () => {
+    injectProvider({ templates: [APPROVED_TEMPLATE] });
+    const { user } = await renderTemplates();
+    await user.click(screen.getByRole('button', { name: content.templates.edit('TPL-TEST') }));
+
+    const identity = screen.getByRole('combobox', { name: content.templates.brandLabel });
+    expect(identity).toHaveTextContent(content.templates.brandOptions.unified);
+    await user.click(identity);
+    await user.click(
+      await screen.findByRole('option', { name: content.templates.brandOptions.meet })
+    );
+    await user.click(screen.getByRole('button', { name: content.templates.save }));
+
+    expect(await screen.findByText(content.templates.brandOptions.meet)).toBeInTheDocument();
+    expect(screen.getByText(content.templates.statuses.approved)).toBeInTheDocument();
+    expect(screen.queryByText(content.templates.statuses.draft)).not.toBeInTheDocument();
   });
 
   it('F-0703: the editor asks for both languages side by side', async () => {
