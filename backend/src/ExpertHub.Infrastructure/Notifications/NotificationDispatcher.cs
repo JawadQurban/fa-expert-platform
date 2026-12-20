@@ -194,7 +194,9 @@ public sealed partial class NotificationDispatcher
                 template.Version,
                 subject,
                 body,
-                context.SourceEntityId);
+                context.SourceEntityId,
+                // P-404 — the frame is fixed at dispatch, like the wording.
+                template.BrandStage);
             await _hub.EnqueueOutboundAsync(
                     IntegrationSystems.EmailGateway,
                     "notification_message",

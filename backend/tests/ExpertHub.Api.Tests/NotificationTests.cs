@@ -182,6 +182,76 @@ public sealed class NotificationTests
             r => r.GetProperty("eventCode").GetString() == "EV-0502");
     }
 
+    /* ── P-404 — the وصل stage is the frame, not the wording ──────────────── */
+
+    [Fact]
+    public void The_seed_gives_the_35_wasl_emails_of_the_notion_matrix_their_stage()
+    {
+        // Notion «Email Notification Matrix», columns «هوية الإيميل» and
+        // «مرحلة وصل», read 2026-12-17.
+        var expected = new Dictionary<string, string>
+        {
+            ["E-021"] = "welcome", ["E-024"] = "welcome", ["E-026"] = "welcome", ["E-028"] = "welcome",
+            ["E-031"] = "welcome", ["E-032"] = "welcome", ["E-033"] = "welcome", ["E-034"] = "welcome",
+            ["E-035"] = "welcome", ["E-036"] = "welcome", ["E-037"] = "welcome", ["E-073"] = "welcome",
+            ["E-074"] = "welcome",
+            ["E-038"] = "prepare", ["E-061"] = "prepare", ["E-062"] = "prepare", ["E-068"] = "prepare",
+            ["E-070"] = "prepare",
+            ["E-042"] = "launch", ["E-043"] = "launch", ["E-044"] = "launch", ["E-046"] = "launch",
+            ["E-047"] = "launch", ["E-052"] = "launch", ["E-054"] = "launch", ["E-055"] = "launch",
+            ["E-071"] = "launch", ["E-076"] = "launch", ["E-077"] = "launch",
+            ["E-040"] = "advance", ["E-053"] = "advance", ["E-056"] = "advance", ["E-059"] = "advance",
+            ["E-063"] = "advance", ["E-075"] = "advance",
+        };
+        var seeded = EmailMatrixSeedData.Templates
+            .Where(t => t.BrandStage is not null)
+            .ToDictionary(t => t.Code, t => t.BrandStage!);
+        Assert.Equal(expected.OrderBy(p => p.Key), seeded.OrderBy(p => p.Key));
+    }
+
+    [Fact]
+    public async Task Changing_only_the_stage_keeps_the_approval_the_version_and_the_routing()
+    {
+        await SignInAdministratorAsync();
+        var matrix = await GetJsonAsync("/api/v1/internal/notifications/matrix");
+        var before = matrix.GetProperty("templates").EnumerateArray()
+            .Single(t => t.GetProperty("code").GetString() == "E-021");
+        var templateId = before.GetProperty("templateId").GetString()!;
+        Assert.Equal("welcome", before.GetProperty("brandStage").GetString());
+        var routedBefore = matrix.GetProperty("rows").EnumerateArray()
+            .Count(r => r.GetProperty("templateId").GetString() == templateId);
+        Assert.True(routedBefore > 0);
+
+        object Save(string? stage) => new
+        {
+            code = "E-021",
+            subjectAr = before.GetProperty("subjectAr").GetString(),
+            subjectEn = before.GetProperty("subjectEn").GetString(),
+            bodyAr = before.GetProperty("bodyAr").GetString(),
+            bodyEn = before.GetProperty("bodyEn").GetString(),
+            brandStage = stage,
+        };
+
+        var moved = await PostJsonAsync($"/api/v1/internal/notifications/templates/{templateId}", Save("meet"));
+        var after = moved.GetProperty("templates").EnumerateArray()
+            .Single(t => t.GetProperty("templateId").GetString() == templateId);
+        Assert.Equal("meet", after.GetProperty("brandStage").GetString());
+        Assert.Equal("approved", after.GetProperty("status").GetString());
+        Assert.Equal(before.GetProperty("version").GetInt32(), after.GetProperty("version").GetInt32());
+        Assert.Equal(routedBefore, moved.GetProperty("rows").EnumerateArray()
+            .Count(r => r.GetProperty("templateId").GetString() == templateId));
+
+        // Back to the Academy's frame: a null stage.
+        var unified = await PostJsonAsync($"/api/v1/internal/notifications/templates/{templateId}", Save(null));
+        Assert.Equal(JsonValueKind.Null, unified.GetProperty("templates").EnumerateArray()
+            .Single(t => t.GetProperty("templateId").GetString() == templateId)
+            .GetProperty("brandStage").ValueKind);
+
+        var unknown = await _client.PostAsJsonAsync(
+            $"/api/v1/internal/notifications/templates/{templateId}", Save("not-a-stage"));
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+    }
+
     [Fact]
     public async Task Routing_validates_the_event_the_audience_and_the_placeholders()
     {
@@ -328,12 +398,12 @@ public sealed class NotificationTests
         var services = new ServiceCollection();
         services.AddDbContext<ExpertHubDbContext>(o => o.UseSqlServer(_database.ConnectionString));
         await using var provider = services.BuildServiceProvider();
+        var gateway = new FakeEmailGateway(
+            IntegrationAttemptResult.Failure("صندوق المستلم ممتلئ."),
+            IntegrationAttemptResult.Success(),
+            IntegrationAttemptResult.Success());
         var channel = new NotificationEmailChannel(
-            new FakeEmailGateway(
-                IntegrationAttemptResult.Failure("صندوق المستلم ممتلئ."),
-                IntegrationAttemptResult.Success(),
-                IntegrationAttemptResult.Success()),
-            provider.GetRequiredService<IServiceScopeFactory>());
+            gateway, provider.GetRequiredService<IServiceScopeFactory>());
         // BE-17 — the publisher sends through the router now, which picks the
         // channel by system code rather than taking whichever one DI handed it.
         var router = new ChannelRouter([channel]);
@@ -350,6 +420,10 @@ public sealed class NotificationTests
             var failed = emailRows.Single(l => l.SendStatus == "failure");
             Assert.Equal("صندوق المستلم ممتلئ.", failed.FailureReason);
             Assert.Equal(2, emailRows.Count(l => l.SendStatus == "success"));
+
+            // P-404 — the template's وصل stage rode the outbox to the gateway.
+            Assert.Equal(3, gateway.Sent.Count);
+            Assert.All(gateway.Sent, m => Assert.Equal(EmailBrandStages.Launch, m.BrandStage));
 
             // And the queue drained: both published, the failed one retried.
             Assert.Equal(0, await db.OutboxMessages.CountAsync(m => m.Status == "pending"));
@@ -591,6 +665,7 @@ public sealed class NotificationTests
             BodyEn = "Hello {{recipientName}}, you have an offer for {{programName}}.",
             Placeholders = """["recipientName","programName"]""",
             Version = 1,
+            BrandStage = EmailBrandStages.Launch,
             Status = TemplateStatuses.Approved,
             UpdatedAt = DateTime.UtcNow,
             UpdatedBy = author.UserId,
@@ -639,10 +714,16 @@ public sealed class NotificationTests
 
         public FakeEmailGateway(params IntegrationAttemptResult[] results) => _results = new(results);
 
+        public List<EmailMessage> Sent { get; } = [];
+
         public bool IsConfigured => true;
 
         public Task<IntegrationAttemptResult> SendAsync(
             EmailMessage message,
-            CancellationToken cancellationToken) => Task.FromResult(_results.Dequeue());
+            CancellationToken cancellationToken)
+        {
+            Sent.Add(message);
+            return Task.FromResult(_results.Dequeue());
+        }
     }
 }

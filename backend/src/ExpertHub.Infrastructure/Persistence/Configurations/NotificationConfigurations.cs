@@ -38,7 +38,9 @@ public sealed class NotificationTemplateConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<NotificationTemplate> builder)
     {
-        builder.ToTable("NOTIFICATION_TEMPLATE");
+        builder.ToTable("NOTIFICATION_TEMPLATE", t => t.HasCheckConstraint(
+            "CK_NOTIFICATION_TEMPLATE_brand_stage",
+            "[brand_stage] IS NULL OR [brand_stage] IN ('welcome', 'prepare', 'meet', 'launch', 'advance')"));
 
         builder.HasKey(t => t.TemplateId);
         builder.Property(t => t.TemplateId).HasColumnName("template_id");
@@ -49,6 +51,7 @@ public sealed class NotificationTemplateConfiguration : IEntityTypeConfiguration
         builder.Property(t => t.BodyEn).HasColumnName("body_en");
         builder.Property(t => t.Placeholders).HasColumnName("placeholders").HasMaxLength(1000);
         builder.Property(t => t.Version).HasColumnName("version");
+        builder.Property(t => t.BrandStage).HasColumnName("brand_stage").HasMaxLength(20);
         builder.Property(t => t.Status).HasColumnName("status").HasMaxLength(20);
         builder.Property(t => t.UpdatedAt).HasColumnName("updated_at");
         builder.Property(t => t.UpdatedBy).HasColumnName("updated_by");

@@ -1,6 +1,7 @@
 import type { Locale } from '@/types';
 import type {
   AudienceCode,
+  EmailBrandStage,
   NotificationChannel,
   NotificationLogDto,
   SlaUnit,
@@ -91,6 +92,11 @@ export interface NotificationsContent {
     readonly approveShort: string;
     readonly arabicGroup: string;
     readonly englishGroup: string;
+    /** `P-404` — the header and footer that frame the email. */
+    readonly brandLabel: string;
+    readonly brandHelp: string;
+    readonly brandOptions: Readonly<Record<'unified' | EmailBrandStage, string>>;
+    readonly brandNote: string;
   };
 
   readonly sla: {
@@ -277,6 +283,18 @@ const ar: NotificationsContent = {
     approveShort: 'اعتماد',
     arabicGroup: 'العربية',
     englishGroup: 'English',
+    brandLabel: 'هوية البريد',
+    brandHelp: 'الترويسة والتذييل اللذان يظهران في البريد الإلكتروني.',
+    brandOptions: {
+      unified: 'الأكاديمية المالية — القالب الموحّد',
+      welcome: 'وصل — نرحب بك',
+      prepare: 'وصل — نهيئك',
+      meet: 'وصل — نلتقي',
+      launch: 'وصل — ننطلق',
+      advance: 'وصل — نرتقي',
+    },
+    brandNote:
+      'هوية البريد هي ترويسته وتذييله لا صياغته: تغييرها وحدها يُبقي القالب معتمدًا وموجَّهًا.',
   },
 
   sla: {
@@ -468,6 +486,18 @@ const en: NotificationsContent = {
     approveShort: 'Approve',
     arabicGroup: 'Arabic',
     englishGroup: 'English',
+    brandLabel: 'Email identity',
+    brandHelp: 'The header and footer the email carries.',
+    brandOptions: {
+      unified: 'The Financial Academy — unified template',
+      welcome: 'Wasl — Welcome (نرحب بك)',
+      prepare: 'Wasl — Prepare (نهيئك)',
+      meet: 'Wasl — Meet (نلتقي)',
+      launch: 'Wasl — Launch (ننطلق)',
+      advance: 'Wasl — Advance (نرتقي)',
+    },
+    brandNote:
+      'The email identity is its header and footer, not its wording: changing only it keeps the template approved and routed.',
   },
 
   sla: {

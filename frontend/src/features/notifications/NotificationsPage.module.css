@@ -278,6 +278,13 @@
   gap: var(--fads-ref-space-2);
 }
 
+/* The status, and the email identity when it is a وصل stage (P-404). */
+.rowTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fads-ref-space-2);
+}
+
 /* One group per language in the editor, each headed by its name. */
 .langGroup {
   display: flex;

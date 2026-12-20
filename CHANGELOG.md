@@ -71,6 +71,12 @@ The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
   matrix are framed by their وصل stage's header and footer (نرحب بك, نهيئك,
   ننطلق, نرتقي) from the Academy CDN; every other email keeps the Academy's
   unified template (`P-404`, `EmailBranding`).
+- **The email identity is a setting.** Each template's «هوية البريد» (the
+  Academy's unified frame or one of the five وصل stages, نلتقي included) is
+  stored on the template (`NOTIFICATION_TEMPLATE.brand_stage`, migration
+  `M62EmailBrandStage`) and chosen by the System Administrator in the template
+  editor; the list shows a وصل template's stage. Changing only the identity
+  keeps the template's version, approval and routing (`P-404`).
 
 - **FAST's country list is read from the Training API.** Production serves
   `Lookup/GetCountries` only on `esb.fa.gov.sa/admin-api-training` (FAST,

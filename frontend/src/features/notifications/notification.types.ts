@@ -92,6 +92,15 @@ export interface NotificationEventDto {
  * `version` exists because the log records the version that was actually sent:
  * editing a template must not rewrite the history of what people received.
  */
+/**
+ * `P-404` — the وصل stage whose header and footer frame an email, in the
+ * journey's order. `null` is the Academy's unified frame. The stage is the
+ * frame, not the wording: changing only the stage keeps the approval.
+ */
+export const EMAIL_BRAND_STAGES = ['welcome', 'prepare', 'meet', 'launch', 'advance'] as const;
+
+export type EmailBrandStage = (typeof EMAIL_BRAND_STAGES)[number];
+
 interface TemplateFields {
   readonly templateId: string;
   readonly code: string;
@@ -104,6 +113,7 @@ interface TemplateFields {
   readonly version: number;
   readonly updatedAt: string;
   readonly updatedByName: string;
+  readonly brandStage: EmailBrandStage | null;
 }
 
 /**
@@ -129,6 +139,7 @@ export interface TemplateInput {
   readonly subjectEn: string;
   readonly bodyAr: string;
   readonly bodyEn: string;
+  readonly brandStage: EmailBrandStage | null;
 }
 
 /** `{{name}}` — the only placeholder syntax the editor recognises. */

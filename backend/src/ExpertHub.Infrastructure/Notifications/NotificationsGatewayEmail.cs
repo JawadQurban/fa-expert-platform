@@ -90,8 +90,8 @@ public sealed partial class NotificationsGatewayEmail : IEmailGateway
     }
 
     /// <summary>The template is plain text, escaped and set inside the Academy's
-    /// email layout, framed by the header and footer its template code calls for
-    /// (<see cref="EmailBranding"/>: the unified pair, or a وصل stage's), in the
+    /// email layout, framed by the header and footer its template's stage calls
+    /// for (<see cref="EmailBranding"/>: the unified pair, or a وصل stage's), in the
     /// recipient's direction so an Arabic email reads right-to-left.</summary>
     internal static string Html(EmailMessage message)
     {
@@ -99,7 +99,7 @@ public sealed partial class NotificationsGatewayEmail : IEmailGateway
         var body = WebUtility.HtmlEncode(message.Body)
             .Replace("\r\n", "\n", StringComparison.Ordinal)
             .Replace("\n", "<br>", StringComparison.Ordinal);
-        var frame = EmailBranding.For(message.TemplateCode);
+        var frame = EmailBranding.For(message.BrandStage);
         return $"<!doctype html><html lang=\"{message.Language}\" dir=\"{dir}\"><body style=\"margin:0\">"
             + Layout.Replace("{dir}", dir, StringComparison.Ordinal)
                 .Replace("{HeaderUrl}", frame.HeaderUrl, StringComparison.Ordinal)

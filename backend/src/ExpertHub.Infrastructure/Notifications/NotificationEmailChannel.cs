@@ -60,7 +60,7 @@ public sealed class NotificationEmailChannel : ISystemChannel
             .SendAsync(
                 new EmailMessage(
                     dispatch.RecipientEmail, dispatch.Subject, dispatch.Body, dispatch.Language,
-                    dispatch.TemplateCode),
+                    dispatch.BrandStage),
                 cancellationToken)
             .ConfigureAwait(false);
 
