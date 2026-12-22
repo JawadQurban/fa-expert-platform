@@ -38,6 +38,16 @@ describe('Expert Hub router + auth guards', () => {
     expect(router.state.location.search).toContain('returnUrl');
   });
 
+  it('P-405: «قدّم طلب الانضمام» takes a guest to sign in, and back to the form after', async () => {
+    const { router } = renderExpertHubAt(expertHubPaths.applicationsNew);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: c.login.title })
+    ).toBeInTheDocument();
+    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(
+      loginWithReturn(expertHubPaths.applicationsNew)
+    );
+  });
+
   it('lets an authenticated trainer reach the My Applications page (EH-TP-02)', async () => {
     seedExpertHubSession(['trainer']);
     renderExpertHubAt(expertHubPaths.applications);
