@@ -136,15 +136,20 @@ export const expertHubRoutes: RouteObject[] = [
             element: withSuspense(<PublicTrainerProfilePage />),
           },
           {
-            // EH-TP-05 — New Application. **Not behind `RequireAuth`**: J-01's
-            // Identity Linking layer is explicit that a guest can complete the
-            // whole form, with the account auto-provisioned at submission
-            // (§3B, §5). The page renders the identity gate first for anyone who
-            // is not signed in, and an authenticated applicant skips it — so the
-            // guard moved *into* the page, where the journey puts it, rather than
-            // being dropped.
-            path: expertHubRouteSegments.applicationsNew,
-            element: withSuspense(<NewApplicationPage />),
+            // EH-TP-05 — New Application. **Behind `RequireAuth`** (P-405): the
+            // owner changed J-01 so that «قدّم طلب الانضمام» takes a guest to
+            // sign in first, and the guard's `returnUrl` brings them back to the
+            // form. The guest identity gate (Yaqeen before sign-in) is no longer
+            // reached from here; it stays in `features/identity/IdentityGate`
+            // so it can be re-enabled without a rewrite. Still under the public
+            // shell, so the page looks the same once signed in.
+            element: <RequireAuth />,
+            children: [
+              {
+                path: expertHubRouteSegments.applicationsNew,
+                element: withSuspense(<NewApplicationPage />),
+              },
+            ],
           },
           {
             // J-02/F4 — nominee account activation. **Public by necessity**: an

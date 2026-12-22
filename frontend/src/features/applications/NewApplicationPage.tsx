@@ -470,6 +470,11 @@ export default function NewApplicationPage({ nominee }: { readonly nominee?: Nom
    *
    * An authenticated applicant never sees it: §3B row 1 resolves them directly
    * from their account, with no matching needed.
+   *
+   * ⚠️ P-405: the route is behind `RequireAuth`, so a guest is sent to sign in
+   * before this page mounts, and this branch is not reached today. It is kept
+   * so the guest path can be re-enabled by moving the route back out of the
+   * guard.
    */
   if (!isAuthenticated && identitySession == null) {
     return (

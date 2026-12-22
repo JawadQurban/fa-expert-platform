@@ -1,16 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  clearExpertHubSession,
-  expectNoA11yViolations,
-  renderExpertHubAt,
-  screen,
-  seedExpertHubSession,
-  within,
-} from '../../test/renderExpertHub';
-import { expertHubPaths, loginWithReturn } from '../../app/router/paths';
-import { setApplicationsServiceForTesting } from '../applications/applicationsService';
-import { createMockApplicationsProvider } from '../applications/mockApplicationsProvider';
-import { getNewApplicationContent } from '../applications/newApplication.content';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations, renderWithProviders, screen, within } from '../../test/test-utils';
+import { expertHubPaths } from '../../app/router/paths';
+import { IdentityGate } from './IdentityGate';
+import type { IdentitySessionDto } from './identity.types';
 import {
   IDENTITY_PROVIDER_NOT_CONFIGURED,
   createFailClosedIdentityProvider,
@@ -23,16 +15,19 @@ import type { MockIdentityProviderOptions } from './mockIdentityProvider';
 import { getIdentityContent } from './identity.content';
 
 const content = getIdentityContent('ar');
-const formContent = getNewApplicationContent('ar');
 
 function injectIdentity(options: MockIdentityProviderOptions = {}) {
   setIdentityServiceForTesting(createMockIdentityProvider({ latencyMs: 0, ...options }));
 }
 
-/** Open the application route as a **guest** — J-01's guest path. */
+/**
+ * P-405 — `/applications/new` is behind sign-in, so no route reaches the gate
+ * today. It is kept, and tested, as a component, so it can be re-enabled once
+ * Yaqeen works in production.
+ */
 function renderAsGuest() {
-  clearExpertHubSession();
-  return renderExpertHubAt(expertHubPaths.applicationsNew);
+  const onResolved = vi.fn<(session: IdentitySessionDto) => void>();
+  return { onResolved, ...renderWithProviders(<IdentityGate onResolved={onResolved} />) };
 }
 
 /**
@@ -71,35 +66,19 @@ async function verifyWithYaqeen(user: ReturnType<typeof renderAsGuest>['user'], 
 describe('J-01 — Identity Linking (the prerequisite layer)', () => {
   beforeEach(() => {
     injectIdentity();
-    setApplicationsServiceForTesting(createMockApplicationsProvider({ latencyMs: 0 }));
   });
 
   afterEach(() => {
     setIdentityServiceForTesting(null);
-    setApplicationsServiceForTesting(null);
   });
 
-  it('renders the identity gate instead of the form for a guest', async () => {
+  it('opens on the ID-type choice, with no path chosen yet', async () => {
     renderAsGuest();
     expect(
       await screen.findByRole('heading', { level: 2, name: content.heading })
     ).toBeInTheDocument();
-    // The page keeps its H1; the form itself has not begun — the layer is a
-    // prerequisite, not a sidebar.
-    expect(screen.getByRole('heading', { level: 1, name: formContent.title })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('group', { name: formContent.serviceStep.legend })
-    ).not.toBeInTheDocument();
-  });
-
-  it('§3B row 1: an authenticated applicant skips the gate entirely', async () => {
-    seedExpertHubSession(['trainer']);
-    renderExpertHubAt(expertHubPaths.applicationsNew);
-    // Straight into the form; no identity step at all.
-    expect(
-      await screen.findByRole('heading', { level: 1, name: formContent.title })
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: content.heading })).not.toBeInTheDocument();
+    expect(screen.getByText(content.chooseTypePrompt)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: content.yaqeen.submit })).not.toBeInTheDocument();
   });
 
   it('§3A: the ID type decides the path — foreigners/GCC get no Yaqeen step', async () => {
@@ -182,20 +161,19 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
   });
 
   it('§5: a matched account with a closed previous application may apply again', async () => {
-    const { user } = renderAsGuest();
+    const { user, onResolved } = renderAsGuest();
     await screen.findByRole('heading', { level: 2, name: content.heading });
     await verifyWithYaqeen(user, ID_MATCHED_ELIGIBLE);
     expect(await screen.findByText(content.outcomes.matchedTitle)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: content.outcomes.continueToForm }));
-    // Into the form — and, being account-linked, with no guest banner.
-    expect(
-      await screen.findByRole('heading', { level: 1, name: formContent.title })
-    ).toBeInTheDocument();
-    expect(screen.queryByText(content.guest.bannerTitle)).not.toBeInTheDocument();
+    // Handed up account-linked, so the form may save a draft.
+    expect(onResolved).toHaveBeenCalledWith(
+      expect.objectContaining({ accountLinked: true, canSaveDraft: true })
+    );
   });
 
   it('§5: no match → the applicant fills the form as a guest', async () => {
-    const { user } = renderAsGuest();
+    const { user, onResolved } = renderAsGuest();
     await screen.findByRole('heading', { level: 2, name: content.heading });
     await verifyWithYaqeen(user, ID_NO_MATCH);
     expect(await screen.findByText(content.outcomes.noMatchTitle)).toBeInTheDocument();
@@ -204,36 +182,15 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
     expect(screen.getByText(content.outcomes.noMatchBody)).toBeInTheDocument();
     expect(content.outcomes.noMatchBody).toContain('تسجيل الدخول أو إنشاء حساب');
     await user.click(screen.getByRole('button', { name: content.outcomes.continueToForm }));
-    expect(await screen.findByText(content.guest.bannerTitle)).toBeInTheDocument();
-  });
-
-  /* ── governing rule 2 — a guest fills, but cannot save ─────────────────── */
-
-  it('rule 2: a guest may fill the form but is redirected to sign in when saving a draft', async () => {
-    const { user } = renderAsGuest();
-    await screen.findByRole('heading', { level: 2, name: content.heading });
-    await verifyWithYaqeen(user, ID_NO_MATCH);
-    await user.click(screen.getByRole('button', { name: content.outcomes.continueToForm }));
-    await screen.findByText(content.guest.bannerTitle);
-
-    await user.click(screen.getByRole('button', { name: formContent.actions.saveDraft }));
-    const blocked = await screen.findByRole('alert');
-    expect(within(blocked).getByText(content.guest.saveDraftBlockedTitle)).toBeInTheDocument();
-    // Scoped: the page header also carries a sign-in link. P-395: it comes
-    // back to the form (`returnUrl`) — the form, not what was typed in it.
-    expect(within(blocked).getByRole('link', { name: content.guest.signInAction })).toHaveAttribute(
-      'href',
-      loginWithReturn(expertHubPaths.applicationsNew)
+    expect(onResolved).toHaveBeenCalledWith(
+      expect.objectContaining({ accountLinked: false, canSaveDraft: false })
     );
-    // The banner promises nothing the sign-in does not do.
-    expect(screen.getByText(content.guest.bannerBody)).toBeInTheDocument();
-    expect(content.guest.bannerBody).not.toMatch(/ببياناتك|تعود/);
   });
 
   /* ── the manual path ───────────────────────────────────────────────────── */
 
   it('§3B: the foreigner/GCC path defers matching to submission', async () => {
-    const { user } = renderAsGuest();
+    const { user, onResolved } = renderAsGuest();
     await screen.findByRole('heading', { level: 2, name: content.heading });
     await user.click(screen.getByRole('radio', { name: content.idTypes['foreigner-gcc'] }));
     await user.type(
@@ -251,7 +208,9 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
     expect(await screen.findByText(content.manual.deferredNote)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: content.outcomes.continueToForm }));
     // Still a guest — no account was linked, so no draft saving.
-    expect(await screen.findByText(content.guest.bannerTitle)).toBeInTheDocument();
+    expect(onResolved).toHaveBeenCalledWith(
+      expect.objectContaining({ accountLinked: false, canSaveDraft: false })
+    );
   });
 
   /* ── RB-01 — mock identity only in an explicit demo build ──────────────── */
@@ -305,9 +264,7 @@ describe('J-01 — Identity Linking (the prerequisite layer)', () => {
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText(content.unavailable.title)).toBeInTheDocument();
-    // Scoped to the page body: the site header also carries a sign-in link.
-    const main = alert.closest('section') as HTMLElement;
-    expect(within(main).getByRole('link', { name: content.guest.signInAction })).toHaveAttribute(
+    expect(within(alert).getByRole('link', { name: content.guest.signInAction })).toHaveAttribute(
       'href',
       expertHubPaths.login
     );

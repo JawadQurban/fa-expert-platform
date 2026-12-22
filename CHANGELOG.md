@@ -11,6 +11,15 @@ The history before this repository existed is in
 
 ## [Unreleased]
 
+### Changed
+
+- **«قدّم طلب الانضمام» asks a guest to sign in first (`P-405`).**
+  `/applications/new` is behind the sign-in guard. A guest who presses the button
+  goes to the login page and comes back to the form after signing in. They no
+  longer see the identity check (Yaqeen) before signing in: on the testing server
+  that check said it was unavailable, and on production it failed. The
+  `IdentityGate` component is kept, and its tests now render it directly.
+
 ### Fixed — UAT round 1 (`fix/uat-round-1`)
 
 The owner's «Bugs - UAT Round 1» list (Notion), BUG-057 to BUG-081.
